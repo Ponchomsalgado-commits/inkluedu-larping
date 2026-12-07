@@ -1,0 +1,244 @@
+// Esquema v3 (documentacion.md, seccion 3.3). Los CHECK que Prisma no expresa
+// viven en la migracion SQL (prisma/migrations/*/migration.sql).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String   @unique @db.VarChar(254)
+  passwordHash String   @map("password_hash")
+  name         String   @db.VarChar(120)
+  role         String   @db.VarChar(12) // CHECK IN ('PROFESOR','ESTUDIANTE','TUTOR')
+  // Foto y banner de perfil: solo identificadores del catálogo que sube el desarrollador
+  // (ver src/profile). Los usuarios nunca suben imágenes propias.
+  avatarId     String?  @map("avatar_id") @db.VarChar(40)
+  bannerId     String?  @map("banner_id") @db.VarChar(40)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  refreshTokens  RefreshToken[]
+  classrooms     Classroom[]
+  memberships    ClassroomMember[]
+  activities     TeacherActivity[]
+  media          Media[]
+  attempts       Attempt[]
+  badges         StudentBadge[]
+  materialViews  AssignmentMaterialView[]
+  guardianGrants GuardianGrant[]          @relation("guardian")
+  studentGrants  GuardianGrant[]          @relation("student")
+  grantedBy      GuardianGrant[]          @relation("grantedBy")
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model Classroom {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  teacherId String   @map("teacher_id") @db.Uuid
+  name      String   @db.VarChar(120)
+  type      String   @db.VarChar(10) // CHECK IN ('GRUPO','INDIVIDUAL')
+  joinCode  String   @unique @map("join_code") @db.VarChar(8)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  teacher     User              @relation(fields: [teacherId], references: [id])
+  members     ClassroomMember[]
+  assignments Assignment[]
+
+  @@index([teacherId], map: "idx_classrooms_teacher")
+  @@map("classrooms")
+}
+
+model ClassroomMember {
+  classroomId String   @map("classroom_id") @db.Uuid
+  studentId   String   @map("student_id") @db.Uuid
+  joinedAt    DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
+
+  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  student   User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@id([classroomId, studentId])
+  @@index([studentId], map: "idx_members_student")
+  @@map("classroom_members")
+}
+
+model GameTemplate {
+  id            String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  type          String  @db.VarChar(40)
+  skin          String  @db.VarChar(40)
+  displayName   String  @map("display_name") @db.VarChar(80)
+  schemaJson    Json    @map("schema_json")
+  minAppVersion String? @map("min_app_version") @db.VarChar(20)
+
+  activities TeacherActivity[]
+
+  @@unique([type, skin])
+  @@map("game_templates")
+}
+
+model Media {
+  key         String   @id
+  ownerId     String   @map("owner_id") @db.Uuid
+  name        String   @db.VarChar(200)
+  contentType String   @map("content_type") @db.VarChar(100)
+  sizeBytes   BigInt   @map("size_bytes") // CHECK (> 0 AND <= 52428800)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  owner User @relation(fields: [ownerId], references: [id])
+
+  @@index([ownerId, createdAt(sort: Desc)], map: "idx_media_owner")
+  @@map("media")
+}
+
+model TeacherActivity {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  teacherId    String    @map("teacher_id") @db.Uuid
+  templateId   String?   @map("template_id") @db.Uuid
+  title        String    @db.VarChar(150)
+  contentJson  Json?     @map("content_json")
+  mediaKeys    String[]  @default([]) @map("media_keys")
+  instructions String?
+  settingsJson Json      @default("{\"letra\":20,\"espaciado\":false}") @map("settings_json")
+  archivedAt   DateTime? @map("archived_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  teacher     User          @relation(fields: [teacherId], references: [id])
+  template    GameTemplate? @relation(fields: [templateId], references: [id])
+  assignments Assignment[]
+
+  @@index([teacherId], map: "idx_activities_teacher")
+  @@map("teacher_activities")
+}
+
+model Assignment {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  activityId       String   @map("activity_id") @db.Uuid
+  classroomId      String   @map("classroom_id") @db.Uuid
+  // DESVIACION (ver DESVIACIONES.md): titulo congelado en el snapshot.
+  title            String   @db.VarChar(150)
+  templateType     String?  @map("template_type") @db.VarChar(40)
+  templateSkin     String?  @map("template_skin") @db.VarChar(40)
+  contentSnapshot  Json?    @map("content_snapshot")
+  mediaKeys        String[] @default([]) @map("media_keys")
+  instructions     String?
+  settingsSnapshot Json     @map("settings_snapshot")
+  dueDate          DateTime @map("due_date") @db.Timestamptz(6)
+  allowLate        Boolean  @default(true) @map("allow_late")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  activity      TeacherActivity          @relation(fields: [activityId], references: [id])
+  classroom     Classroom                @relation(fields: [classroomId], references: [id])
+  attempts      Attempt[]
+  materialViews AssignmentMaterialView[]
+
+  @@index([classroomId, dueDate], map: "idx_assignments_classroom")
+  @@map("assignments")
+}
+
+model Attempt {
+  id           String   @id @db.Uuid
+  assignmentId String   @map("assignment_id") @db.Uuid
+  studentId    String   @map("student_id") @db.Uuid
+  score        Int // CHECK (score >= 0)
+  total        Int // CHECK (total > 0 AND score <= total)
+  late         Boolean  @default(false)
+  submittedAt  DateTime @default(now()) @map("submitted_at") @db.Timestamptz(6)
+
+  assignment Assignment      @relation(fields: [assignmentId], references: [id])
+  student    User            @relation(fields: [studentId], references: [id])
+  answers    AttemptAnswer[]
+
+  @@unique([assignmentId, studentId])
+  @@index([studentId, submittedAt(sort: Desc)], map: "idx_attempts_student")
+  @@map("attempts")
+}
+
+model AttemptAnswer {
+  attemptId  String  @map("attempt_id") @db.Uuid
+  questionId String  @map("question_id") @db.VarChar(40)
+  optionId   Int     @map("option_id")
+  isCorrect  Boolean @map("is_correct")
+  responseMs Int?    @map("response_ms") // CHECK (NULL o >= 0)
+
+  attempt Attempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@id([attemptId, questionId])
+  @@map("attempt_answers")
+}
+
+model Badge {
+  id          String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        String @unique @db.VarChar(40)
+  name        String @db.VarChar(80)
+  description String
+  criteria    String
+
+  students StudentBadge[]
+
+  @@map("badges")
+}
+
+model StudentBadge {
+  studentId   String   @map("student_id") @db.Uuid
+  badgeId     String   @map("badge_id") @db.Uuid
+  streakCount Int      @default(1) @map("streak_count")
+  awardedAt   DateTime @default(now()) @map("awarded_at") @db.Timestamptz(6)
+
+  student User  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  badge   Badge @relation(fields: [badgeId], references: [id])
+
+  @@id([studentId, badgeId])
+  @@map("student_badges")
+}
+
+// DESVIACION (ver DESVIACIONES.md): evidencia para la regla EXPLORADOR.
+model AssignmentMaterialView {
+  assignmentId String   @map("assignment_id") @db.Uuid
+  studentId    String   @map("student_id") @db.Uuid
+  mediaKey     String   @map("media_key")
+  viewedAt     DateTime @default(now()) @map("viewed_at") @db.Timestamptz(6)
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student    User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@id([assignmentId, studentId, mediaKey])
+  @@map("assignment_material_views")
+}
+
+// Fase 2
+model GuardianGrant {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  guardianId       String    @map("guardian_id") @db.Uuid
+  studentId        String    @map("student_id") @db.Uuid
+  grantedBy        String    @map("granted_by") @db.Uuid
+  requestReference String    @map("request_reference")
+  noticeVersion    String    @map("notice_version") @db.VarChar(20)
+  grantedAt        DateTime  @default(now()) @map("granted_at") @db.Timestamptz(6)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(6)
+
+  guardian      User @relation("guardian", fields: [guardianId], references: [id])
+  student       User @relation("student", fields: [studentId], references: [id], onDelete: Cascade)
+  grantedByUser User @relation("grantedBy", fields: [grantedBy], references: [id])
+
+  @@map("guardian_grants")
+}

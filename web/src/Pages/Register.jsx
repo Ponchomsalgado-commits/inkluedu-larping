@@ -1,0 +1,62 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/useAuth';
+import { mensajeDeAuth } from '../components/shared/errorHandler';
+
+export const PASSWORD_MIN_LENGTH = 8;
+
+export default function Register() {
+  const { registrarse } = useAuth();
+  const navigate = useNavigate();
+  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [error, setError] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  const enviar = async (e) => {
+    e.preventDefault();
+    setError('');
+    if (form.password.length < PASSWORD_MIN_LENGTH) {
+      setError(`La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres.`);
+      return;
+    }
+    setEnviando(true);
+    try {
+      await registrarse({ name: form.name.trim(), email: form.email.trim(), password: form.password });
+      navigate('/galeria', { replace: true });
+    } catch (err) {
+      setError(mensajeDeAuth(err, 'registro'));
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <div className="pagina pagina-estrecha">
+      <header className="encabezado-pagina">
+        <h1>Crear cuenta de profesor</h1>
+        <p>Tarda un minuto. Después podrás crear tu primer grupo.</p>
+      </header>
+      <form onSubmit={enviar} className="formulario" noValidate>
+        <label className="campo">
+          <span>Nombre</span>
+          <input type="text" autoComplete="name" required value={form.name} onChange={set('name')} />
+        </label>
+        <label className="campo">
+          <span>Correo electrónico</span>
+          <input type="email" autoComplete="email" required value={form.email} onChange={set('email')} />
+        </label>
+        <label className="campo">
+          <span>Contraseña</span>
+          <input type="password" autoComplete="new-password" required minLength={PASSWORD_MIN_LENGTH} value={form.password} onChange={set('password')} aria-describedby="reg-pass-ayuda" />
+          <small className="ayuda" id="reg-pass-ayuda">Mínimo {PASSWORD_MIN_LENGTH} caracteres.</small>
+        </label>
+        <p role="alert" className="error-texto">{error}</p>
+        <button className="btn" type="submit" disabled={enviando || !form.name || !form.email || !form.password}>
+          {enviando ? 'Creando…' : 'Crear cuenta'}
+        </button>
+      </form>
+      <p className="ayuda">¿Ya tienes cuenta? <Link to="/login">Iniciar sesión</Link></p>
+    </div>
+  );
+}

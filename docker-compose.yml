@@ -1,0 +1,48 @@
+services:
+  api:
+    build:
+      context: ./backend
+      target: dev              # imagen de producción: target: prod (y quitar volumes)
+    ports: ['${API_PORT:-3100}:3000']   # puerto del host configurable (3000 lo usa inklueduteam-*)
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}
+      # Las URLs firmadas deben ser alcanzables desde el celular/navegador, no desde la red de Docker.
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:${S3_PORT:-8333}}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      storage:
+        condition: service_started
+    restart: unless-stopped
+    volumes:
+      - ./backend:/app        # solo en desarrollo
+      - /app/node_modules     # evita que el montaje tape las dependencias de la imagen
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports: ['${DB_PORT:-5433}:5432']      # no exponer en producción
+    volumes: ['pg_data:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER} -d ${DB_NAME}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  storage:                    # compatible con S3, SOLO desarrollo (sin MinIO)
+    image: chrislusf/seaweedfs:4.22   # versión fijada y verificada (bajar de 4.22 solo tras probar)
+    command: server -s3 -s3.config=/etc/seaweedfs/s3.json -dir=/data -ip.bind=0.0.0.0 -master.volumeSizeLimitMB=1024
+    ports: ['${S3_PORT:-8333}:8333']
+    volumes:
+      - storage_data:/data
+      - ./infra/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro   # credenciales S3 de desarrollo (el bucket lo crea la API)
+    restart: unless-stopped
+
+volumes:
+  pg_data:
+  storage_data:

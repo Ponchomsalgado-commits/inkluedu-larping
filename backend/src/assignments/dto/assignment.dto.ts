@@ -1,0 +1,77 @@
+import { IsBoolean, IsDateString, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+
+export class CreateAssignmentDto {
+  @IsUUID() activityId: string;
+  @IsUUID() classroomId: string;
+  @IsDateString() dueDate: string;
+  @IsOptional() @IsBoolean() allowLate?: boolean;
+}
+
+export class MaterialViewedDto {
+  @IsString() @MaxLength(200) key: string;
+}
+
+export class AssignmentCreatedDto {
+  id: string;
+  activityId: string;
+  classroomId: string;
+  title: string;
+  templateType: string | null;
+  templateSkin: string | null;
+  dueDate: string;
+  allowLate: boolean;
+  createdAt: string;
+}
+
+export class AssignmentMeDto {
+  id: string;
+  title: string;
+  classroomId: string;
+  classroomName: string;
+  dueDate: string;
+  /** pendiente | completada | atrasada */
+  estado: string;
+  templateType: string | null;
+  templateSkin: string | null;
+  hasMaterial: boolean;
+}
+
+export class PlayMediaDto {
+  key: string;
+  name: string;
+  contentType: string;
+  url: string;
+}
+
+export class PlayAttemptDto {
+  score: number;
+  total: number;
+  late: boolean;
+}
+
+export class PlayDto {
+  id: string;
+  title: string;
+  dueDate: string;
+  templateType: string | null;
+  templateSkin: string | null;
+  /** Snapshot SIN el campo `correcta`. */
+  contentSnapshot: Record<string, any> | null;
+  media: PlayMediaDto[];
+  instructions: string | null;
+  settings: Record<string, any>;
+  attempt: PlayAttemptDto | null;
+}
+
+export class AssignmentTeacherDto {
+  id: string;
+  title: string;
+  classroomId: string;
+  classroomName: string;
+  dueDate: string;
+  allowLate: boolean;
+  templateType: string | null;
+  templateSkin: string | null;
+  submittedCount: number;
+  memberCount: number;
+}

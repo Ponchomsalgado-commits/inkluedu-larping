@@ -1,0 +1,68 @@
+/* GENERADO por design/generar-tokens.mjs desde design/tokens.json. No editar a mano. */
+:root {
+  --fuente: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --fondo: #F5F3EE;
+  --superficie: #FFFFFF;
+  --superficie-suave: #ECEEF6;
+  --texto: #1E2433;
+  --texto-suave: #4B5365;
+  --primario: #3D4FB8;
+  --primario-texto: #FFFFFF;
+  --primario-suave: #E4E8FA;
+  --acento: #F2A33A;
+  --acento-texto: #2A1A00;
+  --borde: #C9CEDC;
+  --ok: #14753F;
+  --ok-suave: #E1F3E8;
+  --aviso: #8F5200;
+  --aviso-suave: #FFF0D6;
+  --error: #B3261E;
+  --error-suave: #FCE6E4;
+  --foco: #D97706;
+  --radio-sm: 10px;
+  --radio-md: 16px;
+  --radio-lg: 24px;
+  --radio-pill: 999px;
+  --esp-xs: 0.25rem;
+  --esp-s: 0.5rem;
+  --esp-m: 0.75rem;
+  --esp-l: 1rem;
+  --esp-xl: 1.5rem;
+  --esp-xxl: 2rem;
+  --tam-chico: 0.875rem;
+  --tam-cuerpo: 1.0625rem;
+  --tam-grande: 1.25rem;
+  --tam-titulo: 1.5rem;
+  --tam-pantalla: 1.875rem;
+  --tam-base: 1.0625rem;
+  --interlineado: 1.5;
+  --objetivo-tactil: 3.25rem;
+  --mov-rapido: 120ms;
+  --mov-normal: 220ms;
+  --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --presion: 0.97;
+  --sombra-suave: 0 2px 8px rgba(30, 36, 51, 0.07);
+  --sombra-media: 0 6px 18px rgba(30, 36, 51, 0.1);
+}
+[data-contraste='alto'] {
+  --fondo: #000000;
+  --superficie: #000000;
+  --superficie-suave: #1A1A1A;
+  --texto: #FFFFFF;
+  --texto-suave: #F0F0F0;
+  --primario: #FFE600;
+  --primario-texto: #000000;
+  --primario-suave: #2B2800;
+  --acento: #7DF9FF;
+  --acento-texto: #000000;
+  --borde: #FFFFFF;
+  --ok: #7DFFB0;
+  --ok-suave: #06240F;
+  --aviso: #FFD54F;
+  --aviso-suave: #2B2100;
+  --error: #FF8A8A;
+  --error-suave: #2B0A0A;
+  --foco: #00E5FF;
+  --sombra-suave: none;
+  --sombra-media: none;
+}

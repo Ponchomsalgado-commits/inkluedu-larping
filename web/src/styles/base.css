@@ -1,0 +1,25 @@
+/* Base: reinicio, tipografía y accesibilidad. Los colores y medidas vienen de tokens.css (generado). */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--fuente);
+  font-size: var(--tam-base);
+  line-height: var(--interlineado);
+  background: var(--fondo);
+  color: var(--texto);
+}
+h1, h2, h3, h4 { line-height: 1.2; margin: 0 0 var(--esp-s); letter-spacing: -0.01em; }
+h1 { font-size: var(--tam-pantalla); }
+h2 { font-size: var(--tam-titulo); }
+h3 { font-size: var(--tam-grande); }
+p { margin: 0 0 var(--esp-m); max-width: 68ch; }
+a { color: var(--primario); text-underline-offset: 0.18em; }
+[data-contraste='alto'] a { color: #7fd1ff; }
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; border-radius: 4px; }
+.solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.saltar { position: absolute; left: -999px; top: 0; background: var(--primario); color: var(--primario-texto); padding: var(--esp-s) var(--esp-l); z-index: 100; }
+.saltar:focus { left: 0; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}

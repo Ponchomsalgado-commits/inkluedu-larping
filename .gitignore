@@ -1,0 +1,23 @@
+# Secretos y entorno local (NUNCA subir)
+.env
+.env.*
+!.env.example
+
+# Dependencias y compilados
+node_modules/
+dist/
+build/
+coverage/
+.dart_tool/
+.flutter-plugins-dependencies
+*.tsbuildinfo
+uploads/
+.tmp/
+
+# Local de cada desarrollador
+.claude/
+.idea/
+.web-dev.log
+*.log
+test-results/
+playwright-report/
