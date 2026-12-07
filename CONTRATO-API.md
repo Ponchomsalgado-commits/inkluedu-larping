@@ -61,3 +61,37 @@ Las imágenes las añade únicamente el desarrollador en `backend/assets/perfil/
 - `POST /auth/logout` no exige `Authorization`: se autentica con el `refreshToken` del cuerpo (siempre 204).
 - Errores: `code` estables, p. ej. `INVALID_CREDENTIALS`, `EMAIL_TAKEN`, `CLASSROOM_FULL` (409 al unirse a tutoría llena), `DEADLINE_PASSED`, `ATTEMPT_ID_TAKEN`, `UNSUPPORTED_FILE`, `TOO_MANY_REQUESTS`.
 - OpenAPI (`backend/openapi.json`): rutas sin prefijo, `servers: [{ url: "/api/v1" }]`.
+
+## Ronda 3: nombres, cuenta, salones del alumno, logros y actividades (CONTRATO DE ESTA RONDA)
+Todo lo de esta sección lo implementa el backend (carril B) y lo consumen web y móvil. Si algo no cuadra, gana este documento.
+
+### Nombre y apellidos
+- `users.last_name` (apellidos, `VARCHAR(120)`, nullable por usuarios antiguos). `name` pasa a significar **nombre(s)**.
+- `POST /auth/registro` `{ email, password, name, lastName, role }`: `lastName` obligatorio (1–120) para `ESTUDIANTE`, opcional para `PROFESOR`. Para alumnos sin `lastName` en BD, los clientes muestran solo `name`.
+- `user` (login, registro, `GET /profile/me`) = `{ id, email, name, lastName, role, avatarId, bannerId, showcase }` (`lastName` puede ser `null`).
+- `GET /classrooms/:id/members` → `[{ studentId, name, lastName, avatarId, joinedAt }]` ordenado por `lastName` y luego `name` (nulos al final). `GET /classrooms/:id/progress` → `students:[{ studentId, name, lastName, avatarId }]` con el mismo orden.
+- `PATCH /classrooms/:id/members/:studentId` (PROFESOR dueño del salón, alumno miembro; si no, 404) `{ name?, lastName? }` (1–120 cada uno) → 200 `{ studentId, name, lastName, avatarId, joinedAt }`.
+
+### Cuenta
+- `POST /auth/password` (cualquier rol autenticado) `{ currentPassword, newPassword(min 8) }` → 200 `{ accessToken, refreshToken }`. Contraseña actual incorrecta → 400 `{ code: "WRONG_PASSWORD" }` (nunca 401, para no disparar el refresh de los clientes). Revoca TODOS los refresh tokens del usuario y devuelve un par nuevo.
+
+### Salones, vista del alumno
+- `GET /classrooms/:id/overview` (ESTUDIANTE miembro del salón; si no, 404) → `{ id, name, type, teacher:{ name, lastName }, assignments:[{ id, title, dueDate, estado:"pendiente"|"completada"|"atrasada", hasMaterial }], classmates:[{ studentId, name, lastInitial, avatarId, isMe, showcase:[{ code, name }] }] }`. Nunca expone correos ni calificaciones. `lastInitial` es la inicial del primer apellido ("G.") o `null`. `assignments` ordenado por `dueDate` ascendente. Una tutoría INDIVIDUAL devuelve `classmates: []`.
+- `DELETE /classrooms/:id/membership` (ESTUDIANTE) → 204. Borra solo la pertenencia; los intentos (`attempts`) se conservan para el profesor. No miembro → 404. Idempotente no: segunda vez → 404.
+
+### Logros
+- `GET /students/me/badges/all` (ESTUDIANTE) → `[{ code, name, description, howTo, earned, awardedAt, streakCount }]` con TODAS las insignias del catálogo (ganadas o no). `howTo` = frase corta de cómo se gana ("Completa tu primera actividad"). Las ya existentes `GET /students/me/badges` (solo ganadas) no cambian.
+- `PUT /profile/me` acepta además `showcase: string[]` (máx. 3 códigos de insignias YA ganadas, sin repetir; si no, 400 `PROFILE_ITEM_UNAVAILABLE`). `GET /profile/me` y `user` devuelven `showcase: string[]` (puede ser `[]`).
+
+### Actividades (web del profesor)
+- `GET /activities?archived=true|false` (por defecto `false`) → `[{ id, title, template, mediaCount, updatedAt, questionCount, assignedCount, thumbnailUrl, archivedAt }]`. `questionCount` = nº de preguntas/ítems en `contentJson` (0 si solo material). `assignedCount` = nº de asignaciones. `thumbnailUrl` = URL firmada de la primera imagen del material, o `null`.
+- `POST /activities/:id/unarchive` → 204 (deshacer «borrar»). `POST /activities/:id/archive` ya existe (borrar = archivar; lo ya publicado no cambia).
+- `POST /activities/:id/duplicate` → 201 con la copia (título «Copia de …»).
+- `POST /assignments/bulk` `{ activityId, classroomIds: string[1..20], dueDate, allowLate? }` → 201 `[ { id, classroomId } ]`. Todo o nada (transacción); un salón ajeno → 404 sin crear nada.
+- Previsualizar: lo hace el cliente con `contentJson` (sin endpoint).
+
+### Reglas que NO cambian
+Un solo intento calificado por alumno y asignación. El «modo práctica» del móvil es local: no envía nada ni cambia la calificación.
+
+### Rutas de la web (acordadas)
+`/` Inicio · `/actividades` biblioteca (crear/editar/borrar/vista previa/asignar) · `/actividades/nueva` · `/actividades/editar?actividad=ID` · `/actividades/previa` · `/grupos` · `/grupos/:id` · `/individual` · `/calendario` · `/salones/crear` · `/salones/tutorias/crear`. `/galeria` y `/editor` redirigen a `/actividades`.

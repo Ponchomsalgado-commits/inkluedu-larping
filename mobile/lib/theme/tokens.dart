@@ -42,6 +42,28 @@ class Paleta {
   final Color errorSuave;
   final Color foco;
 
+  /// Misma paleta con otro color de acento (primario, su texto y su tono suave).
+  Paleta conAcento(AcentoColores a) => Paleta(
+    fondo: fondo,
+    superficie: superficie,
+    superficieSuave: superficieSuave,
+    texto: texto,
+    textoSuave: textoSuave,
+    primario: a.primario,
+    primarioTexto: a.primarioTexto,
+    primarioSuave: a.primarioSuave,
+    acento: acento,
+    acentoTexto: acentoTexto,
+    borde: borde,
+    ok: ok,
+    okSuave: okSuave,
+    aviso: aviso,
+    avisoSuave: avisoSuave,
+    error: error,
+    errorSuave: errorSuave,
+    foco: foco,
+  );
+
   static const claro = Paleta(
     fondo: Color(0xFFF5F3EE),
     superficie: Color(0xFFFFFFFF),
@@ -61,6 +83,27 @@ class Paleta {
     error: Color(0xFFB3261E),
     errorSuave: Color(0xFFFCE6E4),
     foco: Color(0xFFD97706),
+  );
+
+  static const oscuro = Paleta(
+    fondo: Color(0xFF14171F),
+    superficie: Color(0xFF1E232E),
+    superficieSuave: Color(0xFF2A3040),
+    texto: Color(0xFFECEFF6),
+    textoSuave: Color(0xFFB4BBCB),
+    primario: Color(0xFF8FA0FF),
+    primarioTexto: Color(0xFF10131F),
+    primarioSuave: Color(0xFF2B3260),
+    acento: Color(0xFFF2A33A),
+    acentoTexto: Color(0xFF2A1A00),
+    borde: Color(0xFF3A4154),
+    ok: Color(0xFF6FD79A),
+    okSuave: Color(0xFF16301F),
+    aviso: Color(0xFFFFC266),
+    avisoSuave: Color(0xFF3A2A0C),
+    error: Color(0xFFFF9A92),
+    errorSuave: Color(0xFF3A1816),
+    foco: Color(0xFFFFB04D),
   );
 
   static const alto = Paleta(
@@ -83,6 +126,31 @@ class Paleta {
     errorSuave: Color(0xFF2B0A0A),
     foco: Color(0xFF00E5FF),
   );
+}
+
+class AcentoColores {
+  const AcentoColores({required this.primario, required this.primarioTexto, required this.primarioSuave});
+  final Color primario;
+  final Color primarioTexto;
+  final Color primarioSuave;
+}
+
+/// Colores de acento que el alumno puede elegir (menú «Color»). El azul es el de origen.
+class Acento {
+  const Acento(this.id, this.nombre, this.claro, this.oscuro);
+  final String id;
+  final String nombre;
+  final AcentoColores claro;
+  final AcentoColores oscuro;
+
+  static const azul = Acento('azul', 'Azul', AcentoColores(primario: Color(0xFF3D4FB8), primarioTexto: Color(0xFFFFFFFF), primarioSuave: Color(0xFFE4E8FA)), AcentoColores(primario: Color(0xFF8FA0FF), primarioTexto: Color(0xFF10131F), primarioSuave: Color(0xFF2B3260)));
+  static const verde = Acento('verde', 'Verde', AcentoColores(primario: Color(0xFF1F7A5A), primarioTexto: Color(0xFFFFFFFF), primarioSuave: Color(0xFFDDF2EA)), AcentoColores(primario: Color(0xFF6FD7B0), primarioTexto: Color(0xFF0C1F18), primarioSuave: Color(0xFF1B3A30)));
+  static const morado = Acento('morado', 'Morado', AcentoColores(primario: Color(0xFF6D3FB8), primarioTexto: Color(0xFFFFFFFF), primarioSuave: Color(0xFFEADDFB)), AcentoColores(primario: Color(0xFFC0A0FF), primarioTexto: Color(0xFF1A1030), primarioSuave: Color(0xFF35224F)));
+  static const naranja = Acento('naranja', 'Naranja', AcentoColores(primario: Color(0xFFB4510B), primarioTexto: Color(0xFFFFFFFF), primarioSuave: Color(0xFFFBE5D3)), AcentoColores(primario: Color(0xFFFFA566), primarioTexto: Color(0xFF2A1405), primarioSuave: Color(0xFF45260F)));
+
+  static const todos = <Acento>[azul, verde, morado, naranja];
+
+  static Acento porId(String? id) => todos.firstWhere((a) => a.id == id, orElse: () => azul);
 }
 
 class Tokens {

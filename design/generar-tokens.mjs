@@ -15,6 +15,7 @@ const rgba = (hex, a) => {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
 };
 const dartColor = (hex) => `Color(0xFF${hex.slice(1).toUpperCase()})`;
+const dartAcento = (c) => `AcentoColores(primario: ${dartColor(c.primario)}, primarioTexto: ${dartColor(c.primarioTexto)}, primarioSuave: ${dartColor(c.primarioSuave)})`;
 
 // ---------- CSS ----------
 const bloque = (c) => Object.entries(c).map(([k, v]) => `  --${kebab(k)}: ${v};`).join('\n');
@@ -37,6 +38,17 @@ ${Object.entries(t.tipografia.tamanos).map(([k, v]) => `  --tam-${k}: ${v / 16}r
   --sombra-suave: ${sombra(t.sombra.suave)};
   --sombra-media: ${sombra(t.sombra.media)};
 }
+[data-tema='oscuro'] {
+${bloque(t.colores.oscuro)}
+  --sombra-suave: none;
+  --sombra-media: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+${Object.entries(t.acentos).filter(([id]) => id !== 'azul').map(([id, a]) => `[data-acento='${id}'] {
+${bloque(a.claro)}
+}
+[data-tema='oscuro'][data-acento='${id}'] {
+${bloque(a.oscuro)}
+}`).join('\n')}
 [data-contraste='alto'] {
 ${bloque(t.colores.alto)}
   --sombra-suave: none;
@@ -58,9 +70,38 @@ ${campos.map((k) => `    required this.${k},`).join('\n')}
   });
 ${campos.map((k) => `  final Color ${k};`).join('\n')}
 
+  /// Misma paleta con otro color de acento (primario, su texto y su tono suave).
+  Paleta conAcento(AcentoColores a) => Paleta(
+${campos.map((k) => (['primario', 'primarioTexto', 'primarioSuave'].includes(k) ? `    ${k}: a.${k},` : `    ${k}: ${k},`)).join('\n')}
+  );
+
 ${dartPaleta('claro', t.colores.claro)}
 
+${dartPaleta('oscuro', t.colores.oscuro)}
+
 ${dartPaleta('alto', t.colores.alto)}
+}
+
+class AcentoColores {
+  const AcentoColores({required this.primario, required this.primarioTexto, required this.primarioSuave});
+  final Color primario;
+  final Color primarioTexto;
+  final Color primarioSuave;
+}
+
+/// Colores de acento que el alumno puede elegir (menú «Color»). El azul es el de origen.
+class Acento {
+  const Acento(this.id, this.nombre, this.claro, this.oscuro);
+  final String id;
+  final String nombre;
+  final AcentoColores claro;
+  final AcentoColores oscuro;
+
+${Object.entries(t.acentos).map(([id, a]) => `  static const ${id} = Acento('${id}', '${a.nombre}', ${dartAcento(a.claro)}, ${dartAcento(a.oscuro)});`).join('\n')}
+
+  static const todos = <Acento>[${Object.keys(t.acentos).join(', ')}];
+
+  static Acento porId(String? id) => todos.firstWhere((a) => a.id == id, orElse: () => azul);
 }
 
 class Tokens {

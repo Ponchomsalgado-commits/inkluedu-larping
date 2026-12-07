@@ -44,6 +44,58 @@
   --sombra-suave: 0 2px 8px rgba(30, 36, 51, 0.07);
   --sombra-media: 0 6px 18px rgba(30, 36, 51, 0.1);
 }
+[data-tema='oscuro'] {
+  --fondo: #14171F;
+  --superficie: #1E232E;
+  --superficie-suave: #2A3040;
+  --texto: #ECEFF6;
+  --texto-suave: #B4BBCB;
+  --primario: #8FA0FF;
+  --primario-texto: #10131F;
+  --primario-suave: #2B3260;
+  --acento: #F2A33A;
+  --acento-texto: #2A1A00;
+  --borde: #3A4154;
+  --ok: #6FD79A;
+  --ok-suave: #16301F;
+  --aviso: #FFC266;
+  --aviso-suave: #3A2A0C;
+  --error: #FF9A92;
+  --error-suave: #3A1816;
+  --foco: #FFB04D;
+  --sombra-suave: none;
+  --sombra-media: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+[data-acento='verde'] {
+  --primario: #1F7A5A;
+  --primario-texto: #FFFFFF;
+  --primario-suave: #DDF2EA;
+}
+[data-tema='oscuro'][data-acento='verde'] {
+  --primario: #6FD7B0;
+  --primario-texto: #0C1F18;
+  --primario-suave: #1B3A30;
+}
+[data-acento='morado'] {
+  --primario: #6D3FB8;
+  --primario-texto: #FFFFFF;
+  --primario-suave: #EADDFB;
+}
+[data-tema='oscuro'][data-acento='morado'] {
+  --primario: #C0A0FF;
+  --primario-texto: #1A1030;
+  --primario-suave: #35224F;
+}
+[data-acento='naranja'] {
+  --primario: #B4510B;
+  --primario-texto: #FFFFFF;
+  --primario-suave: #FBE5D3;
+}
+[data-tema='oscuro'][data-acento='naranja'] {
+  --primario: #FFA566;
+  --primario-texto: #2A1405;
+  --primario-suave: #45260F;
+}
 [data-contraste='alto'] {
   --fondo: #000000;
   --superficie: #000000;
