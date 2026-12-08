@@ -5,6 +5,6 @@ import { rutaInterna } from '../components/shared/rutaInterna';
 export default function RutaPublica() {
   const { haySesion } = useAuth();
   const loc = useLocation();
-  if (haySesion) return <Navigate to={rutaInterna(loc.state?.desde, '/galeria')} replace />;
+  if (haySesion) return <Navigate to={rutaInterna(loc.state?.desde, '/')} replace />;
   return <Outlet />;
 }

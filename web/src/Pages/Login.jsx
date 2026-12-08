@@ -19,7 +19,7 @@ export default function Login() {
     setEnviando(true);
     try {
       await iniciarSesion(email.trim(), password);
-      navigate(rutaInterna(loc.state?.desde, '/galeria'), { replace: true });
+      navigate(rutaInterna(loc.state?.desde, '/'), { replace: true });
     } catch (err) {
       setError(mensajeDeAuth(err, 'login'));
     } finally {

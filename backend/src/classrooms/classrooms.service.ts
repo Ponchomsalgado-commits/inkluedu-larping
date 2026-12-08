@@ -3,7 +3,29 @@ import { Prisma } from '@prisma/client';
 import { conflict, notFound } from '../common/app-exception';
 import { crearCodigo, insertarConCodigoUnico, largoCodigo } from '../common/codes';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateClassroomDto } from './dto/classroom.dto';
+import { CreateClassroomDto, UpdateMemberDto } from './dto/classroom.dto';
+
+const collator = new Intl.Collator('es');
+
+/** Apellidos y luego nombre, sin apellidos al final (collation `es`); el id desempata. */
+function byLastThenName(
+  a: { lastName: string | null; name: string; studentId: string },
+  b: { lastName: string | null; name: string; studentId: string },
+) {
+  if ((a.lastName === null) !== (b.lastName === null)) return a.lastName === null ? 1 : -1;
+  return (
+    (a.lastName !== null && b.lastName !== null ? collator.compare(a.lastName, b.lastName) : 0) ||
+    collator.compare(a.name, b.name) ||
+    a.studentId.localeCompare(b.studentId)
+  );
+}
+
+/** Inicial del primer apellido ("García López" -> "G."), o null. */
+function lastInitialOf(lastName: string | null): string | null {
+  const first = lastName?.trim().split(/\s+/)[0];
+  const ch = first ? Array.from(first)[0] : undefined;
+  return ch ? `${ch.toLocaleUpperCase('es')}.` : null;
+}
 
 @Injectable()
 export class ClassroomsService {
@@ -46,16 +68,116 @@ export class ClassroomsService {
     await this.findOwned(teacherId, id);
     const rows = await this.prisma.classroomMember.findMany({
       where: { classroomId: id },
-      include: { student: { select: { name: true, avatarId: true } } },
-      orderBy: { joinedAt: 'asc' },
+      select: { studentId: true, joinedAt: true, nameOverride: true, lastNameOverride: true, student: { select: { name: true, lastName: true, avatarId: true } } },
     });
     // Minimización de datos: sin correo.
-    return rows.map((m) => ({
+    return rows.map((m) => this.toMember(m)).sort(byLastThenName);
+  }
+
+  private toMember(m: {
+    studentId: string;
+    joinedAt: Date;
+    nameOverride: string | null;
+    lastNameOverride: string | null;
+    student: { name: string; lastName: string | null; avatarId: string | null };
+  }) {
+    return {
       studentId: m.studentId,
-      name: m.student.name,
+      name: m.nameOverride ?? m.student.name,
+      lastName: m.lastNameOverride ?? m.student.lastName,
       avatarId: m.student.avatarId,
       joinedAt: m.joinedAt.toISOString(),
-    }));
+    };
+  }
+
+  /** El profesor corrige nombre/apellidos de un alumno de su salón (404 si no es miembro). */
+  async updateMember(teacherId: string, id: string, studentId: string, dto: UpdateMemberDto) {
+    await this.findOwned(teacherId, id);
+    const m = await this.prisma.classroomMember.findUnique({
+      where: { classroomId_studentId: { classroomId: id, studentId } },
+      select: { studentId: true },
+    });
+    if (!m) throw notFound('El alumno no pertenece al salón');
+    // La corrección vale solo para este salón: el nombre real del alumno no cambia
+    // (otros profesores y compañeros siguen viendo el suyo).
+    const data: { nameOverride?: string; lastNameOverride?: string } = {};
+    if (dto.name !== undefined) data.nameOverride = dto.name;
+    if (dto.lastName !== undefined) data.lastNameOverride = dto.lastName;
+    return this.toMember(
+      await this.prisma.classroomMember.update({
+        where: { classroomId_studentId: { classroomId: id, studentId } },
+        data,
+        select: {
+          studentId: true,
+          joinedAt: true,
+          nameOverride: true,
+          lastNameOverride: true,
+          student: { select: { name: true, lastName: true, avatarId: true } },
+        },
+      }),
+    );
+  }
+
+  /**
+   * Vista del alumno: tareas del salón y compañeros. Nunca correos ni calificaciones;
+   * de los compañeros solo nombre, inicial del apellido, foto e insignias elegidas.
+   */
+  async overview(studentId: string, id: string) {
+    const c = await this.prisma.classroom.findFirst({
+      where: { id, members: { some: { studentId } } },
+      select: { id: true, name: true, type: true, teacher: { select: { name: true, lastName: true } } },
+    });
+    if (!c) throw notFound('El salón no existe');
+    const [assignments, members] = await Promise.all([
+      this.prisma.assignment.findMany({
+        where: { classroomId: id },
+        select: { id: true, title: true, dueDate: true, mediaKeys: true, attempts: { where: { studentId }, select: { id: true } } },
+        orderBy: [{ dueDate: 'asc' }, { createdAt: 'asc' }],
+      }),
+      c.type === 'INDIVIDUAL'
+        ? Promise.resolve([])
+        : this.prisma.classroomMember.findMany({
+            where: { classroomId: id },
+            select: { studentId: true, student: { select: { name: true, lastName: true, avatarId: true, showcase: true } } },
+          }),
+    ]);
+    const codes = [...new Set(members.flatMap((m) => m.student.showcase))];
+    const badges = codes.length
+      ? await this.prisma.badge.findMany({ where: { code: { in: codes } }, select: { code: true, name: true } })
+      : [];
+    const badgeName = new Map(badges.map((b) => [b.code, b.name]));
+    const now = new Date();
+    return {
+      id: c.id,
+      name: c.name,
+      type: c.type,
+      teacher: { name: c.teacher.name, lastName: c.teacher.lastName },
+      assignments: assignments.map((a) => ({
+        id: a.id,
+        title: a.title,
+        dueDate: a.dueDate.toISOString(),
+        estado: a.attempts.length > 0 ? 'completada' : a.dueDate < now ? 'atrasada' : 'pendiente',
+        hasMaterial: a.mediaKeys.length > 0,
+      })),
+      classmates: members
+        .map((m) => ({
+          studentId: m.studentId,
+          name: m.student.name,
+          lastName: m.student.lastName,
+          lastInitial: lastInitialOf(m.student.lastName),
+          avatarId: m.student.avatarId,
+          isMe: m.studentId === studentId,
+          showcase: m.student.showcase.filter((code) => badgeName.has(code)).map((code) => ({ code, name: badgeName.get(code)! })),
+        }))
+        .sort(byLastThenName)
+        .map(({ lastName: _omit, ...rest }) => rest),
+    };
+  }
+
+  /** El alumno sale del salón: solo se borra la pertenencia; los intentos se conservan. */
+  async leave(studentId: string, id: string) {
+    const r = await this.prisma.classroomMember.deleteMany({ where: { classroomId: id, studentId } });
+    if (r.count === 0) throw notFound('No perteneces a este salón');
   }
 
   /**
@@ -106,11 +228,11 @@ export class ClassroomsService {
     await this.findOwned(teacherId, id);
     const [assignments, members] = await Promise.all([
       this.prisma.assignment.findMany({ where: { classroomId: id }, orderBy: [{ dueDate: 'asc' }, { createdAt: 'asc' }] }),
-      this.prisma.classroomMember.findMany({ where: { classroomId: id }, include: { student: { select: { name: true, avatarId: true } } } }),
+      this.prisma.classroomMember.findMany({ where: { classroomId: id }, select: { studentId: true, nameOverride: true, lastNameOverride: true, student: { select: { name: true, lastName: true, avatarId: true } } } }),
     ]);
     const students = members
-      .map((m) => ({ studentId: m.studentId, name: m.student.name, avatarId: m.student.avatarId }))
-      .sort((a, b) => a.name.localeCompare(b.name, 'es') || a.studentId.localeCompare(b.studentId));
+      .map((m) => ({ studentId: m.studentId, name: m.nameOverride ?? m.student.name, lastName: m.lastNameOverride ?? m.student.lastName, avatarId: m.student.avatarId }))
+      .sort(byLastThenName);
     const attempts = assignments.length
       ? await this.prisma.attempt.findMany({
           where: { assignmentId: { in: assignments.map((a) => a.id) }, studentId: { in: students.map((s) => s.studentId) } },

@@ -8,7 +8,7 @@ import '../services/servicios.dart';
 import '../theme/app_theme.dart';
 import '../widgets/avatar_perfil.dart';
 import '../widgets/banner_perfil.dart';
-import '../widgets/estados.dart';
+import '../widgets/carga_vista_segura.dart';
 import '../widgets/presionable.dart';
 import 'ajustes_screen.dart';
 import 'asignacion_screen.dart';
@@ -41,18 +41,21 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _i = 0;
   final Set<int> _visitadas = {0}; // las pestañas se cargan al visitarlas
+  final _bandeja = GlobalKey<_BandejaTabState>();
 
   void _elegir(int i) => setState(() {
-        _i = i;
-        _visitadas.add(i);
-      });
+    _i = i;
+    _visitadas.add(i);
+  });
 
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<Usuario?>(
       valueListenable: Servicios.I.auth.usuario,
       builder: (context, actual, _) {
-        final u = (actual != null && actual.id == widget.usuario.id) ? actual : widget.usuario;
+        final u = (actual != null && actual.id == widget.usuario.id)
+            ? actual
+            : widget.usuario;
         Widget pestana(int i, Widget Function() crear) =>
             _visitadas.contains(i) ? crear() : const SizedBox.shrink();
         return Scaffold(
@@ -61,8 +64,23 @@ class _HomeScreenState extends State<HomeScreen> {
             child: IndexedStack(
               index: _i,
               children: [
-                pestana(0, () => _BandejaTab(usuario: u, alSalones: () => _elegir(1))),
-                pestana(1, () => const MisSalonesScreen(embebida: true)),
+                pestana(
+                  0,
+                  () => _BandejaTab(
+                    key: _bandeja,
+                    usuario: u,
+                    alSalones: () => _elegir(1),
+                  ),
+                ),
+                pestana(
+                  1,
+                  () => MisSalonesScreen(
+                    embebida: true,
+                    usuario: u,
+                    // Al salir de un salón la bandeja debe dejar de mostrar sus actividades.
+                    alCambiarSalones: () => _bandeja.currentState?.refrescar(),
+                  ),
+                ),
                 pestana(2, () => const MisBadgesScreen(embebida: true)),
                 pestana(3, () => PerfilScreen(usuario: u)),
               ],
@@ -73,21 +91,25 @@ class _HomeScreenState extends State<HomeScreen> {
             onDestinationSelected: _elegir,
             destinations: const [
               NavigationDestination(
-                  icon: Icon(Icons.assignment_outlined),
-                  selectedIcon: Icon(Icons.assignment),
-                  label: 'Actividades'),
+                icon: Icon(Icons.assignment_outlined),
+                selectedIcon: Icon(Icons.assignment),
+                label: 'Actividades',
+              ),
               NavigationDestination(
-                  icon: Icon(Icons.groups_outlined),
-                  selectedIcon: Icon(Icons.groups),
-                  label: 'Salones'),
+                icon: Icon(Icons.groups_outlined),
+                selectedIcon: Icon(Icons.groups),
+                label: 'Salones',
+              ),
               NavigationDestination(
-                  icon: Icon(Icons.emoji_events_outlined),
-                  selectedIcon: Icon(Icons.emoji_events),
-                  label: 'Logros'),
+                icon: Icon(Icons.emoji_events_outlined),
+                selectedIcon: Icon(Icons.emoji_events),
+                label: 'Logros',
+              ),
               NavigationDestination(
-                  icon: Icon(Icons.person_outline),
-                  selectedIcon: Icon(Icons.person),
-                  label: 'Yo'),
+                icon: Icon(Icons.person_outline),
+                selectedIcon: Icon(Icons.person),
+                label: 'Yo',
+              ),
             ],
           ),
         );
@@ -98,7 +120,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
 /// Pestaña «Actividades»: lo siguiente primero, el resto más discreto.
 class _BandejaTab extends StatefulWidget {
-  const _BandejaTab({required this.usuario, required this.alSalones});
+  const _BandejaTab({
+    super.key,
+    required this.usuario,
+    required this.alSalones,
+  });
   final Usuario usuario;
   final VoidCallback alSalones;
 
@@ -107,7 +133,8 @@ class _BandejaTab extends StatefulWidget {
 }
 
 class _BandejaTabState extends State<_BandejaTab> {
-  final _vista = GlobalKey<CargaVistaState<ConCache<List<AsignacionResumen>>>>();
+  final _vista =
+      GlobalKey<CargaVistaSeguraState<ConCache<List<AsignacionResumen>>>>();
   bool _verCompletadas = false;
 
   @override
@@ -126,6 +153,11 @@ class _BandejaTabState extends State<_BandejaTab> {
   void dispose() {
     Servicios.I.cola.removeListener(_alCambiarCola);
     super.dispose();
+  }
+
+  /// Recarga la bandeja desde fuera (p. ej. tras salir de un salón).
+  void refrescar() {
+    if (mounted) _vista.currentState?.recargar();
   }
 
   Future<void> _ir(Widget w) async {
@@ -150,15 +182,28 @@ class _BandejaTabState extends State<_BandejaTab> {
     final t = Theme.of(context);
     final cola = Servicios.I.cola;
     final rechazados = cola.rechazadosDe(widget.usuario.id).length;
-    final idsPendientes =
-        cola.pendientesDe(widget.usuario.id).map((e) => e.assignmentId).toSet();
+    final idsPendientes = cola
+        .pendientesDe(widget.usuario.id)
+        .map((e) => e.assignmentId)
+        .toSet();
+    // Completadas de inmediato: con respuesta en cola o ya enviada (aunque la
+    // bandeja guardada, sin red, todavía las muestre como pendientes).
+    final idsHechasLocal = {
+      ...idsPendientes,
+      ...cola.enviadosDe(widget.usuario.id).map((e) => e.assignmentId),
+    };
+    AsignacionResumen local(AsignacionResumen a) =>
+        idsHechasLocal.contains(a.id) && a.estado != EstadoAsignacion.completada
+        ? a.conEstado(EstadoAsignacion.completada)
+        : a;
 
-    Widget tarjeta(AsignacionResumen a, {bool destacada = false}) => TarjetaAsignacion(
+    Widget tarjeta(AsignacionResumen a, {bool destacada = false}) =>
+        TarjetaAsignacion(
           asignacion: a,
           destacada: destacada,
-          porEnviar:
-              idsPendientes.contains(a.id) && a.estado != EstadoAsignacion.completada,
-          alTocar: () => _ir(AsignacionScreen(resumen: a, usuario: widget.usuario)),
+          porEnviar: idsPendientes.contains(a.id),
+          alTocar: () =>
+              _ir(AsignacionScreen(resumen: a, usuario: widget.usuario)),
         );
 
     return Column(
@@ -166,27 +211,32 @@ class _BandejaTabState extends State<_BandejaTab> {
         if (rechazados > 0)
           MaterialBanner(
             backgroundColor: p.avisoSuave,
-            content: Text('Hay respuestas que no se pudieron enviar.',
-                style: TextStyle(color: p.texto)),
+            content: Text(
+              'Hay respuestas que no se pudieron enviar.',
+              style: TextStyle(color: p.texto),
+            ),
             leading: Icon(Icons.info_outline, color: p.aviso),
             actions: [
               TextButton(
-                  onPressed: () => _ir(AjustesScreen(usuario: widget.usuario)),
-                  child: const Text('Ver')),
+                onPressed: () => _ir(AjustesScreen(usuario: widget.usuario)),
+                child: const Text('Ver'),
+              ),
             ],
           ),
         Expanded(
-          child: CargaVista<ConCache<List<AsignacionResumen>>>(
+          child: CargaVistaSegura<ConCache<List<AsignacionResumen>>>(
             key: _vista,
             cargar: () => Servicios.I.asignaciones.bandeja(widget.usuario.id),
             vacioTitulo: 'Todavía no tienes actividades',
             vacioMensaje: 'Cuando tu profesor publique una, aparecerá aquí.',
             builder: (context, r, recargar) {
-              final sinHacer = r.datos
-                  .where((a) => a.estado != EstadoAsignacion.completada)
-                  .toList()
-                ..sort(_porFecha);
-              final hechas = r.datos
+              final datos = r.datos.map(local).toList();
+              final sinHacer =
+                  datos
+                      .where((a) => a.estado != EstadoAsignacion.completada)
+                      .toList()
+                    ..sort(_porFecha);
+              final hechas = datos
                   .where((a) => a.estado == EstadoAsignacion.completada)
                   .toList();
               final despues = sinHacer.skip(1).toList();
@@ -195,7 +245,11 @@ class _BandejaTabState extends State<_BandejaTab> {
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(
-                      Tokens.espL, Tokens.espL, Tokens.espL, Tokens.espXl),
+                    Tokens.espL,
+                    Tokens.espL,
+                    Tokens.espL,
+                    Tokens.espXl,
+                  ),
                   children: [
                     _Cabecera(usuario: widget.usuario),
                     const SizedBox(height: Tokens.espL),
@@ -203,12 +257,14 @@ class _BandejaTabState extends State<_BandejaTab> {
                       const Card(
                         child: ListTile(
                           leading: Icon(Icons.cloud_off),
-                          title: Text('Sin conexión: mostrando lo último guardado'),
+                          title: Text(
+                            'Sin conexión: mostrando lo último guardado',
+                          ),
                         ),
                       ),
                       const SizedBox(height: Tokens.espL),
                     ],
-                    if (r.datos.isEmpty)
+                    if (datos.isEmpty)
                       _Vacio(alSalones: widget.alSalones)
                     else ...[
                       if (sinHacer.isNotEmpty) ...[
@@ -219,13 +275,18 @@ class _BandejaTabState extends State<_BandejaTab> {
                           color: p.okSuave,
                           child: Padding(
                             padding: const EdgeInsets.all(Tokens.espL),
-                            child: Row(children: [
-                              Icon(Icons.celebration, color: p.ok, size: 32),
-                              const SizedBox(width: Tokens.espM),
-                              Expanded(
-                                  child: Text('¡Todo al día! No tienes actividades pendientes.',
-                                      style: t.textTheme.bodyLarge)),
-                            ]),
+                            child: Row(
+                              children: [
+                                Icon(Icons.celebration, color: p.ok, size: 32),
+                                const SizedBox(width: Tokens.espM),
+                                Expanded(
+                                  child: Text(
+                                    '¡Todo al día! No tienes actividades pendientes.',
+                                    style: t.textTheme.bodyLarge,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       if (despues.isNotEmpty) ...[
@@ -241,7 +302,9 @@ class _BandejaTabState extends State<_BandejaTab> {
                         _EncabezadoColapsable(
                           titulo: 'Completadas (${hechas.length})',
                           abierto: _verCompletadas,
-                          alTocar: () => setState(() => _verCompletadas = !_verCompletadas),
+                          alTocar: () => setState(
+                            () => _verCompletadas = !_verCompletadas,
+                          ),
                         ),
                         if (_verCompletadas)
                           for (final a in hechas) ...[
@@ -281,9 +344,15 @@ class _Cabecera extends StatelessWidget {
               bottom: -32,
               child: Container(
                 padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(color: p.fondo, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                  color: p.fondo,
+                  shape: BoxShape.circle,
+                ),
                 child: AvatarPerfil(
-                    avatarId: usuario.avatarId, nombre: usuario.name, tamano: 64),
+                  avatarId: usuario.avatarId,
+                  nombre: usuario.name,
+                  tamano: 64,
+                ),
               ),
             ),
           ],
@@ -291,8 +360,10 @@ class _Cabecera extends StatelessWidget {
         const SizedBox(height: 40),
         Semantics(
           header: true,
-          child: Text(nombre.isEmpty ? 'Hola' : 'Hola, $nombre',
-              style: Theme.of(context).textTheme.headlineMedium),
+          child: Text(
+            nombre.isEmpty ? 'Hola' : 'Hola, $nombre',
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
         ),
       ],
     );
@@ -305,15 +376,20 @@ class _Seccion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: Tokens.espM),
-        child: Semantics(
-            header: true, child: Text(titulo, style: Theme.of(context).textTheme.titleMedium)),
-      );
+    padding: const EdgeInsets.only(bottom: Tokens.espM),
+    child: Semantics(
+      header: true,
+      child: Text(titulo, style: Theme.of(context).textTheme.titleMedium),
+    ),
+  );
 }
 
 class _EncabezadoColapsable extends StatelessWidget {
-  const _EncabezadoColapsable(
-      {required this.titulo, required this.abierto, required this.alTocar});
+  const _EncabezadoColapsable({
+    required this.titulo,
+    required this.abierto,
+    required this.alTocar,
+  });
   final String titulo;
   final bool abierto;
   final VoidCallback alTocar;
@@ -331,15 +407,22 @@ class _EncabezadoColapsable extends StatelessWidget {
             borderRadius: BorderRadius.circular(Tokens.radioMd),
             onTap: alTocar,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: Tokens.objetivoTactil),
-              child: Row(children: [
-                Icon(Icons.check_circle, color: p.ok),
-                const SizedBox(width: Tokens.espM),
-                Expanded(
-                    child:
-                        Text(titulo, style: Theme.of(context).textTheme.titleMedium)),
-                Icon(abierto ? Icons.expand_less : Icons.expand_more),
-              ]),
+              constraints: const BoxConstraints(
+                minHeight: Tokens.objetivoTactil,
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.check_circle, color: p.ok),
+                  const SizedBox(width: Tokens.espM),
+                  Expanded(
+                    child: Text(
+                      titulo,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  Icon(abierto ? Icons.expand_less : Icons.expand_more),
+                ],
+              ),
             ),
           ),
         ),
@@ -359,19 +442,28 @@ class _Vacio extends StatelessWidget {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(Tokens.espXl),
-        child: Column(children: [
-          Icon(Icons.celebration, size: 56, color: p.primario),
-          const SizedBox(height: Tokens.espM),
-          Text('Todavía no tienes actividades',
-              style: t.textTheme.titleLarge, textAlign: TextAlign.center),
-          const SizedBox(height: Tokens.espS),
-          Text(
+        child: Column(
+          children: [
+            Icon(Icons.celebration, size: 56, color: p.primario),
+            const SizedBox(height: Tokens.espM),
+            Text(
+              'Todavía no tienes actividades',
+              style: t.textTheme.titleLarge,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: Tokens.espS),
+            Text(
               'Cuando tu profesor publique una, aparecerá aquí. Si aún no estás en un salón, únete con tu código.',
               style: t.textTheme.bodyLarge,
-              textAlign: TextAlign.center),
-          const SizedBox(height: Tokens.espL),
-          OutlinedButton(onPressed: alSalones, child: const Text('Ir a Salones')),
-        ]),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: Tokens.espL),
+            OutlinedButton(
+              onPressed: alSalones,
+              child: const Text('Ir a Salones'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -400,11 +492,17 @@ class TarjetaAsignacion extends StatelessWidget {
     final etiqueta = porEnviar ? 'Por enviar' : ev.etiqueta;
     final icono = porEnviar ? Icons.cloud_upload : ev.icono;
 
-    final estado = Row(mainAxisSize: MainAxisSize.min, children: [
-      Icon(icono, size: 18, color: ev.color),
-      const SizedBox(width: Tokens.espXs),
-      Text(etiqueta, style: TextStyle(color: ev.color, fontWeight: FontWeight.w700)),
-    ]);
+    final estado = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icono, size: 18, color: ev.color),
+        const SizedBox(width: Tokens.espXs),
+        Text(
+          etiqueta,
+          style: TextStyle(color: ev.color, fontWeight: FontWeight.w700),
+        ),
+      ],
+    );
 
     final Widget contenido;
     if (destacada) {
@@ -414,26 +512,46 @@ class TarjetaAsignacion extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: Tokens.espM, vertical: 6),
+              padding: const EdgeInsets.symmetric(
+                horizontal: Tokens.espM,
+                vertical: 6,
+              ),
               decoration: BoxDecoration(
-                  color: ev.color.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(Tokens.radioPill)),
+                color: ev.color.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(Tokens.radioPill),
+              ),
               child: estado,
             ),
             const SizedBox(height: Tokens.espM),
-            Text(asignacion.title,
-                maxLines: 3, overflow: TextOverflow.ellipsis, style: t.textTheme.titleLarge),
+            Text(
+              asignacion.title,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: t.textTheme.titleLarge,
+            ),
             const SizedBox(height: Tokens.espS),
-            Text('Entrega: ${fechaLarga(asignacion.dueDate)}', style: t.textTheme.bodyLarge),
-            Text(asignacion.classroomName,
-                style: t.textTheme.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(
+              'Entrega: ${fechaLarga(asignacion.dueDate)}',
+              style: t.textTheme.bodyLarge,
+            ),
+            Text(
+              asignacion.classroomName,
+              style: t.textTheme.bodySmall,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
             if (asignacion.hasMaterial) ...[
               const SizedBox(height: Tokens.espS),
-              Row(children: [
-                Icon(Icons.menu_book, size: 18, color: p.textoSuave),
-                const SizedBox(width: Tokens.espXs),
-                Text('Incluye material de apoyo', style: t.textTheme.bodySmall),
-              ]),
+              Row(
+                children: [
+                  Icon(Icons.menu_book, size: 18, color: p.textoSuave),
+                  const SizedBox(width: Tokens.espXs),
+                  Text(
+                    'Incluye material de apoyo',
+                    style: t.textTheme.bodySmall,
+                  ),
+                ],
+              ),
             ],
             const SizedBox(height: Tokens.espL),
             SizedBox(
@@ -456,7 +574,9 @@ class TarjetaAsignacion extends StatelessWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                  color: ev.color.withValues(alpha: 0.16), shape: BoxShape.circle),
+                color: ev.color.withValues(alpha: 0.16),
+                shape: BoxShape.circle,
+              ),
               child: Icon(icono, color: ev.color, size: 28),
             ),
             const SizedBox(width: Tokens.espL),
@@ -464,25 +584,33 @@ class TarjetaAsignacion extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(asignacion.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.textTheme.titleMedium),
+                  Text(
+                    asignacion.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.textTheme.titleMedium,
+                  ),
                   const SizedBox(height: Tokens.espXs),
-                  Text('Entrega: ${fechaLarga(asignacion.dueDate)}',
-                      style: t.textTheme.bodyMedium),
-                  Text(asignacion.classroomName,
-                      style: t.textTheme.bodySmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis),
+                  Text(
+                    'Entrega: ${fechaLarga(asignacion.dueDate)}',
+                    style: t.textTheme.bodyMedium,
+                  ),
+                  Text(
+                    asignacion.classroomName,
+                    style: t.textTheme.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   const SizedBox(height: 6),
-                  Row(children: [
-                    Flexible(child: estado),
-                    if (asignacion.hasMaterial) ...[
-                      const SizedBox(width: Tokens.espM),
-                      Icon(Icons.menu_book, size: 18, color: p.textoSuave),
+                  Row(
+                    children: [
+                      Flexible(child: estado),
+                      if (asignacion.hasMaterial) ...[
+                        const SizedBox(width: Tokens.espM),
+                        Icon(Icons.menu_book, size: 18, color: p.textoSuave),
+                      ],
                     ],
-                  ]),
+                  ),
                 ],
               ),
             ),
@@ -503,7 +631,8 @@ class TarjetaAsignacion extends StatelessWidget {
             shape: destacada
                 ? RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(Tokens.radioLg),
-                    side: BorderSide(color: p.primario, width: 1.5))
+                    side: BorderSide(color: p.primario, width: 1.5),
+                  )
                 : null,
             child: InkWell(
               key: ValueKey('asignacion_${asignacion.id}'),

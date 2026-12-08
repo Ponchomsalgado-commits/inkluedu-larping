@@ -1,10 +1,22 @@
-import { IsBoolean, IsDateString, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 
 export class CreateAssignmentDto {
   @IsUUID() activityId: string;
   @IsUUID() classroomId: string;
   @IsDateString() dueDate: string;
   @IsOptional() @IsBoolean() allowLate?: boolean;
+}
+
+export class BulkAssignmentDto {
+  @IsUUID() activityId: string;
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(20) @IsUUID('all', { each: true }) classroomIds: string[];
+  @IsDateString() dueDate: string;
+  @IsOptional() @IsBoolean() allowLate?: boolean;
+}
+
+export class BulkAssignmentItemDto {
+  id: string;
+  classroomId: string;
 }
 
 export class MaterialViewedDto {

@@ -14,7 +14,13 @@ class SkinAssets {
 /// Imagen de skin con **skin de reserva**: si el asset no existe (skin desconocido
 /// o aún sin imágenes), dibuja figuras genéricas en vez de romperse.
 class SkinImage extends StatelessWidget {
-  const SkinImage({super.key, required this.skin, required this.rol, this.size, this.fit = BoxFit.contain});
+  const SkinImage({
+    super.key,
+    required this.skin,
+    required this.rol,
+    this.size,
+    this.fit = BoxFit.contain,
+  });
 
   final String? skin;
   final RolSkin rol;
@@ -41,8 +47,9 @@ class SkinImage extends StatelessWidget {
     switch (rol) {
       case RolSkin.fondo:
         return DecoratedBox(
-            key: const ValueKey('skin_generica_fondo'),
-            decoration: BoxDecoration(color: c.primaryContainer));
+          key: const ValueKey('skin_generica_fondo'),
+          decoration: BoxDecoration(color: c.primaryContainer),
+        );
       case RolSkin.personaje:
         return Container(
           key: const ValueKey('skin_generica_personaje'),
@@ -56,7 +63,9 @@ class SkinImage extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
-              color: c.secondaryContainer, borderRadius: BorderRadius.circular(40)),
+            color: c.secondaryContainer,
+            borderRadius: BorderRadius.circular(40),
+          ),
         );
     }
   }

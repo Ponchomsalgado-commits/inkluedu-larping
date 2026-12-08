@@ -1,4 +1,7 @@
-import { IsIn, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+
+const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
 export class CreateClassroomDto {
   @IsString() @MinLength(1) @MaxLength(120) name: string;
@@ -28,9 +31,15 @@ export class ClassroomMineDto {
   createdAt: string;
 }
 
+export class UpdateMemberDto {
+  @IsOptional() @Transform(trim) @IsString() @MinLength(1) @MaxLength(120) name?: string;
+  @IsOptional() @Transform(trim) @IsString() @MinLength(1) @MaxLength(120) lastName?: string;
+}
+
 export class MemberDto {
   studentId: string;
   name: string;
+  lastName: string | null;
   avatarId: string | null;
   joinedAt: string;
 }
@@ -53,6 +62,7 @@ export class ProgressAssignmentDto {
 export class ProgressStudentDto {
   studentId: string;
   name: string;
+  lastName: string | null;
   avatarId: string | null;
 }
 export class ProgressCellDto {
@@ -69,4 +79,38 @@ export class ProgressDto {
   assignments: ProgressAssignmentDto[];
   students: ProgressStudentDto[];
   cells: ProgressCellDto[];
+}
+
+export class OverviewTeacherDto {
+  name: string;
+  lastName: string | null;
+}
+export class OverviewAssignmentDto {
+  id: string;
+  title: string;
+  dueDate: string;
+  /** pendiente | completada | atrasada */
+  estado: string;
+  hasMaterial: boolean;
+}
+export class OverviewBadgeDto {
+  code: string;
+  name: string;
+}
+export class OverviewClassmateDto {
+  studentId: string;
+  name: string;
+  /** Inicial del primer apellido ("G.") o null. */
+  lastInitial: string | null;
+  avatarId: string | null;
+  isMe: boolean;
+  showcase: OverviewBadgeDto[];
+}
+export class OverviewDto {
+  id: string;
+  name: string;
+  type: string;
+  teacher: OverviewTeacherDto;
+  assignments: OverviewAssignmentDto[];
+  classmates: OverviewClassmateDto[];
 }

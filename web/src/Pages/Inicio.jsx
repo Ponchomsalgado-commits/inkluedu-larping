@@ -1,6 +1,14 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '../auth/useAuth';
+import InicioProfesor from './InicioProfesor';
 
+/** Con sesión: panel de Inicio del profesor. Sin sesión: la página de bienvenida. */
 export default function Inicio() {
+  const { haySesion } = useAuth();
+  return haySesion ? <InicioProfesor /> : <Bienvenida />;
+}
+
+function Bienvenida() {
   return (
     <div className="pagina inicio">
       <section className="hero" aria-labelledby="inicio-titulo">

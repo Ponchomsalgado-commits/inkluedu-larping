@@ -1,5 +1,7 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../services/ajustes_controller.dart';
 import '../services/api_services.dart';
 import '../theme/app_theme.dart';
 
@@ -45,12 +47,14 @@ class BannerPerfil extends StatelessWidget {
             children: [
               degradado,
               if (id != null)
-                Image.network(
-                  urlPerfil(id, version),
+                CachedNetworkImage(
+                  imageUrl: urlPerfil(id, version),
                   fit: BoxFit.cover,
-                  frameBuilder: (context, child, frame, sync) =>
-                      frame == null && !sync ? const SizedBox.shrink() : child,
-                  errorBuilder: (context, error, stack) => const SizedBox.shrink(),
+                  fadeInDuration: movimientoReducido(context)
+                      ? Duration.zero
+                      : Tokens.movNormal,
+                  placeholder: (context, url) => const SizedBox.shrink(),
+                  errorWidget: (context, url, error) => const SizedBox.shrink(),
                 ),
               ?child,
             ],

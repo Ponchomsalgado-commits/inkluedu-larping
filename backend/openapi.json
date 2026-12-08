@@ -94,6 +94,42 @@
         ]
       }
     },
+    "/auth/password": {
+      "post": {
+        "operationId": "authPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokensDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/auth/logout": {
       "post": {
         "operationId": "authLogout",
@@ -227,6 +263,461 @@
         ]
       }
     },
+    "/students/me/badges": {
+      "get": {
+        "operationId": "badgesMine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StudentBadgeDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "badges"
+        ]
+      }
+    },
+    "/students/me/badges/all": {
+      "get": {
+        "operationId": "badgesAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BadgeCatalogItemDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "badges"
+        ]
+      }
+    },
+    "/classrooms/{id}/badges-summary": {
+      "get": {
+        "operationId": "badgesSummary",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BadgeSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "badges"
+        ]
+      }
+    },
+    "/classrooms": {
+      "post": {
+        "operationId": "classroomsCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateClassroomDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassroomCreatedDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "classrooms"
+        ]
+      }
+    },
+    "/classrooms/mine": {
+      "get": {
+        "operationId": "classroomsMine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClassroomMineDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "classrooms"
+        ]
+      }
+    },
+    "/classrooms/join": {
+      "post": {
+        "operationId": "classroomsJoin",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "classrooms"
+        ]
+      }
+    },
+    "/classrooms/{id}/members": {
+      "get": {
+        "operationId": "classroomsMembers",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MemberDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "classrooms"
+        ]
+      }
+    },
+    "/classrooms/{id}/regenerate-code": {
+      "post": {
+        "operationId": "classroomsRegenerate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinCodeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "classrooms"
+        ]
+      }
+    },
+    "/classrooms/{id}/members/{studentId}": {
+      "delete": {
+        "operationId": "classroomsRemoveMember",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "classrooms"
+        ]
+      },
+      "patch": {
+        "operationId": "classroomsUpdateMember",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "classrooms"
+        ]
+      }
+    },
+    "/classrooms/{id}/overview": {
+      "get": {
+        "operationId": "classroomsOverview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "classrooms"
+        ]
+      }
+    },
+    "/classrooms/{id}/membership": {
+      "delete": {
+        "operationId": "classroomsLeave",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "classrooms"
+        ]
+      }
+    },
+    "/classrooms/{id}/progress": {
+      "get": {
+        "operationId": "classroomsProgress",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "classrooms"
+        ]
+      }
+    },
     "/templates": {
       "get": {
         "operationId": "templatesList",
@@ -259,7 +750,20 @@
     "/activities": {
       "get": {
         "operationId": "activitiesList",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "archived",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -413,6 +917,69 @@
         "responses": {
           "204": {
             "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "activities"
+        ]
+      }
+    },
+    "/activities/{id}/unarchive": {
+      "post": {
+        "operationId": "activitiesUnarchive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "activities"
+        ]
+      }
+    },
+    "/activities/{id}/duplicate": {
+      "post": {
+        "operationId": "activitiesDuplicate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityDetailDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -653,251 +1220,6 @@
         ]
       }
     },
-    "/classrooms": {
-      "post": {
-        "operationId": "classroomsCreate",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateClassroomDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ClassroomCreatedDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "classrooms"
-        ]
-      }
-    },
-    "/classrooms/mine": {
-      "get": {
-        "operationId": "classroomsMine",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ClassroomMineDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "classrooms"
-        ]
-      }
-    },
-    "/classrooms/join": {
-      "post": {
-        "operationId": "classroomsJoin",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/JoinDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/JoinResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "classrooms"
-        ]
-      }
-    },
-    "/classrooms/{id}/members": {
-      "get": {
-        "operationId": "classroomsMembers",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/MemberDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "classrooms"
-        ]
-      }
-    },
-    "/classrooms/{id}/regenerate-code": {
-      "post": {
-        "operationId": "classroomsRegenerate",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/JoinCodeDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "classrooms"
-        ]
-      }
-    },
-    "/classrooms/{id}/members/{studentId}": {
-      "delete": {
-        "operationId": "classroomsRemoveMember",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "studentId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "classrooms"
-        ]
-      }
-    },
-    "/classrooms/{id}/progress": {
-      "get": {
-        "operationId": "classroomsProgress",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProgressDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "classrooms"
-        ]
-      }
-    },
     "/assignments": {
       "post": {
         "operationId": "assignmentsCreate",
@@ -945,6 +1267,45 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/AssignmentTeacherDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "assignments"
+        ]
+      }
+    },
+    "/assignments/bulk": {
+      "post": {
+        "operationId": "assignmentsBulk",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkAssignmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BulkAssignmentItemDto"
                   }
                 }
               }
@@ -1096,73 +1457,6 @@
         ],
         "tags": [
           "attempts"
-        ]
-      }
-    },
-    "/students/me/badges": {
-      "get": {
-        "operationId": "badgesMine",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/StudentBadgeDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "badges"
-        ]
-      }
-    },
-    "/classrooms/{id}/badges-summary": {
-      "get": {
-        "operationId": "badgesSummary",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/BadgeSummaryDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "badges"
         ]
       }
     },
@@ -1374,6 +1668,11 @@
             "minLength": 1,
             "maxLength": 120
           },
+          "lastName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
           "role": {
             "type": "string",
             "enum": [
@@ -1401,6 +1700,10 @@
           "name": {
             "type": "string"
           },
+          "lastName": {
+            "type": "string",
+            "nullable": true
+          },
           "role": {
             "type": "string"
           },
@@ -1411,15 +1714,23 @@
           "bannerId": {
             "type": "string",
             "nullable": true
+          },
+          "showcase": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
           "id",
           "email",
           "name",
+          "lastName",
           "role",
           "avatarId",
-          "bannerId"
+          "bannerId",
+          "showcase"
         ]
       },
       "AuthResponseDto": {
@@ -1487,6 +1798,25 @@
           "refreshToken"
         ]
       },
+      "ChangePasswordDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 72
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ]
+      },
       "CatalogItemDto": {
         "type": "object",
         "properties": {
@@ -1548,8 +1878,442 @@
             "type": "string",
             "nullable": true,
             "example": "banner-02"
+          },
+          "showcase": {
+            "example": [
+              "PRIMER_PASO"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            }
           }
         }
+      },
+      "StudentBadgeDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "BadgeCatalogItemDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "BadgeSummaryDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateClassroomDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "GRUPO",
+              "INDIVIDUAL"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ]
+      },
+      "ClassroomCreatedDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "joinCode": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "joinCode",
+          "active",
+          "createdAt"
+        ]
+      },
+      "ClassroomMineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "joinCode": {
+            "type": "string"
+          },
+          "memberCount": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "memberCount",
+          "createdAt"
+        ]
+      },
+      "JoinDto": {
+        "type": "object",
+        "properties": {
+          "joinCode": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 8,
+            "pattern": "^[A-Za-z0-9]+$"
+          }
+        },
+        "required": [
+          "joinCode"
+        ]
+      },
+      "JoinResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type"
+        ]
+      },
+      "MemberDto": {
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarId": {
+            "type": "string",
+            "nullable": true
+          },
+          "joinedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "name",
+          "lastName",
+          "avatarId",
+          "joinedAt"
+        ]
+      },
+      "JoinCodeDto": {
+        "type": "object",
+        "properties": {
+          "joinCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "joinCode"
+        ]
+      },
+      "UpdateMemberDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "lastName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        }
+      },
+      "OverviewTeacherDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "lastName"
+        ]
+      },
+      "OverviewAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "dueDate": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "hasMaterial": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "dueDate",
+          "estado",
+          "hasMaterial"
+        ]
+      },
+      "OverviewBadgeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "OverviewClassmateDto": {
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "lastInitial": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarId": {
+            "type": "string",
+            "nullable": true
+          },
+          "isMe": {
+            "type": "boolean"
+          },
+          "showcase": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverviewBadgeDto"
+            }
+          }
+        },
+        "required": [
+          "studentId",
+          "name",
+          "lastInitial",
+          "avatarId",
+          "isMe",
+          "showcase"
+        ]
+      },
+      "OverviewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "teacher": {
+            "$ref": "#/components/schemas/OverviewTeacherDto"
+          },
+          "assignments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverviewAssignmentDto"
+            }
+          },
+          "classmates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverviewClassmateDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "teacher",
+          "assignments",
+          "classmates"
+        ]
+      },
+      "ProgressAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "dueDate": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "dueDate"
+        ]
+      },
+      "ProgressStudentDto": {
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "studentId",
+          "name",
+          "lastName",
+          "avatarId"
+        ]
+      },
+      "ProgressCellDto": {
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string"
+          },
+          "assignmentId": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number",
+            "nullable": true
+          },
+          "total": {
+            "type": "number",
+            "nullable": true
+          },
+          "late": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "submittedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "studentId",
+          "assignmentId",
+          "estado",
+          "score",
+          "total",
+          "late",
+          "submittedAt"
+        ]
+      },
+      "ProgressDto": {
+        "type": "object",
+        "properties": {
+          "assignments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgressAssignmentDto"
+            }
+          },
+          "students": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgressStudentDto"
+            }
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgressCellDto"
+            }
+          }
+        },
+        "required": [
+          "assignments",
+          "students",
+          "cells"
+        ]
       },
       "TemplateDto": {
         "type": "object",
@@ -1597,6 +2361,20 @@
           },
           "updatedAt": {
             "type": "string"
+          },
+          "questionCount": {
+            "type": "number"
+          },
+          "assignedCount": {
+            "type": "number"
+          },
+          "thumbnailUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "archivedAt": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -1604,7 +2382,11 @@
           "title",
           "template",
           "mediaCount",
-          "updatedAt"
+          "updatedAt",
+          "questionCount",
+          "assignedCount",
+          "thumbnailUrl",
+          "archivedAt"
         ]
       },
       "MediaRefDto": {
@@ -1800,262 +2582,6 @@
         "type": "object",
         "properties": {}
       },
-      "CreateClassroomDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "GRUPO",
-              "INDIVIDUAL"
-            ]
-          }
-        },
-        "required": [
-          "name",
-          "type"
-        ]
-      },
-      "ClassroomCreatedDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string"
-          },
-          "joinCode": {
-            "type": "string"
-          },
-          "active": {
-            "type": "boolean"
-          },
-          "createdAt": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "type",
-          "joinCode",
-          "active",
-          "createdAt"
-        ]
-      },
-      "ClassroomMineDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string"
-          },
-          "joinCode": {
-            "type": "string"
-          },
-          "memberCount": {
-            "type": "number"
-          },
-          "createdAt": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "type",
-          "memberCount",
-          "createdAt"
-        ]
-      },
-      "JoinDto": {
-        "type": "object",
-        "properties": {
-          "joinCode": {
-            "type": "string",
-            "minLength": 4,
-            "maxLength": 8,
-            "pattern": "^[A-Za-z0-9]+$"
-          }
-        },
-        "required": [
-          "joinCode"
-        ]
-      },
-      "JoinResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "type"
-        ]
-      },
-      "MemberDto": {
-        "type": "object",
-        "properties": {
-          "studentId": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "avatarId": {
-            "type": "string",
-            "nullable": true
-          },
-          "joinedAt": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "studentId",
-          "name",
-          "avatarId",
-          "joinedAt"
-        ]
-      },
-      "JoinCodeDto": {
-        "type": "object",
-        "properties": {
-          "joinCode": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "joinCode"
-        ]
-      },
-      "ProgressAssignmentDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "dueDate": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "title",
-          "dueDate"
-        ]
-      },
-      "ProgressStudentDto": {
-        "type": "object",
-        "properties": {
-          "studentId": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "avatarId": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "studentId",
-          "name",
-          "avatarId"
-        ]
-      },
-      "ProgressCellDto": {
-        "type": "object",
-        "properties": {
-          "studentId": {
-            "type": "string"
-          },
-          "assignmentId": {
-            "type": "string"
-          },
-          "estado": {
-            "type": "string"
-          },
-          "score": {
-            "type": "number",
-            "nullable": true
-          },
-          "total": {
-            "type": "number",
-            "nullable": true
-          },
-          "late": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "submittedAt": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "studentId",
-          "assignmentId",
-          "estado",
-          "score",
-          "total",
-          "late",
-          "submittedAt"
-        ]
-      },
-      "ProgressDto": {
-        "type": "object",
-        "properties": {
-          "assignments": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ProgressAssignmentDto"
-            }
-          },
-          "students": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ProgressStudentDto"
-            }
-          },
-          "cells": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ProgressCellDto"
-            }
-          }
-        },
-        "required": [
-          "assignments",
-          "students",
-          "cells"
-        ]
-      },
       "CreateAssignmentDto": {
         "type": "object",
         "properties": {
@@ -2123,6 +2649,50 @@
           "dueDate",
           "allowLate",
           "createdAt"
+        ]
+      },
+      "BulkAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "activityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "classroomIds": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "dueDate": {
+            "type": "string"
+          },
+          "allowLate": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "activityId",
+          "classroomIds",
+          "dueDate"
+        ]
+      },
+      "BulkAssignmentItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "classroomId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "classroomId"
         ]
       },
       "AssignmentTeacherDto": {
@@ -2423,14 +2993,6 @@
           "late",
           "detalle"
         ]
-      },
-      "StudentBadgeDto": {
-        "type": "object",
-        "properties": {}
-      },
-      "BadgeSummaryDto": {
-        "type": "object",
-        "properties": {}
       }
     }
   }

@@ -8,12 +8,14 @@ vi.mock('../services/classroomService', () => ({
   obtenerMiembros: async () => [],
   obtenerResumenBadges: async () => [],
   regenerarCodigo: vi.fn(),
+  actualizarMiembro: vi.fn(),
+  quitarMiembro: vi.fn(),
   obtenerProgreso: async () => ({
     assignments: [{ id: 'a1', title: 'Sumas', dueDate: '2030-01-15T10:00:00Z' }],
     students: [
-      { studentId: 's1', name: 'Ana', avatarId: null },
-      { studentId: 's2', name: 'Beto', avatarId: null },
-      { studentId: 's3', name: 'Carla', avatarId: null },
+      { studentId: 's1', name: 'Ana', lastName: 'Ávila', avatarId: null },
+      { studentId: 's2', name: 'Beto', lastName: 'Bravo', avatarId: null },
+      { studentId: 's3', name: 'Carla', lastName: 'Cruz', avatarId: null },
     ],
     cells: [
       { studentId: 's1', assignmentId: 'a1', estado: 'completado', score: 3, total: 4, late: false },
@@ -35,9 +37,10 @@ describe('Tablero de avance', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    await (await screen.findByRole('tab', { name: 'Actividad / calificación' })).click();
+    await (await screen.findByRole('tab', { name: 'Calificación' })).click();
     const tabla = await screen.findByRole('table');
     const fila = (n) => within(tabla).getByRole('row', { name: new RegExp(n) });
+    expect(within(tabla).getByRole('rowheader', { name: /Ávila, Ana/ })).toBeInTheDocument();
     expect(fila('Ana').querySelector('.chip-ok')).toHaveTextContent('Completado');
     expect(fila('Beto').querySelector('.chip-aviso')).toHaveTextContent('Atrasado');
     expect(fila('Carla').querySelector('.chip-neutro')).toHaveTextContent('Pendiente');

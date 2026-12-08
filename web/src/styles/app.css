@@ -1,6 +1,49 @@
 /* Componentes de la web. Mismo lenguaje visual que la app móvil (ver design/tokens.json). */
 
-/* ---------- Cabecera ---------- */
+/* ---------- AppShell: barra lateral fija (escritorio) / barra superior con menú (< 900 px) ---------- */
+.app-shell { display: grid; grid-template-columns: 16.5rem minmax(0, 1fr); min-height: 100vh; }
+.barra-lateral { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: var(--esp-xl); padding: var(--esp-xl) var(--esp-l); background: var(--superficie); border-right: 1px solid var(--borde); }
+.bl-cabecera { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-s); }
+.bl-hamburguesa { display: none; }
+.bl-cuerpo { display: flex; flex-direction: column; gap: var(--esp-xl); flex: 1; min-height: 0; }
+.bl-crear { width: 100%; }                         /* «+ Crear actividad»: única acción rellena de la barra */
+.bl-nav { flex: 1; }
+.bl-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-xs); }
+.bl-enlace { display: flex; align-items: center; gap: var(--esp-m); min-height: 3rem; padding: 0 var(--esp-m); border-radius: var(--radio-md); text-decoration: none; color: var(--texto); font-weight: 700; transition: background var(--mov-rapido) var(--curva); }
+.bl-enlace:hover { background: var(--superficie-suave); }
+.bl-enlace[aria-current='page'] { background: var(--primario-suave); color: var(--primario); }
+[data-contraste='alto'] .bl-enlace[aria-current='page'] { background: transparent; color: var(--primario); outline: 2px solid var(--primario); }
+.icono { flex: none; }
+
+/* Menú de cuenta (abajo de la barra): lectura, modo oscuro, acento y salir en un solo lugar. */
+.menu-usuario { position: relative; }
+.menu-usuario > summary { list-style: none; cursor: pointer; }
+.menu-usuario > summary::-webkit-details-marker { display: none; }
+.mu-boton { display: flex; align-items: center; gap: var(--esp-m); min-height: 3.25rem; padding: var(--esp-s) var(--esp-m); border-radius: var(--radio-md); transition: background var(--mov-rapido) var(--curva); }
+.mu-boton:hover, .menu-usuario[open] > .mu-boton { background: var(--superficie-suave); }
+.mu-inicial { display: grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--primario); color: var(--primario-texto); font-weight: 700; }
+.mu-texto { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.mu-texto strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mu-texto small { color: var(--texto-suave); }
+.mu-panel { position: absolute; left: 0; bottom: calc(100% + var(--esp-s)); z-index: 30; width: min(20rem, 90vw); max-height: 80vh; overflow-y: auto; padding: var(--esp-l); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-md); box-shadow: var(--sombra-media); }
+.mu-panel h2 { font-size: var(--tam-cuerpo); margin: var(--esp-s) 0; }
+.mu-panel h2:not(:first-child) { margin-top: var(--esp-l); }
+.mu-panel .grupo { display: flex; flex-wrap: wrap; gap: var(--esp-s); margin: var(--esp-s) 0; }
+.mu-salir { width: 100%; margin-top: var(--esp-l); }
+[data-contraste='alto'] .mu-panel { border-width: 2px; }
+.muestra-acento { width: .9rem; height: .9rem; border-radius: 50%; border: 2px solid currentColor; background: var(--m, var(--primario)); }
+.acento-azul { --m: #3D4FB8; } .acento-verde { --m: #1F7A5A; } .acento-morado { --m: #6D3FB8; } .acento-naranja { --m: #B4510B; }
+
+@media (max-width: 900px) {
+  .app-shell { display: block; }
+  .barra-lateral { height: auto; max-height: 100vh; z-index: 40; padding: var(--esp-m) var(--esp-l); gap: var(--esp-m); border-right: 0; border-bottom: 1px solid var(--borde); }
+  .bl-hamburguesa { display: inline-flex; }
+  .bl-cuerpo { display: none; overflow-y: auto; padding-bottom: var(--esp-l); }
+  .barra-lateral[data-abierta='true'] .bl-cuerpo { display: flex; }
+  .mu-panel { position: static; width: 100%; margin-top: var(--esp-s); max-height: none; box-shadow: none; }
+}
+
+/* ---------- Cabecera pública (sin sesión) ---------- */
 .cabecera { display: flex; flex-wrap: wrap; gap: var(--esp-m) var(--esp-xl); align-items: center; padding: var(--esp-m) var(--esp-xl); background: var(--superficie); border-bottom: 1px solid var(--borde); }
 .marca { display: inline-flex; align-items: center; gap: var(--esp-s); font-weight: 700; font-size: var(--tam-titulo); text-decoration: none; color: var(--primario); }
 .marca-icono { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: var(--radio-sm); background: var(--primario); color: var(--primario-texto); font-size: 1.2rem; }
@@ -8,17 +51,9 @@
 .cabecera nav a { display: flex; align-items: center; min-height: 2.75rem; padding: 0 var(--esp-l); border-radius: var(--radio-pill); text-decoration: none; color: var(--texto); font-weight: 700; transition: background var(--mov-rapido) var(--curva); }
 .cabecera nav a:hover { background: var(--primario-suave); }
 .cabecera nav a[aria-current='page'] { background: var(--primario); color: var(--primario-texto); }
-.cabecera-der { margin-left: auto; display: flex; flex-wrap: wrap; gap: var(--esp-s); align-items: center; }
-.usuario { color: var(--texto-suave); font-weight: 700; }
-
-/* Menú de lectura: una sola puerta a tamaño de letra y contraste, en vez de varios botones sueltos. */
-.menu-lectura { position: relative; }
-.menu-lectura > summary { list-style: none; cursor: pointer; }
-.menu-lectura > summary::-webkit-details-marker { display: none; }
-.menu-lectura-panel { position: absolute; right: 0; top: calc(100% + var(--esp-s)); z-index: 20; width: min(21rem, 88vw); padding: var(--esp-l); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-md); box-shadow: var(--sombra-media); }
-.menu-lectura-panel h2 { font-size: var(--tam-grande); }
-.menu-lectura-panel .grupo { display: flex; flex-wrap: wrap; gap: var(--esp-s); margin: var(--esp-s) 0 var(--esp-l); }
-[data-contraste='alto'] .menu-lectura-panel { border-width: 2px; }
+.cabecera-der { margin-left: auto; }
+.cabecera .mu-panel { bottom: auto; top: calc(100% + var(--esp-s)); left: auto; right: 0; }
+@media (max-width: 900px) { .cabecera .mu-panel { position: absolute; width: min(20rem, 90vw); margin: 0; box-shadow: var(--sombra-media); } }
 
 /* ---------- Estructura de página ---------- */
 main { max-width: 1120px; margin: 0 auto; padding: var(--esp-xl) var(--esp-xl) 4rem; }
@@ -183,3 +218,60 @@ input[type='checkbox'], input[type='radio'] { width: 1.4rem; height: 1.4rem; fle
 .pasos li > span { line-height: 1.4; }
 .estado .acciones { justify-content: center; }
 .chip-neutro { background: var(--superficie-suave); color: var(--texto); border-color: var(--borde); }
+
+/* ---------- Ronda 3: limpieza visual ---------- */
+/* Encabezado de página: título + una línea de ayuda; las acciones van a la derecha dentro de .titulo-fila. */
+.encabezado-pagina { margin-bottom: var(--esp-xxl); }
+.encabezado-pagina h1 { margin-bottom: var(--esp-xs); }
+
+/* Botón grande: la acción principal de una pantalla (p. ej. «Crear actividad» en Inicio). */
+.btn-grande { min-height: 4.25rem; padding: 0 var(--esp-xxl); font-size: var(--tam-grande); border-radius: var(--radio-lg); }
+
+/* Inicio del profesor: bloques sin caja, separados por espacio y una línea de cabecera. */
+.inicio-profesor .bloque-inicio { margin-top: var(--esp-xxl); }
+.bloque-cab { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--esp-l); flex-wrap: wrap; margin-bottom: var(--esp-m); }
+.bloque-cab .h3, .bloque-cab .ayuda { margin-bottom: 0; }
+.lista-simple { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-s); }
+.fila-enlace { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-l); flex-wrap: wrap; min-height: 3.5rem; padding: var(--esp-m) var(--esp-l); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-md); color: var(--texto); text-decoration: none; transition: border-color var(--mov-rapido) var(--curva), transform var(--mov-rapido) var(--curva); }
+.fila-enlace:hover { border-color: var(--primario); }
+.fila-enlace:active { transform: scale(var(--presion)); }
+.fila-titulo { font-weight: 700; }
+.tarjetas-chicas { margin: 0; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
+.tarjetas-chicas .tarjeta { padding: var(--esp-l); box-shadow: none; }
+.tarjetas-chicas .tarjeta p { margin: 0; }
+
+/* Sub-sección de Grupos (Grupos | Tutorías individuales): enlaces tipo segmento, no pestañas ARIA. */
+.subseccion { display: flex; gap: var(--esp-l); margin: 0 0 var(--esp-xl); border-bottom: 1px solid var(--borde); }
+.subseccion a { padding: var(--esp-s) 0; margin-bottom: -1px; color: var(--texto-suave); font-weight: 700; text-decoration: none; border-bottom: 3px solid transparent; }
+.subseccion a[aria-current='page'] { color: var(--texto); border-bottom-color: var(--primario); }
+
+/* Pestañas más ligeras: subrayado en vez de píldoras rellenas (un solo elemento «lleno» por pantalla). */
+.pestanas { background: transparent; border-radius: 0; padding: 0; gap: var(--esp-l); width: 100%; border-bottom: 1px solid var(--borde); margin: var(--esp-xl) 0; }
+.pestanas [role='tab'] { border-radius: 0; padding: 0 var(--esp-xs); border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; color: var(--texto-suave); }
+.pestanas [role='tab']:hover { background: transparent; color: var(--texto); }
+.pestanas [role='tab'][aria-selected='true'] { background: transparent; color: var(--texto); border-bottom-color: var(--primario); }
+[data-contraste='alto'] .pestanas [role='tab'][aria-selected='true'] { border-color: transparent; border-bottom-color: var(--primario); }
+
+/* Lista de alumnos: «Apellidos, Nombre» con foto; acciones a la derecha. */
+.miembros li { justify-content: space-between; }
+.miembros li .btn { margin-left: 0; }
+.miembro-acciones { display: flex; gap: var(--esp-s); flex-wrap: wrap; margin-left: auto; }
+.pista-falta { color: var(--aviso); font-weight: 400; margin-left: var(--esp-xs); }
+.alumno-nombre > span:last-child { display: flex; flex-direction: column; line-height: 1.25; }
+.alumno-nombre .pista-falta { margin-left: 0; }
+
+/* Calendario: celdas más aireadas, día de hoy marcado con texto y borde (no solo color). */
+.calendario td.hoy { outline: 3px solid var(--primario); outline-offset: -3px; }
+.calendario td.hoy .num::after { content: ' · hoy'; font-weight: 400; color: var(--primario); }
+.calendario-nav { display: flex; align-items: center; gap: var(--esp-l); margin-bottom: var(--esp-l); }
+.calendario-nav .mes { flex: 1; text-align: center; }
+.fechas-mes li { padding: var(--esp-m) var(--esp-l); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-md); }
+
+/* Tarjetas de salón: sin sombra y más sobrias. */
+.tarjeta-salon { box-shadow: none; }
+.tarjeta-salon .h3 { margin-bottom: var(--esp-xs); }
+
+@media (max-width: 640px) {
+  .miembro-acciones { margin-left: 0; width: 100%; }
+  .btn-grande { width: 100%; }
+}

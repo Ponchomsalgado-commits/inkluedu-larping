@@ -292,7 +292,7 @@ describe('Asignaciones e intentos (e2e)', () => {
       expect(res.status).toBe(200);
       expect(Object.keys(res.body).sort()).toEqual(['assignments', 'cells', 'students']);
       expect(res.body.assignments.map((x: any) => x.title)).toEqual(['Dos', 'Uno']);
-      expect(res.body.students).toEqual([{ studentId: a.id, name: 'Ana', avatarId: null }, { studentId: b.id, name: 'Beto', avatarId: null }]);
+      expect(res.body.students).toEqual([{ studentId: a.id, name: 'Ana', lastName: 'Apellido Prueba', avatarId: null }, { studentId: b.id, name: 'Beto', lastName: 'Apellido Prueba', avatarId: null }]);
       expect(res.body.cells).toHaveLength(4);
       const cell = (s: string, asg: string) => res.body.cells.find((c: any) => c.studentId === s && c.assignmentId === asg);
       expect(cell(a.id, futura.id)).toEqual({ studentId: a.id, assignmentId: futura.id, estado: 'completado', score: 3, total: 3, late: false, submittedAt: expect.any(String) });

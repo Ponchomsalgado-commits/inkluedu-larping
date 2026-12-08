@@ -11,6 +11,15 @@ export class StudentBadgeDto {
   awardedAt: string;
   streakCount: number;
 }
+export class BadgeCatalogItemDto {
+  code: string;
+  name: string;
+  description: string;
+  howTo: string;
+  earned: boolean;
+  awardedAt: string | null;
+  streakCount: number;
+}
 export class BadgeSummaryDto {
   code: string;
   name: string;
@@ -31,6 +40,13 @@ export class BadgesController {
   @ApiOkResponse({ type: [StudentBadgeDto] })
   mine(@CurrentUser() u: AuthUser) {
     return this.badges.myBadges(u.id);
+  }
+
+  @Roles('ESTUDIANTE')
+  @Get('students/me/badges/all')
+  @ApiOkResponse({ type: [BadgeCatalogItemDto] })
+  all(@CurrentUser() u: AuthUser) {
+    return this.badges.allBadges(u.id);
   }
 
   @Roles('PROFESOR')

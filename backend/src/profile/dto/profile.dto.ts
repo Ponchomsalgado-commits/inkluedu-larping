@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, Matches, ValidateIf } from 'class-validator';
+import { IsArray, IsOptional, IsString, Matches, MaxLength, ValidateIf } from 'class-validator';
 
 const ID = /^(avatar|banner)-\d{2}$/;
 
@@ -18,6 +18,14 @@ export class UpdateProfileDto {
   @IsString()
   @Matches(ID, { message: 'bannerId inválido' })
   bannerId?: string | null;
+
+  /** Códigos de insignias YA ganadas para presumir (máx. 3, sin repetir). Reemplaza la lista completa. */
+  @ApiPropertyOptional({ type: [String], example: ['PRIMER_PASO'] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  @MaxLength(40, { each: true })
+  showcase?: string[];
 }
 
 export class CatalogItemDto {

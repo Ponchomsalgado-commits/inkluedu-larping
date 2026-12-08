@@ -1,43 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { obtenerMiembros, obtenerMisSalones, quitarMiembro } from '../services/classroomService';
+import { obtenerMisSalones } from '../services/classroomService';
 import { useCarga } from './useCarga';
 import { Cargando, ErrorEstado, Vacio } from './Estados';
 import CodigoSalon from './CodigoSalon';
-import Avatar from './Avatar';
+import ListaAlumnos from './ListaAlumnos';
 import { colorSalon } from './shared/colorSalon';
-import { mensajeDeError } from './shared/errorHandler';
-
-function Miembros({ salon, individual }) {
-  const { datos, cargando, error, recargar } = useCarga(() => obtenerMiembros(salon.id), [salon.id]);
-  const [err, setErr] = useState('');
-  const quitar = async (m) => {
-    try {
-      await quitarMiembro(salon.id, m.studentId);
-      setErr('');
-      recargar();
-    } catch (e) {
-      setErr(mensajeDeError(e));
-    }
-  };
-  if (cargando) return <Cargando texto="Cargando alumnos…" />;
-  if (error) return <ErrorEstado error={error} onReintentar={recargar} />;
-  if (!datos.length) return <Vacio titulo={individual ? 'Esperando al alumno' : 'Aún no hay alumnos'}>Comparte el código para que se unan.</Vacio>;
-  return (
-    <>
-      <ul className="miembros">
-        {datos.map((m) => (
-          <li key={m.studentId}>
-            <span className="alumno-nombre"><Avatar id={m.avatarId} nombre={m.name} />{m.name}</span>
-            {individual && <span className="ayuda"> · se unió el {new Date(m.joinedAt).toLocaleDateString('es-MX')}</span>}
-            <button type="button" className="btn btn-peligro btn-chico" onClick={() => quitar(m)} aria-label={`Quitar a ${m.name}`}>Quitar</button>
-          </li>
-        ))}
-      </ul>
-      <p role="alert" className="error-texto">{err}</p>
-    </>
-  );
-}
 
 export default function ListaSalones({ tipo, titulo, rutaCrear, textoCrear, vacioTexto }) {
   const { datos, cargando, error, recargar } = useCarga(obtenerMisSalones, []);
@@ -54,6 +22,11 @@ export default function ListaSalones({ tipo, titulo, rutaCrear, textoCrear, vaci
         </div>
         <p>{individual ? 'Un salón por alumno, con su propio código.' : 'Cada grupo tiene un código para que tus alumnos se unan.'}</p>
       </header>
+      {/* Tutorías individuales es una sub-sección de Grupos, no un destino aparte. */}
+      <nav aria-label="Tipo de salón" className="subseccion">
+        <Link to="/grupos" aria-current={individual ? undefined : 'page'}>Grupos</Link>
+        <Link to="/individual" aria-current={individual ? 'page' : undefined}>Tutorías individuales</Link>
+      </nav>
       {cargando ? <Cargando texto="Cargando…" /> : error ? <ErrorEstado error={error} onReintentar={recargar} /> : !lista.length ? (
         <Vacio titulo={vacioTexto}>
           <Link className="btn" to={rutaCrear}>{textoCrear}</Link>
@@ -73,7 +46,7 @@ export default function ListaSalones({ tipo, titulo, rutaCrear, textoCrear, vaci
                 </button>
               </div>
               <div id={`miembros-${s.id}`} hidden={!abiertos[s.id]}>
-                {abiertos[s.id] && <Miembros salon={s} individual={individual} />}
+                {abiertos[s.id] && <ListaAlumnos salonId={s.id} individual={individual} puedeQuitar />}
               </div>
             </li>
           ))}

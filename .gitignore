@@ -21,3 +21,6 @@ uploads/
 *.log
 test-results/
 playwright-report/
+
+# estado de inicio.ps1
+.inklu-procesos.json

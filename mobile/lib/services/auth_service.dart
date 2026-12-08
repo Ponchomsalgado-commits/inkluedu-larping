@@ -25,21 +25,28 @@ class AuthService {
   Future<void> restaurar() async {
     final u = await _api.tokens.leerUsuario();
     final r = await _api.tokens.refreshToken;
-    usuario.value = (u != null && r != null && u.role == rolUsuarioA) ? u : null;
+    usuario.value = (u != null && r != null && u.role == rolUsuarioA)
+        ? u
+        : null;
   }
 
   Future<Usuario> iniciarSesion(String email, String password) => _autenticar(
-        '$apiPrefix/auth/login',
-        {'email': email.trim(), 'password': password},
-      );
+    '$apiPrefix/auth/login',
+    {'email': email.trim(), 'password': password},
+  );
 
-  Future<Usuario> registrarse(String email, String password, String nombre) =>
-      _autenticar('$apiPrefix/auth/registro', {
-        'email': email.trim(),
-        'password': password,
-        'name': nombre.trim(),
-        'role': rolUsuarioA,
-      });
+  Future<Usuario> registrarse(
+    String email,
+    String password,
+    String nombre,
+    String apellidos,
+  ) => _autenticar('$apiPrefix/auth/registro', {
+    'email': email.trim(),
+    'password': password,
+    'name': nombre.trim(),
+    'lastName': apellidos.trim(),
+    'role': rolUsuarioA,
+  });
 
   Future<Usuario> _autenticar(String ruta, Map<String, dynamic> body) async {
     final res = await _api.dio.post(ruta, data: body);
@@ -48,13 +55,20 @@ class AuthService {
     if (u.role != rolUsuarioA) {
       // No guardamos nada; revocamos el refresh recién emitido (mejor esfuerzo).
       try {
-        await _api.dio.post('$apiPrefix/auth/logout',
-            data: {'refreshToken': d['refreshToken']},
-            options: Options(headers: {'Authorization': 'Bearer ${d['accessToken']}'}));
+        await _api.dio.post(
+          '$apiPrefix/auth/logout',
+          data: {'refreshToken': d['refreshToken']},
+          options: Options(
+            headers: {'Authorization': 'Bearer ${d['accessToken']}'},
+          ),
+        );
       } catch (_) {}
       throw const RolNoPermitidoException();
     }
-    await _api.tokens.guardarTokens(d['accessToken'] as String, d['refreshToken'] as String);
+    await _api.tokens.guardarTokens(
+      d['accessToken'] as String,
+      d['refreshToken'] as String,
+    );
     await _api.tokens.guardarUsuario(u);
     usuario.value = u;
     return u;
@@ -65,7 +79,10 @@ class AuthService {
     final refresh = await _api.tokens.refreshToken;
     if (refresh != null) {
       try {
-        await _api.dio.post('$apiPrefix/auth/logout', data: {'refreshToken': refresh});
+        await _api.dio.post(
+          '$apiPrefix/auth/logout',
+          data: {'refreshToken': refresh},
+        );
       } catch (_) {}
     }
     await cerrarLocal();

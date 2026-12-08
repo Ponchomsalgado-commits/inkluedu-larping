@@ -86,7 +86,10 @@ describe('Plantillas y actividades (e2e)', () => {
     expect(solo.body.templateId).toBeNull();
     expect(solo.body.media).toEqual([expect.objectContaining({ key: up.body.key, name: 'mapa.png', contentType: 'image/png', url: expect.stringContaining('http') })]);
     const list = await ctx.http().get('/api/v1/activities').set(t.auth);
-    expect(list.body[0]).toEqual({ id: solo.body.id, title: 'Solo material', template: null, mediaCount: 1, updatedAt: expect.any(String) });
+    expect(list.body[0]).toEqual({
+      id: solo.body.id, title: 'Solo material', template: null, mediaCount: 1, updatedAt: expect.any(String),
+      questionCount: 0, assignedCount: 0, thumbnailUrl: expect.stringContaining(up.body.key), archivedAt: null,
+    });
   });
 
   it('mediaKeys ajenas o inexistentes -> 400; contentJson sin plantilla -> 400', async () => {

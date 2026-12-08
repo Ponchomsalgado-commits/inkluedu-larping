@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@ne
 import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { AuthUser, CurrentUser, Roles } from '../common/decorators';
 import { AssignmentsService } from './assignments.service';
-import { AssignmentCreatedDto, AssignmentMeDto, AssignmentTeacherDto, CreateAssignmentDto, MaterialViewedDto, PlayDto } from './dto/assignment.dto';
+import { AssignmentCreatedDto, AssignmentMeDto, AssignmentTeacherDto, BulkAssignmentDto, BulkAssignmentItemDto, CreateAssignmentDto, MaterialViewedDto, PlayDto } from './dto/assignment.dto';
 
 @ApiTags('assignments')
 @ApiBearerAuth()
@@ -15,6 +15,13 @@ export class AssignmentsController {
   @ApiCreatedResponse({ type: AssignmentCreatedDto })
   create(@CurrentUser() u: AuthUser, @Body() dto: CreateAssignmentDto) {
     return this.assignments.create(u.id, dto);
+  }
+
+  @Roles('PROFESOR')
+  @Post('bulk')
+  @ApiCreatedResponse({ type: [BulkAssignmentItemDto] })
+  bulk(@CurrentUser() u: AuthUser, @Body() dto: BulkAssignmentDto) {
+    return this.assignments.bulk(u.id, dto);
   }
 
   @Roles('PROFESOR')

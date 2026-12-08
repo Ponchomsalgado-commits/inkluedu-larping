@@ -1,7 +1,12 @@
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, IsArray, IsBoolean, IsInt, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested,
+  ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested,
 } from 'class-validator';
+
+export class ListActivitiesQuery {
+  /** `true` lista las archivadas (papelera); por defecto `false`. */
+  @IsOptional() @IsIn(['true', 'false']) archived?: 'true' | 'false';
+}
 
 export class SettingsDto {
   @IsOptional() @IsInt() @Min(12) @Max(48) letra?: number;
@@ -38,6 +43,13 @@ export class ActivitySummaryDto {
   template: ActivityTemplateRefDto | null;
   mediaCount: number;
   updatedAt: string;
+  /** Nº de preguntas/ítems en contentJson (0 si solo hay material). */
+  questionCount: number;
+  /** Nº de asignaciones publicadas con esta actividad. */
+  assignedCount: number;
+  /** URL firmada de la primera imagen del material, o null. */
+  thumbnailUrl: string | null;
+  archivedAt: string | null;
 }
 
 export class MediaRefDto {

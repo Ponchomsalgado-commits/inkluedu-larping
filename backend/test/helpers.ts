@@ -40,7 +40,7 @@ let seq = 0;
 export async function registrar(ctx: TestCtx, role: 'PROFESOR' | 'ESTUDIANTE', name?: string) {
   seq++;
   const email = `${role.toLowerCase()}${seq}-${Date.now()}@test.local`;
-  const res = await ctx.http().post('/api/v1/auth/registro').send({ email, password: 'Password123', name: name ?? `${role} ${seq}`, role });
+  const res = await ctx.http().post('/api/v1/auth/registro').send({ email, password: 'Password123', name: name ?? `${role} ${seq}`, lastName: 'Apellido Prueba', role });
   if (res.status !== 201) throw new Error(`registro falló: ${res.status} ${JSON.stringify(res.body)}`);
   return {
     id: res.body.user.id as string,

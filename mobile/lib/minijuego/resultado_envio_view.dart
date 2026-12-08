@@ -41,12 +41,12 @@ class ResultadoEnvioView extends StatelessWidget {
       case EstadoEnvio.pendiente:
         icono = Icons.cloud_queue;
         titulo = '¡Respuestas guardadas!';
-        mensaje = 'Se enviarán solas cuando haya conexión. No tienes que hacer nada.';
+        mensaje =
+            'Se enviarán solas cuando haya conexión. No tienes que hacer nada.';
       case EstadoEnvio.rechazado:
         icono = Icons.info_outline;
         titulo = 'No pudimos enviar tus respuestas';
-        mensaje = motivo ??
-            'Pídele ayuda a tu profesor o profesora. Tus demás actividades siguen igual.';
+        mensaje = motivo ?? 'Pídele ayuda a tu profesor o profesora. Tus demás actividades siguen igual.';
     }
     return Center(
       child: Padding(
@@ -56,31 +56,45 @@ class ResultadoEnvioView extends StatelessWidget {
           children: [
             if (estado == EstadoEnvio.enviando)
               Semantics(
-                  label: 'Enviando', liveRegion: true, child: const CircularProgressIndicator())
+                label: 'Enviando',
+                liveRegion: true,
+                child: const CircularProgressIndicator(),
+              )
             else
               ExcludeSemantics(
                 child: Container(
                   width: 128,
                   height: 128,
                   decoration: BoxDecoration(
-                    color: estado == EstadoEnvio.exito ? p.okSuave : p.primarioSuave,
+                    color: estado == EstadoEnvio.exito
+                        ? p.okSuave
+                        : p.primarioSuave,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(icono,
-                      size: 64, color: estado == EstadoEnvio.exito ? p.ok : p.primario),
+                  child: Icon(
+                    icono,
+                    size: 64,
+                    color: estado == EstadoEnvio.exito ? p.ok : p.primario,
+                  ),
                 ),
               ),
             const SizedBox(height: Tokens.espXl),
             Semantics(
               liveRegion: true,
-              child: Text(titulo,
-                  key: const ValueKey('resultado_titulo'),
-                  style: t.textTheme.headlineMedium, textAlign: TextAlign.center),
+              child: Text(
+                titulo,
+                key: const ValueKey('resultado_titulo'),
+                style: t.textTheme.headlineMedium,
+                textAlign: TextAlign.center,
+              ),
             ),
             const SizedBox(height: 12),
-            Text(mensaje,
-                key: const ValueKey('resultado_mensaje'),
-                style: t.textTheme.bodyLarge, textAlign: TextAlign.center),
+            Text(
+              mensaje,
+              key: const ValueKey('resultado_mensaje'),
+              style: t.textTheme.bodyLarge,
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 28),
             if (estado != EstadoEnvio.enviando)
               FilledButton.icon(

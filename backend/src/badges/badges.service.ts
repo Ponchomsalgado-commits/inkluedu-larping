@@ -2,7 +2,9 @@ import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Prisma } from '@prisma/client';
 import { ATTEMPT_SUBMITTED } from '../attempts/attempts.service';
+import { howToFor } from '../catalog/badge-howto';
 import { PrismaService } from '../prisma/prisma.service';
+import { POSITIVE_BADGE_CODES } from '../templates/seed-schemas';
 import { BADGE_RULES, BadgeRule, RuleContext } from './rules';
 
 @Injectable()
@@ -90,6 +92,39 @@ export class BadgesService {
       awardedAt: r.awardedAt.toISOString(),
       streakCount: r.streakCount,
     }));
+  }
+
+  /** Todo el catálogo (ganadas o no), en el orden oficial; una sola pasada por cada tabla. */
+  async allBadges(studentId: string) {
+    const [catalog, mine] = await Promise.all([
+      this.prisma.badge.findMany({ select: { code: true, name: true, description: true, criteria: true } }),
+      this.prisma.studentBadge.findMany({ where: { studentId }, select: { awardedAt: true, streakCount: true, badge: { select: { code: true } } } }),
+    ]);
+    const earned = new Map(mine.map((r) => [r.badge.code, r]));
+    const order = (code: string) => {
+      const i = POSITIVE_BADGE_CODES.indexOf(code);
+      return i === -1 ? POSITIVE_BADGE_CODES.length : i;
+    };
+    return catalog
+      .sort((a, b) => order(a.code) - order(b.code) || a.code.localeCompare(b.code))
+      .map((b) => {
+        const e = earned.get(b.code);
+        return {
+          code: b.code,
+          name: b.name,
+          description: b.description,
+          howTo: howToFor(b.code, b.criteria),
+          earned: !!e,
+          awardedAt: e ? e.awardedAt.toISOString() : null,
+          streakCount: e ? e.streakCount : 0,
+        };
+      });
+  }
+
+  /** Códigos ya ganados por el alumno (validación del escaparate). */
+  async earnedCodes(studentId: string) {
+    const rows = await this.prisma.studentBadge.findMany({ where: { studentId }, select: { badge: { select: { code: true } } } });
+    return new Set(rows.map((r) => r.badge.code));
   }
 
   /** Resumen agregado por salón: solo conteos, orden alfabético fijo (sin rankings ni alumnos). */

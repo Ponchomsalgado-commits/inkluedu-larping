@@ -1,20 +1,17 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { crearSalon } from '../services/classroomService';
-import { obtenerPlantillas } from '../services/activityService';
-import { useCarga } from '../components/useCarga';
-import { Cargando, ErrorEstado, Vacio } from '../components/Estados';
 import CodigoSalon from '../components/CodigoSalon';
 import { mensajeDeError } from '../components/shared/errorHandler';
-import { iconosSkin } from '../components/shared/iconosSkin';
 
 export default function CrearSalones({ tipo = 'GRUPO' }) {
   const individual = tipo === 'INDIVIDUAL';
+  const qc = useQueryClient();
   const [name, setName] = useState('');
   const [creado, setCreado] = useState(null);
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const plantillas = useCarga(obtenerPlantillas, []);
 
   const enviar = async (e) => {
     e.preventDefault();
@@ -22,6 +19,8 @@ export default function CrearSalones({ tipo = 'GRUPO' }) {
     setEnviando(true);
     try {
       setCreado(await crearSalon({ name: name.trim(), type: tipo }));
+      qc.invalidateQueries({ queryKey: ['inicio', 'salones'] });
+      qc.invalidateQueries({ queryKey: ['salones'] });
     } catch (err) {
       setError(mensajeDeError(err));
     } finally {
@@ -30,7 +29,7 @@ export default function CrearSalones({ tipo = 'GRUPO' }) {
   };
 
   return (
-    <div className="pagina">
+    <div className="pagina pagina-estrecha">
       <header className="encabezado-pagina">
         <h1>{individual ? 'Crear tutoría' : 'Crear grupo'}</h1>
         <p>{individual ? 'Ponle un nombre y comparte el código con tu alumno.' : 'Ponle un nombre y comparte el código con tus alumnos.'}</p>
@@ -55,22 +54,6 @@ export default function CrearSalones({ tipo = 'GRUPO' }) {
           <button className="btn" type="submit" disabled={enviando || !name.trim()}>{enviando ? 'Creando…' : 'Crear'}</button>
         </form>
       )}
-
-      <section aria-labelledby="cs-pl">
-        <h2 id="cs-pl">Plantillas de actividades disponibles</h2>
-        {plantillas.cargando ? <Cargando texto="Cargando plantillas…" /> : plantillas.error ? <ErrorEstado error={plantillas.error} onReintentar={plantillas.recargar} /> : !plantillas.datos?.length ? (
-          <Vacio titulo="No hay plantillas todavía">Podrás crear actividades solo con material.</Vacio>
-        ) : (
-          <ul className="tarjetas">
-            {plantillas.datos.map((p) => (
-              <li key={p.id} className="tarjeta">
-                <h3 className="h3"><span aria-hidden="true">{iconosSkin(p.skin).objetivo} </span>{p.displayName}</h3>
-                <p>{p.type.replaceAll('_', ' ')}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </div>
   );
 }

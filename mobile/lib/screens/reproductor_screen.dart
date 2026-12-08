@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:open_filex/open_filex.dart';
 import 'package:video_player/video_player.dart';
 
 import '../core/formato.dart';
@@ -11,6 +10,7 @@ import '../models/asignacion.dart';
 import '../services/servicios.dart';
 import '../theme/app_theme.dart';
 import '../widgets/estados.dart';
+import '../widgets/visor_pdf.dart';
 
 /// Reproductor del material real. Muestra UN material a la vez: al cambiar de
 /// material el anterior se libera (solo uno suena/lee a la vez, 5.7).
@@ -61,18 +61,20 @@ class _ReproductorScreenState extends State<ReproductorScreen> {
     _avisarVisto();
   }
 
-  Widget _vista(MaterialItem m) {
-    if (m.esVideo) return _VideoView(key: ValueKey(m.key), item: m);
-    if (m.esAudio) return _AudioView(key: ValueKey(m.key), item: m);
-    if (m.esTexto) {
-      return _TextoView(key: ValueKey(m.key), item: m, settings: widget.settings);
-    }
-    if (m.esImagen) return _ImagenView(key: ValueKey(m.key), item: m);
-    if (m.esPdf) return _PdfView(key: ValueKey(m.key), item: m);
-    return const _Mensaje(
+  Widget _vista(MaterialItem m) => switch (m.visor) {
+    TipoVisor.video => _VideoView(key: ValueKey(m.key), item: m),
+    TipoVisor.audio => _AudioView(key: ValueKey(m.key), item: m),
+    TipoVisor.texto => _TextoView(
+      key: ValueKey(m.key),
+      item: m,
+      settings: widget.settings,
+    ),
+    TipoVisor.imagen => _ImagenView(key: ValueKey(m.key), item: m),
+    TipoVisor.pdf => VisorPdf(key: ValueKey(m.key), item: m),
+    TipoVisor.noSoportado => const _Mensaje(
       'Este tipo de archivo todavía no se puede abrir en la app.',
-    );
-  }
+    ),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -482,88 +484,6 @@ class _ImagenViewState extends State<_ImagenView> {
                 loadingBuilder: (c, child, p) =>
                     p == null ? child : const _Cargando(),
               ),
-      ),
-    );
-  }
-}
-
-// --------------------------------------------------------------------- pdf
-/// PDF: se descarga a la carpeta de la app (disponible sin red) y se abre con
-/// otra app del teléfono (open_filex). Sin visor embebido: evita dependencias nativas pesadas.
-class _PdfView extends StatefulWidget {
-  const _PdfView({super.key, required this.item});
-  final MaterialItem item;
-  @override
-  State<_PdfView> createState() => _PdfViewState();
-}
-
-class _PdfViewState extends State<_PdfView> {
-  String? _ruta;
-  String? _error;
-  String? _aviso;
-
-  @override
-  void initState() {
-    super.initState();
-    _descargar();
-  }
-
-  Future<void> _descargar() async {
-    try {
-      final f = await Servicios.I.material.descargar(widget.item);
-      if (mounted) setState(() => _ruta = f.path);
-    } catch (_) {
-      if (mounted) {
-        setState(
-          () =>
-              _error = 'No pudimos descargar el documento. Revisa tu conexión.',
-        );
-      }
-    }
-  }
-
-  Future<void> _abrir() async {
-    final r = await OpenFilex.open(_ruta!, type: 'application/pdf');
-    if (r.type != ResultType.done && mounted) {
-      setState(
-        () => _aviso = 'No encontramos una app para abrir PDF. Instala un lector de PDF e inténtalo de nuevo.',
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_error != null) return _Mensaje(_error!);
-    if (_ruta == null) return const _Cargando();
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.picture_as_pdf,
-              size: 96,
-              color: AppTheme.paleta(context).primario,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              widget.item.name,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              icon: const Icon(Icons.open_in_new),
-              label: const Text('Abrir con otra app'),
-              onPressed: _abrir,
-            ),
-            if (_aviso != null) ...[
-              const SizedBox(height: 16),
-              Text(_aviso!, textAlign: TextAlign.center),
-            ],
-          ],
-        ),
       ),
     );
   }

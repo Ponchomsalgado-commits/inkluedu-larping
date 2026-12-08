@@ -7,7 +7,7 @@ import '../models/usuario.dart';
 /// Tokens y usuario en el almacenamiento seguro del sistema.
 class TokenStorage {
   TokenStorage([FlutterSecureStorage? storage])
-      : _s = storage ?? const FlutterSecureStorage();
+    : _s = storage ?? const FlutterSecureStorage();
 
   final FlutterSecureStorage _s;
 

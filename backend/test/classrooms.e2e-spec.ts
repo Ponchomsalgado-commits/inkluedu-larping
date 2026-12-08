@@ -77,13 +77,13 @@ describe('Salones (e2e)', () => {
     expect(res.every((r) => r.status === 200)).toBe(true);
   });
 
-  it('members: sin correo, solo studentId/name/avatarId/joinedAt', async () => {
+  it('members: sin correo, solo studentId/name/lastName/avatarId/joinedAt', async () => {
     const t = await registrar(ctx, 'PROFESOR');
     const s = await registrar(ctx, 'ESTUDIANTE', 'Luisa');
     const salon = await crearSalon(ctx, t);
     await unirse(ctx, s, salon.joinCode);
     const res = await ctx.http().get(`/api/v1/classrooms/${salon.id}/members`).set(t.auth);
-    expect(res.body).toEqual([{ studentId: s.id, name: 'Luisa', avatarId: null, joinedAt: expect.any(String) }]);
+    expect(res.body).toEqual([{ studentId: s.id, name: 'Luisa', lastName: 'Apellido Prueba', avatarId: null, joinedAt: expect.any(String) }]);
     expect(JSON.stringify(res.body)).not.toContain('@');
   });
 

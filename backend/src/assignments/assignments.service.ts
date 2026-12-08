@@ -4,7 +4,7 @@ import { ActivitiesService } from '../activities/activities.service';
 import { ClassroomsService } from '../classrooms/classrooms.service';
 import { MediaService } from '../media/media.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateAssignmentDto } from './dto/assignment.dto';
+import { BulkAssignmentDto, CreateAssignmentDto } from './dto/assignment.dto';
 import { stripCorrecta } from './strip';
 
 @Injectable()
@@ -18,30 +18,7 @@ export class AssignmentsService {
 
   /** Publica: valida dueño de actividad y salón, y congela el contenido (snapshot inmutable). */
   async create(teacherId: string, dto: CreateAssignmentDto) {
-    const activity = await this.activities.findOwned(teacherId, dto.activityId);
-    const classroom = await this.classrooms.findOwned(teacherId, dto.classroomId);
-    if (activity.archivedAt) throw conflict('La actividad está archivada', 'ACTIVITY_ARCHIVED');
-    if (!classroom.active) throw conflict('El salón está inactivo', 'CLASSROOM_INACTIVE');
-    const template = activity.templateId
-      ? await this.prisma.gameTemplate.findUnique({ where: { id: activity.templateId } })
-      : null;
-    const dueDate = new Date(dto.dueDate);
-    if (Number.isNaN(dueDate.getTime())) throw badRequest('Fecha límite inválida', [{ field: '/dueDate', message: 'Fecha inválida' }]);
-    const a = await this.prisma.assignment.create({
-      data: {
-        activityId: activity.id,
-        classroomId: classroom.id,
-        title: activity.title,
-        templateType: template?.type ?? null,
-        templateSkin: template?.skin ?? null,
-        contentSnapshot: (activity.contentJson as any) ?? undefined,
-        mediaKeys: activity.mediaKeys,
-        instructions: activity.instructions,
-        settingsSnapshot: (activity.settingsJson as any) ?? { letra: 20, espaciado: false },
-        dueDate,
-        allowLate: dto.allowLate ?? true,
-      },
-    });
+    const [a] = await this.publish(teacherId, dto.activityId, [dto.classroomId], dto.dueDate, dto.allowLate);
     return {
       id: a.id,
       activityId: a.activityId,
@@ -53,6 +30,53 @@ export class AssignmentsService {
       allowLate: a.allowLate,
       createdAt: a.createdAt.toISOString(),
     };
+  }
+
+  /** Publica la misma actividad en varios salones: todo o nada (una transacción). */
+  async bulk(teacherId: string, dto: BulkAssignmentDto) {
+    const created = await this.publish(teacherId, dto.activityId, dto.classroomIds, dto.dueDate, dto.allowLate);
+    return created.map((a) => ({ id: a.id, classroomId: a.classroomId }));
+  }
+
+  /**
+   * Lógica única de publicación (individual y masiva). Valida todo ANTES de escribir y crea todos los
+   * snapshots en una sola transacción; un salón ajeno o inexistente -> 404 sin crear nada.
+   */
+  private async publish(teacherId: string, activityId: string, classroomIds: string[], dueDateIso: string, allowLate?: boolean) {
+    const activity = await this.activities.findOwned(teacherId, activityId);
+    const ids = [...new Set(classroomIds)];
+    const classrooms = await this.prisma.classroom.findMany({
+      where: { id: { in: ids }, teacherId },
+      select: { id: true, active: true },
+    });
+    if (classrooms.length !== ids.length) throw notFound('El salón no existe');
+    if (activity.archivedAt) throw conflict('La actividad está archivada', 'ACTIVITY_ARCHIVED');
+    if (classrooms.some((c) => !c.active)) throw conflict('El salón está inactivo', 'CLASSROOM_INACTIVE');
+    const template = activity.templateId
+      ? await this.prisma.gameTemplate.findUnique({ where: { id: activity.templateId } })
+      : null;
+    const dueDate = new Date(dueDateIso);
+    if (Number.isNaN(dueDate.getTime())) throw badRequest('Fecha límite inválida', [{ field: '/dueDate', message: 'Fecha inválida' }]);
+    // Se conserva el orden pedido por el cliente.
+    return this.prisma.$transaction(
+      ids.map((classroomId) =>
+        this.prisma.assignment.create({
+          data: {
+            activityId: activity.id,
+            classroomId,
+            title: activity.title,
+            templateType: template?.type ?? null,
+            templateSkin: template?.skin ?? null,
+            contentSnapshot: (activity.contentJson as any) ?? undefined,
+            mediaKeys: activity.mediaKeys,
+            instructions: activity.instructions,
+            settingsSnapshot: (activity.settingsJson as any) ?? { letra: 20, espaciado: false },
+            dueDate,
+            allowLate: allowLate ?? true,
+          },
+        }),
+      ),
+    );
   }
 
   /** Asignaciones publicadas por el profesor (solo de sus salones), más recientes primero por fecha límite. */

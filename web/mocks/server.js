@@ -16,15 +16,28 @@ const templates = [
   { id: 't2', type: 'seleccionar_objetivo', skin: 'mariposa_flor', displayName: 'Mariposa y flor', schemaJson: schema(3), minAppVersion: '1.0.0' },
   { id: 't3', type: 'opcion_multiple', skin: 'rana_nenufar', displayName: 'Opción múltiple', schemaJson: schema(3), minAppVersion: '1.0.0' },
 ];
-const users = [{ id: 'u1', email: 'profe@demo.test', password: 'Demo12345', name: 'Profe Demo', role: 'PROFESOR', avatarId: null, bannerId: null },
-  { id: 'u2', email: 'alumno1@demo.test', password: 'Demo12345', name: 'Alumno Uno', role: 'ESTUDIANTE', avatarId: 'avatar-01', bannerId: null }];
+const users = [{ id: 'u1', email: 'profe@demo.test', password: 'Demo12345', name: 'Profe', lastName: 'Demo', role: 'PROFESOR', avatarId: null, bannerId: null, showcase: [] },
+  { id: 'u2', email: 'alumno1@demo.test', password: 'Demo12345', name: 'Alumno', lastName: 'Uno', role: 'ESTUDIANTE', avatarId: 'avatar-01', bannerId: null, showcase: [] }];
 const refreshes = new Map();
 let classrooms = [{ id: 'c1', name: 'Grupo 3A', type: 'GRUPO', joinCode: 'ABC234', memberCount: 1, createdAt: new Date().toISOString() }];
-let members = { c1: [{ studentId: 'u2', name: 'Alumno Uno', avatarId: 'avatar-01', joinedAt: new Date().toISOString() }] };
-let activities = [];
+let members = { c1: [{ studentId: 'u2', name: 'Alumno', lastName: 'Uno', avatarId: 'avatar-01', joinedAt: new Date().toISOString() }] };
+const pregunta = (n) => ({ id: `q${n}`, pregunta: `Pregunta ${n}`, opciones: [{ id: 0, texto: 'Sí', correcta: true }, { id: 1, texto: 'No', correcta: false }] });
+const hace = (dias) => new Date(Date.now() - dias * 864e5).toISOString();
+// Datos de ejemplo para ver la biblioteca sin crear nada.
+let activities = [
+  { id: 'a1', title: 'Sumas con la rana', templateId: 't1', contentJson: { preguntas: [1, 2, 3].map(pregunta) }, instructions: 'Elige la respuesta correcta.', settings: { letra: 20, espaciado: false }, mediaKeys: [], archivedAt: null, updatedAt: hace(1) },
+  { id: 'a2', title: 'Animales del jardín', templateId: 't2', contentJson: { preguntas: [1, 2, 3, 4].map(pregunta) }, instructions: null, settings: { letra: 20, espaciado: false }, mediaKeys: [], archivedAt: null, updatedAt: hace(4) },
+  { id: 'a3', title: 'Lectura: la tortuga', templateId: null, mediaKeys: ['u1/demo-lectura.pdf'], instructions: 'Lee el texto con calma.', settings: { letra: 24, espaciado: true }, archivedAt: null, updatedAt: hace(9) },
+];
 let assignments = [];
-let media = [];
+let media = [{ key: 'u1/demo-lectura.pdf', name: 'lectura.pdf', contentType: 'application/pdf', sizeBytes: 20480, createdAt: hace(9), url: '#' }];
 
+const resumen = (a) => ({
+  id: a.id, title: a.title, template: templates.find((t) => t.id === a.templateId) || null, mediaCount: a.mediaKeys.length, updatedAt: a.updatedAt,
+  questionCount: a.contentJson?.preguntas?.length ?? 0,
+  assignedCount: assignments.filter((x) => x.activityId === a.id).length,
+  thumbnailUrl: null, archivedAt: a.archivedAt ?? null,
+});
 const code = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
 const problem = (res, status, title, extra = {}) => {
   res.writeHead(status, { 'Content-Type': 'application/problem+json' });
@@ -43,7 +56,7 @@ const sesion = (u) => {
   return { accessToken, refreshToken };
 };
 const accessTokens = new Map();
-const publico = (u) => ({ id: u.id, email: u.email, name: u.name, role: u.role, avatarId: u.avatarId ?? null, bannerId: u.bannerId ?? null });
+const publico = (u) => ({ id: u.id, email: u.email, name: u.name, lastName: u.lastName ?? null, showcase: u.showcase ?? [], role: u.role, avatarId: u.avatarId ?? null, bannerId: u.bannerId ?? null });
 
 const server = http.createServer(async (req, res) => {
   const chunks = [];
@@ -88,18 +101,26 @@ const server = http.createServer(async (req, res) => {
   if ((r = path.match(/^\/classrooms\/([^/]+)\/regenerate-code$/)) && m === 'POST') {
     const c = classrooms.find((x) => x.id === r[1]); c.joinCode = code(); return send(res, 200, { joinCode: c.joinCode });
   }
+  if ((r = path.match(/^\/classrooms\/([^/]+)\/members\/([^/]+)$/)) && m === 'PATCH') {
+    const mi = (members[r[1]] || []).find((x) => x.studentId === r[2]);
+    if (!mi) return problem(res, 404, 'No encontrado');
+    if (body.name) mi.name = body.name;
+    if (body.lastName) mi.lastName = body.lastName;
+    return send(res, 200, mi);
+  }
   if ((r = path.match(/^\/classrooms\/([^/]+)\/members\/([^/]+)$/)) && m === 'DELETE') {
     members[r[1]] = members[r[1]].filter((x) => x.studentId !== r[2]); return send(res, 204);
   }
   if ((r = path.match(/^\/classrooms\/([^/]+)\/progress$/)) && m === 'GET') {
     const as = assignments.filter((a) => a.classroomId === r[1]);
     const st = members[r[1]] || [];
-    return send(res, 200, { assignments: as.map((a) => ({ id: a.id, title: a.title, dueDate: a.dueDate })), students: st.map((s) => ({ studentId: s.studentId, name: s.name, avatarId: s.avatarId ?? null })),
+    return send(res, 200, { assignments: as.map((a) => ({ id: a.id, title: a.title, dueDate: a.dueDate })), students: st.map((s) => ({ studentId: s.studentId, name: s.name, lastName: s.lastName ?? null, avatarId: s.avatarId ?? null })),
       cells: st.flatMap((s) => as.map((a) => ({ studentId: s.studentId, assignmentId: a.id, estado: new Date(a.dueDate) < new Date() ? 'atrasado' : 'pendiente', score: null, total: null, late: false, submittedAt: null }))) });
   }
   if ((r = path.match(/^\/classrooms\/([^/]+)\/badges-summary$/)) && m === 'GET') return send(res, 200, []);
   if (m === 'GET' && path === '/activities') {
-    return send(res, 200, activities.filter((a) => !a.archivedAt).map((a) => ({ id: a.id, title: a.title, template: templates.find((t) => t.id === a.templateId) || null, mediaCount: a.mediaKeys.length, updatedAt: a.updatedAt })));
+    const archivadas = url.searchParams.get('archived') === 'true';
+    return send(res, 200, activities.filter((a) => Boolean(a.archivedAt) === archivadas).map(resumen));
   }
   if (m === 'POST' && path === '/activities') {
     const preg = body.contentJson?.preguntas;
@@ -113,12 +134,33 @@ const server = http.createServer(async (req, res) => {
     if (m === 'GET') return send(res, 200, { ...a, media: media.filter((x) => a.mediaKeys.includes(x.key)) });
     if (m === 'PATCH') { Object.assign(a, body, { updatedAt: new Date().toISOString() }); return send(res, 200, a); }
   }
-  if ((r = path.match(/^\/activities\/([^/]+)\/archive$/)) && m === 'POST') { activities.find((x) => x.id === r[1]).archivedAt = new Date().toISOString(); return send(res, 204); }
+  if ((r = path.match(/^\/activities\/([^/]+)\/(archive|unarchive|duplicate)$/)) && m === 'POST') {
+    const a = activities.find((x) => x.id === r[1]);
+    if (!a) return problem(res, 404, 'No encontrado');
+    if (r[2] === 'archive') a.archivedAt = new Date().toISOString();
+    if (r[2] === 'unarchive') a.archivedAt = null;
+    if (r[2] === 'duplicate') {
+      const copia = { ...structuredClone(a), id: randomUUID(), title: `Copia de ${a.title}`, archivedAt: null, updatedAt: new Date().toISOString() };
+      activities.push(copia);
+      return send(res, 201, resumen(copia));
+    }
+    return send(res, 204);
+  }
   if (m === 'GET' && path === '/media') return send(res, 200, media);
   if (m === 'POST' && path === '/media/upload') {
     const nombre = /filename="([^"]+)"/.exec(raw.toString('latin1'))?.[1] || 'archivo';
     const item = { key: `u1/${randomUUID()}-${nombre}`, name: nombre, contentType: 'application/octet-stream', sizeBytes: raw.length, createdAt: new Date().toISOString(), url: '#' };
     media.push(item); return send(res, 201, item);
+  }
+  if (m === 'POST' && path === '/assignments/bulk') {
+    const a = activities.find((x) => x.id === body.activityId);
+    const ids = body.classroomIds;
+    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 20) return problem(res, 400, 'Datos inválidos', { code: 'VALIDATION_ERROR' });
+    // Todo o nada: un salón ajeno o inexistente no crea nada.
+    if (!a || ids.some((id) => !classrooms.some((c) => c.id === id))) return problem(res, 404, 'No encontrado');
+    const creadas = ids.map((classroomId) => ({ id: randomUUID(), title: a.title, activityId: a.id, classroomId, dueDate: body.dueDate, allowLate: body.allowLate ?? true }));
+    assignments.push(...creadas);
+    return send(res, 201, creadas.map(({ id, classroomId }) => ({ id, classroomId })));
   }
   if (m === 'POST' && path === '/assignments') {
     const a = activities.find((x) => x.id === body.activityId);

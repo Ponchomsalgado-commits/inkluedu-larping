@@ -11,8 +11,19 @@ import 'voz.dart';
 
 /// Contenedor simple de servicios de la app (se inicializa en main).
 class Servicios {
-  Servicios._(this.api, this.store, this.auth, this.cola, this.ajustes,
-      this.asignaciones, this.salones, this.badges, this.material, this.perfil);
+  Servicios._(
+    this.api,
+    this.store,
+    this.auth,
+    this.cola,
+    this.ajustes,
+    this.asignaciones,
+    this.salones,
+    this.badges,
+    this.material,
+    this.perfil, {
+    Voz? voz,
+  }) : voz = voz ?? VozTts.instancia;
 
   final ApiClient api;
   final LocalStore store;
@@ -24,7 +35,7 @@ class Servicios {
   final BadgeService badges;
   final MaterialCache material;
   final PerfilService perfil;
-  Voz get voz => VozTts.instancia;
+  final Voz voz;
 
   static late Servicios I;
 
@@ -37,9 +48,19 @@ class Servicios {
     required ColaEnvios cola,
     required MaterialCache material,
   }) {
-    final s = Servicios._(api, store, auth, cola, AjustesController(),
-        AsignacionService(api, store.cache), SalonService(api), BadgeService(api), material,
-        PerfilService(api, store.cache, auth));
+    final s = Servicios._(
+      api,
+      store,
+      auth,
+      cola,
+      AjustesController(),
+      AsignacionService(api, store.cache),
+      SalonService(api, store.cache),
+      BadgeService(api),
+      material,
+      PerfilService(api, store.cache, auth),
+      voz: _VozSilenciosa(),
+    );
     I = s;
     return s;
   }
@@ -52,10 +73,15 @@ class Servicios {
       api,
       store,
       auth,
-      ColaEnvios(progreso: store.progreso, pendientes: store.pendientes, dio: api.dio, vistos: store.vistos),
+      ColaEnvios(
+        progreso: store.progreso,
+        pendientes: store.pendientes,
+        dio: api.dio,
+        vistos: store.vistos,
+      ),
       AjustesController(store.ajustes),
       AsignacionService(api, store.cache),
-      SalonService(api),
+      SalonService(api, store.cache),
       BadgeService(api),
       MaterialCache(api.crearDioPlano()),
       PerfilService(api, store.cache, auth),
@@ -66,4 +92,14 @@ class Servicios {
     api.sesionExpirada.listen((_) => s.auth.cerrarLocal());
     return s;
   }
+}
+
+/// Voz de pruebas: no toca el plugin de texto a voz (que no existe en `flutter test`).
+class _VozSilenciosa implements Voz {
+  @override
+  Future<void> detener() async {}
+  @override
+  Future<void> hablar(String texto) async {}
+  @override
+  Future<void> ponerVelocidad(double v) async {}
 }

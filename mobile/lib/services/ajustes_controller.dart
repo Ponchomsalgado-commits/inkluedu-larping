@@ -1,15 +1,28 @@
 import 'package:flutter/widgets.dart';
 import 'package:hive_ce/hive.dart';
 
-/// Ajustes de accesibilidad del alumno (5.9), guardados en Hive.
+/// Modo de color: automático (el del teléfono), claro u oscuro. Distinto del alto contraste.
+enum ModoTema { automatico, claro, oscuro }
+
+/// Ajustes de accesibilidad y personalización del alumno (5.9), guardados en Hive.
 class AjustesController extends ChangeNotifier {
   AjustesController([this._caja]) {
     final c = _caja;
     if (c != null) {
       escalaTexto = (c.get('escalaTexto', defaultValue: 1.0) as num).toDouble();
       altoContraste = c.get('altoContraste', defaultValue: false) as bool;
-      movimientoReducido = c.get('movimientoReducido', defaultValue: false) as bool;
-      velocidadVoz = (c.get('velocidadVoz', defaultValue: 0.45) as num).toDouble();
+      movimientoReducido =
+          c.get('movimientoReducido', defaultValue: false) as bool;
+      velocidadVoz = (c.get('velocidadVoz', defaultValue: 0.45) as num)
+          .toDouble();
+      acentoId = c.get('acento', defaultValue: 'azul') as String;
+      final m = c.get('modoTema', defaultValue: 'automatico') as String;
+      modoTema = ModoTema.values.firstWhere(
+        (v) => v.name == m,
+        orElse: () => ModoTema.automatico,
+      );
+      fuenteId = c.get('fuente', defaultValue: 'atkinson') as String;
+      espaciadoAmplio = c.get('espaciadoAmplio', defaultValue: false) as bool;
     }
   }
 
@@ -20,6 +33,14 @@ class AjustesController extends ChangeNotifier {
   bool altoContraste = false;
   bool movimientoReducido = false;
   double velocidadVoz = 0.45;
+
+  /// Id de `Acento.todos` (azul, verde, morado, naranja).
+  String acentoId = 'azul';
+  ModoTema modoTema = ModoTema.automatico;
+
+  /// 'atkinson' (por defecto), 'lexend' u 'opendyslexic'.
+  String fuenteId = 'atkinson';
+  bool espaciadoAmplio = false;
 
   Future<void> _guardar(String k, Object v) async {
     await _caja?.put(k, v);
@@ -45,11 +66,34 @@ class AjustesController extends ChangeNotifier {
     velocidadVoz = v;
     return _guardar('velocidadVoz', v);
   }
+
+  Future<void> ponerAcento(String id) {
+    acentoId = id;
+    return _guardar('acento', id);
+  }
+
+  Future<void> ponerModoTema(ModoTema m) {
+    modoTema = m;
+    return _guardar('modoTema', m.name);
+  }
+
+  Future<void> ponerFuente(String id) {
+    fuenteId = id;
+    return _guardar('fuente', id);
+  }
+
+  Future<void> ponerEspaciadoAmplio(bool v) {
+    espaciadoAmplio = v;
+    return _guardar('espaciadoAmplio', v);
+  }
 }
 
 class AjustesScope extends InheritedNotifier<AjustesController> {
-  const AjustesScope({super.key, required AjustesController ajustes, required super.child})
-      : super(notifier: ajustes);
+  const AjustesScope({
+    super.key,
+    required AjustesController ajustes,
+    required super.child,
+  }) : super(notifier: ajustes);
 
   static AjustesController? maybeOf(BuildContext c) =>
       c.dependOnInheritedWidgetOfExactType<AjustesScope>()?.notifier;

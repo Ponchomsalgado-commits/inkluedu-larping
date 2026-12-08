@@ -1,9 +1,9 @@
-import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, HttpCode, Post, SetMetadata, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { ThrottlerGuard } from '@nestjs/throttler';
-import { Public } from '../common/decorators';
+import { AuthUser, CurrentUser, IS_PUBLIC, Public } from '../common/decorators';
 import { AuthService } from './auth.service';
-import { AuthResponseDto, LoginDto, RefreshDto, RegistroDto, TokensDto } from './dto/auth.dto';
+import { AuthResponseDto, ChangePasswordDto, LoginDto, RefreshDto, RegistroDto, TokensDto } from './dto/auth.dto';
 
 @ApiTags('auth')
 @Public()
@@ -31,6 +31,17 @@ export class AuthController {
   @ApiOkResponse({ type: TokensDto })
   refrescar(@Body() dto: RefreshDto) {
     return this.auth.refrescar(dto.refreshToken);
+  }
+
+  /** Única ruta de /auth que exige sesión (anula el @Public() de la clase). */
+  @ApiBearerAuth()
+  @SetMetadata(IS_PUBLIC, false)
+  @UseGuards(ThrottlerGuard)
+  @Post('password')
+  @HttpCode(200)
+  @ApiOkResponse({ type: TokensDto })
+  password(@CurrentUser() u: AuthUser, @Body() dto: ChangePasswordDto) {
+    return this.auth.changePassword(u.id, dto);
   }
 
   /** Autenticado por posesión del refresh token (el access puede haber expirado). */

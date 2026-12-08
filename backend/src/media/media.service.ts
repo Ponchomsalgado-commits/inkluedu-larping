@@ -51,6 +51,26 @@ export class MediaService {
     return out;
   }
 
+  /**
+   * URL firmada de la primera imagen de cada lista de claves (o null), con UNA sola consulta para
+   * todas las listas (sin N+1). Respeta el orden de cada lista.
+   */
+  async firstImageUrls(keyLists: string[][]): Promise<(string | null)[]> {
+    const all = [...new Set(keyLists.flat())];
+    if (all.length === 0) return keyLists.map(() => null);
+    const rows = await this.prisma.media.findMany({
+      where: { key: { in: all }, contentType: { startsWith: 'image/' } },
+      select: { key: true },
+    });
+    const images = new Set(rows.map((r) => r.key));
+    return Promise.all(
+      keyLists.map(async (keys) => {
+        const k = keys.find((x) => images.has(x));
+        return k ? this.urlFor(k) : null;
+      }),
+    );
+  }
+
   /** Procesa un archivo ya escrito por Multer en disco: valida tipo real, lo sube y registra la fila. */
   async registerUpload(ownerId: string, file: Express.Multer.File) {
     try {

@@ -129,7 +129,11 @@ class Paleta {
 }
 
 class AcentoColores {
-  const AcentoColores({required this.primario, required this.primarioTexto, required this.primarioSuave});
+  const AcentoColores({
+    required this.primario,
+    required this.primarioTexto,
+    required this.primarioSuave,
+  });
   final Color primario;
   final Color primarioTexto;
   final Color primarioSuave;
@@ -143,14 +147,67 @@ class Acento {
   final AcentoColores claro;
   final AcentoColores oscuro;
 
-  static const azul = Acento('azul', 'Azul', AcentoColores(primario: Color(0xFF3D4FB8), primarioTexto: Color(0xFFFFFFFF), primarioSuave: Color(0xFFE4E8FA)), AcentoColores(primario: Color(0xFF8FA0FF), primarioTexto: Color(0xFF10131F), primarioSuave: Color(0xFF2B3260)));
-  static const verde = Acento('verde', 'Verde', AcentoColores(primario: Color(0xFF1F7A5A), primarioTexto: Color(0xFFFFFFFF), primarioSuave: Color(0xFFDDF2EA)), AcentoColores(primario: Color(0xFF6FD7B0), primarioTexto: Color(0xFF0C1F18), primarioSuave: Color(0xFF1B3A30)));
-  static const morado = Acento('morado', 'Morado', AcentoColores(primario: Color(0xFF6D3FB8), primarioTexto: Color(0xFFFFFFFF), primarioSuave: Color(0xFFEADDFB)), AcentoColores(primario: Color(0xFFC0A0FF), primarioTexto: Color(0xFF1A1030), primarioSuave: Color(0xFF35224F)));
-  static const naranja = Acento('naranja', 'Naranja', AcentoColores(primario: Color(0xFFB4510B), primarioTexto: Color(0xFFFFFFFF), primarioSuave: Color(0xFFFBE5D3)), AcentoColores(primario: Color(0xFFFFA566), primarioTexto: Color(0xFF2A1405), primarioSuave: Color(0xFF45260F)));
+  static const azul = Acento(
+    'azul',
+    'Azul',
+    AcentoColores(
+      primario: Color(0xFF3D4FB8),
+      primarioTexto: Color(0xFFFFFFFF),
+      primarioSuave: Color(0xFFE4E8FA),
+    ),
+    AcentoColores(
+      primario: Color(0xFF8FA0FF),
+      primarioTexto: Color(0xFF10131F),
+      primarioSuave: Color(0xFF2B3260),
+    ),
+  );
+  static const verde = Acento(
+    'verde',
+    'Verde',
+    AcentoColores(
+      primario: Color(0xFF1F7A5A),
+      primarioTexto: Color(0xFFFFFFFF),
+      primarioSuave: Color(0xFFDDF2EA),
+    ),
+    AcentoColores(
+      primario: Color(0xFF6FD7B0),
+      primarioTexto: Color(0xFF0C1F18),
+      primarioSuave: Color(0xFF1B3A30),
+    ),
+  );
+  static const morado = Acento(
+    'morado',
+    'Morado',
+    AcentoColores(
+      primario: Color(0xFF6D3FB8),
+      primarioTexto: Color(0xFFFFFFFF),
+      primarioSuave: Color(0xFFEADDFB),
+    ),
+    AcentoColores(
+      primario: Color(0xFFC0A0FF),
+      primarioTexto: Color(0xFF1A1030),
+      primarioSuave: Color(0xFF35224F),
+    ),
+  );
+  static const naranja = Acento(
+    'naranja',
+    'Naranja',
+    AcentoColores(
+      primario: Color(0xFFB4510B),
+      primarioTexto: Color(0xFFFFFFFF),
+      primarioSuave: Color(0xFFFBE5D3),
+    ),
+    AcentoColores(
+      primario: Color(0xFFFFA566),
+      primarioTexto: Color(0xFF2A1405),
+      primarioSuave: Color(0xFF45260F),
+    ),
+  );
 
   static const todos = <Acento>[azul, verde, morado, naranja];
 
-  static Acento porId(String? id) => todos.firstWhere((a) => a.id == id, orElse: () => azul);
+  static Acento porId(String? id) =>
+      todos.firstWhere((a) => a.id == id, orElse: () => azul);
 }
 
 class Tokens {

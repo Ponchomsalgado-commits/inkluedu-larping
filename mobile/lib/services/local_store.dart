@@ -5,7 +5,13 @@ import 'package:hive_ce_flutter/hive_flutter.dart';
 
 /// Cajas de Hive CE cifradas (AES). La clave vive en flutter_secure_storage (2.2).
 class LocalStore {
-  LocalStore._(this.progreso, this.pendientes, this.cache, this.ajustes, this.vistos);
+  LocalStore._(
+    this.progreso,
+    this.pendientes,
+    this.cache,
+    this.ajustes,
+    this.vistos,
+  );
 
   final Box progreso; // progreso_minijuego
   final Box pendientes; // envios_pendientes
@@ -22,7 +28,8 @@ class LocalStore {
       await s.write(key: 'hive_key', value: claveB64);
     }
     final cipher = HiveAesCipher(base64Url.decode(claveB64));
-    Future<Box> abrirCaja(String n) => Hive.openBox(n, encryptionCipher: cipher);
+    Future<Box> abrirCaja(String n) =>
+        Hive.openBox(n, encryptionCipher: cipher);
     return LocalStore._(
       await abrirCaja('progreso_minijuego'),
       await abrirCaja('envios_pendientes'),

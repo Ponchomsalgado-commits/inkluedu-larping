@@ -8,7 +8,7 @@ export const PASSWORD_MIN_LENGTH = 8;
 export default function Register() {
   const { registrarse } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [form, setForm] = useState({ name: '', lastName: '', email: '', password: '' });
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -22,8 +22,8 @@ export default function Register() {
     }
     setEnviando(true);
     try {
-      await registrarse({ name: form.name.trim(), email: form.email.trim(), password: form.password });
-      navigate('/galeria', { replace: true });
+      await registrarse({ name: form.name.trim(), lastName: form.lastName.trim(), email: form.email.trim(), password: form.password });
+      navigate('/', { replace: true });
     } catch (err) {
       setError(mensajeDeAuth(err, 'registro'));
     } finally {
@@ -39,8 +39,13 @@ export default function Register() {
       </header>
       <form onSubmit={enviar} className="formulario" noValidate>
         <label className="campo">
-          <span>Nombre</span>
-          <input type="text" autoComplete="name" required value={form.name} onChange={set('name')} />
+          <span>Nombre(s)</span>
+          <input type="text" autoComplete="given-name" required maxLength={120} value={form.name} onChange={set('name')} />
+        </label>
+        <label className="campo">
+          <span>Apellidos</span>
+          <input type="text" autoComplete="family-name" maxLength={120} value={form.lastName} onChange={set('lastName')} aria-describedby="reg-ap-ayuda" />
+          <small className="ayuda" id="reg-ap-ayuda">Opcional, pero te lo recomendamos: así te identifican tus alumnos.</small>
         </label>
         <label className="campo">
           <span>Correo electrónico</span>

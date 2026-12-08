@@ -1,5 +1,7 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../services/ajustes_controller.dart';
 import '../services/api_services.dart';
 import '../theme/app_theme.dart';
 
@@ -52,14 +54,16 @@ class AvatarPerfil extends StatelessWidget {
           child: id == null
               ? respaldo
               : ClipOval(
-                  child: Image.network(
-                    urlPerfil(id, version),
+                  child: CachedNetworkImage(
+                    imageUrl: urlPerfil(id, version),
                     width: tamano,
                     height: tamano,
                     fit: BoxFit.cover,
-                    loadingBuilder: (context, child, progreso) =>
-                        progreso == null ? child : respaldo,
-                    errorBuilder: (context, error, stack) => respaldo,
+                    fadeInDuration: movimientoReducido(context)
+                        ? Duration.zero
+                        : Tokens.movNormal,
+                    placeholder: (context, url) => respaldo,
+                    errorWidget: (context, url, error) => respaldo,
                   ),
                 ),
         ),

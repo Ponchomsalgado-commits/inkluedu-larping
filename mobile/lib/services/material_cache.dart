@@ -30,16 +30,48 @@ class MaterialCache {
     return await f.exists() ? f : null;
   }
 
-  /// Descarga (si no existe) y devuelve el archivo.
-  Future<File> descargar(MaterialItem m, {void Function(double)? progreso}) async {
+  final Map<String, Future<File>> _enCurso = {};
+
+  /// Descarga (si no existe) y devuelve el archivo. Varias llamadas a la vez
+  /// por el mismo material comparten UNA sola descarga.
+  Future<File> descargar(MaterialItem m, {void Function(double)? progreso}) {
+    final k = _nombre(m);
+    return _enCurso[k] ??= _descargar(
+      m,
+      progreso,
+    ).whenComplete(() => _enCurso.remove(k));
+  }
+
+  Future<File> _descargar(
+    MaterialItem m,
+    void Function(double)? progreso,
+  ) async {
     final ya = await local(m);
     if (ya != null) return ya;
     final destino = p.join((await _dir()).path, _nombre(m));
     final tmp = '$destino.part';
-    await _dio.download(m.url, tmp, onReceiveProgress: (r, t) {
-      if (t > 0) progreso?.call(r / t);
-    });
-    return File(tmp).rename(destino);
+    try {
+      await _dio.download(
+        m.url,
+        tmp,
+        onReceiveProgress: (r, t) {
+          if (t > 0) progreso?.call(r / t);
+        },
+      );
+      return await File(tmp).rename(destino);
+    } catch (_) {
+      try {
+        await File(tmp).delete();
+      } catch (_) {}
+      rethrow;
+    }
+  }
+
+  /// Borra la copia local (p. ej. si quedó dañada) para volver a descargarla.
+  Future<void> eliminar(MaterialItem m) async {
+    try {
+      await File(p.join((await _dir()).path, _nombre(m))).delete();
+    } catch (_) {}
   }
 
   /// Purga por antigüedad y por tamaño máximo (los más viejos primero).
@@ -50,13 +82,16 @@ class MaterialCache {
       final limite = DateTime.now().subtract(const Duration(days: maxDias));
       final vivos = <File>[];
       for (final f in archivos) {
-        if ((await f.lastModified()).isBefore(limite) || f.path.endsWith('.part')) {
+        if ((await f.lastModified()).isBefore(limite) ||
+            f.path.endsWith('.part')) {
           await f.delete();
         } else {
           vivos.add(f);
         }
       }
-      vivos.sort((a, b) => a.lastModifiedSync().compareTo(b.lastModifiedSync()));
+      vivos.sort(
+        (a, b) => a.lastModifiedSync().compareTo(b.lastModifiedSync()),
+      );
       var total = vivos.fold<int>(0, (s, f) => s + f.lengthSync());
       for (final f in vivos) {
         if (total <= maxBytes) break;

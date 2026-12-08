@@ -1,10 +1,10 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { AuthUser, CurrentUser, Roles } from '../common/decorators';
 import { ClassroomsService } from './classrooms.service';
 import {
-  ClassroomCreatedDto, ClassroomMineDto, CreateClassroomDto, JoinCodeDto, JoinDto, JoinResponseDto, MemberDto, ProgressDto,
+  ClassroomCreatedDto, ClassroomMineDto, CreateClassroomDto, JoinCodeDto, JoinDto, JoinResponseDto, MemberDto, OverviewDto, ProgressDto, UpdateMemberDto,
 } from './dto/classroom.dto';
 
 @ApiTags('classrooms')
@@ -60,6 +60,32 @@ export class ClassroomsController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
   ) {
     await this.classrooms.removeMember(u.id, id, studentId);
+  }
+
+  @Roles('PROFESOR')
+  @Patch(':id/members/:studentId')
+  @ApiOkResponse({ type: MemberDto })
+  updateMember(
+    @CurrentUser() u: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Body() dto: UpdateMemberDto,
+  ) {
+    return this.classrooms.updateMember(u.id, id, studentId, dto);
+  }
+
+  @Roles('ESTUDIANTE')
+  @Get(':id/overview')
+  @ApiOkResponse({ type: OverviewDto })
+  overview(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.classrooms.overview(u.id, id);
+  }
+
+  @Roles('ESTUDIANTE')
+  @Delete(':id/membership')
+  @HttpCode(204)
+  async leave(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    await this.classrooms.leave(u.id, id);
   }
 
   @Roles('PROFESOR')

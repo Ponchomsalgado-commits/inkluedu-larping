@@ -2,11 +2,11 @@ import { Inject, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { createHmac, randomBytes } from 'node:crypto';
-import { conflict, unauthorized } from '../common/app-exception';
+import { badRequest, conflict, notFound, unauthorized } from '../common/app-exception';
 import { AppConfig, APP_CONFIG } from '../config';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from '../users/users.service';
-import { LoginDto, RegistroDto } from './dto/auth.dto';
+import { ChangePasswordDto, LoginDto, RegistroDto } from './dto/auth.dto';
 
 @Injectable()
 export class AuthService {
@@ -25,7 +25,7 @@ export class AuthService {
     const passwordHash = await bcrypt.hash(dto.password, this.cfg.bcryptRounds);
     let user;
     try {
-      user = await this.users.create({ email, passwordHash, name: dto.name.trim(), role: dto.role });
+      user = await this.users.create({ email, passwordHash, name: dto.name.trim(), lastName: dto.lastName?.trim() || null, role: dto.role });
     } catch (e: any) {
       if (e?.code === 'P2002') throw conflict('El correo ya está registrado', 'EMAIL_TAKEN');
       throw e;
@@ -61,6 +61,24 @@ export class AuthService {
     });
     if (claimed.count === 0) throw unauthorized('Sesión inválida', 'REFRESH_INVALID');
     return this.issueTokens(row.userId, row.user.role);
+  }
+
+  /**
+   * Cambio de contraseña: exige la actual (400 WRONG_PASSWORD, nunca 401 para no disparar el refresh
+   * de los clientes), revoca TODAS las sesiones y emite un par nuevo, en una sola transacción.
+   */
+  async changePassword(userId: string, dto: ChangePasswordDto) {
+    const user = await this.users.findById(userId);
+    if (!user) throw notFound('El usuario no existe');
+    if (!(await bcrypt.compare(dto.currentPassword, user.passwordHash))) {
+      throw badRequest('La contraseña actual no es correcta', [{ field: '/currentPassword', message: 'Incorrecta' }], 'WRONG_PASSWORD');
+    }
+    const passwordHash = await bcrypt.hash(dto.newPassword, this.cfg.bcryptRounds);
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
+      this.prisma.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } }),
+    ]);
+    return this.issueTokens(user.id, user.role);
   }
 
   /** Idempotente: siempre 204, aunque el token no exista. */

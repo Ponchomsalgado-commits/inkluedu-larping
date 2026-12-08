@@ -16,6 +16,7 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final _form = GlobalKey<FormState>();
   final _nombre = TextEditingController();
+  final _apellidos = TextEditingController();
   final _email = TextEditingController();
   final _pass = TextEditingController();
   bool _ver = false;
@@ -25,6 +26,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   void dispose() {
     _nombre.dispose();
+    _apellidos.dispose();
     _email.dispose();
     _pass.dispose();
     super.dispose();
@@ -37,7 +39,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _error = null;
     });
     try {
-      await Servicios.I.auth.registrarse(_email.text, _pass.text, _nombre.text);
+      await Servicios.I.auth.registrarse(
+        _email.text,
+        _pass.text,
+        _nombre.text,
+        _apellidos.text,
+      );
       if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
       return;
     } on RolNoPermitidoException {
@@ -81,6 +88,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       decoration: const InputDecoration(labelText: 'Nombre'),
                       validator: (v) => (v == null || v.trim().isEmpty)
                           ? 'Escribe tu nombre'
+                          : null,
+                    ),
+                    const SizedBox(height: Tokens.espL),
+                    TextFormField(
+                      controller: _apellidos,
+                      textInputAction: TextInputAction.next,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(labelText: 'Apellidos'),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Escribe tus apellidos'
                           : null,
                     ),
                     const SizedBox(height: Tokens.espL),

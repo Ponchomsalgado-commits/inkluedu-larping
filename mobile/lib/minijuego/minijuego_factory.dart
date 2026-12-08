@@ -5,7 +5,8 @@ import '../theme/app_theme.dart';
 import 'opcion_multiple_widget.dart';
 import 'seleccionar_objetivo_widget.dart';
 
-const mensajeTipoDesconocido = 'Este minijuego necesita una versión más nueva de la app';
+const mensajeTipoDesconocido =
+    'Este minijuego necesita una versión más nueva de la app';
 
 /// Tipos de minijuego que esta versión sabe dibujar.
 const tiposSoportados = ['seleccionar_objetivo', 'opcion_multiple'];
@@ -50,12 +51,22 @@ class TipoDesconocidoWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.system_update, size: 56, color: AppTheme.paleta(context).primario),
-          const SizedBox(height: 12),
-          Text(mensajeTipoDesconocido,
-              textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
-        ]),
-      );
+    padding: const EdgeInsets.all(24),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          Icons.system_update,
+          size: 56,
+          color: AppTheme.paleta(context).primario,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          mensajeTipoDesconocido,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+      ],
+    ),
+  );
 }

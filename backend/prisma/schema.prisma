@@ -15,11 +15,15 @@ model User {
   email        String   @unique @db.VarChar(254)
   passwordHash String   @map("password_hash")
   name         String   @db.VarChar(120)
+  // Apellidos (nullable: usuarios anteriores a la ronda 3). `name` son los nombre(s).
+  lastName     String?  @map("last_name") @db.VarChar(120)
   role         String   @db.VarChar(12) // CHECK IN ('PROFESOR','ESTUDIANTE','TUTOR')
   // Foto y banner de perfil: solo identificadores del catálogo que sube el desarrollador
   // (ver src/profile). Los usuarios nunca suben imágenes propias.
   avatarId     String?  @map("avatar_id") @db.VarChar(40)
   bannerId     String?  @map("banner_id") @db.VarChar(40)
+  // Códigos de insignias ya ganadas que el alumno elige presumir (máx. 3).
+  showcase     String[] @default([])
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   refreshTokens  RefreshToken[]
@@ -72,6 +76,9 @@ model ClassroomMember {
   classroomId String   @map("classroom_id") @db.Uuid
   studentId   String   @map("student_id") @db.Uuid
   joinedAt    DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
+  /// Corrección de nombre hecha por el profesor de ESTE salón; solo él la ve.
+  nameOverride     String? @map("name_override")
+  lastNameOverride String? @map("last_name_override")
 
   classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
   student   User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
@@ -152,6 +159,7 @@ model Assignment {
   materialViews AssignmentMaterialView[]
 
   @@index([classroomId, dueDate], map: "idx_assignments_classroom")
+  @@index([activityId], map: "idx_assignments_activity")
   @@map("assignments")
 }
 

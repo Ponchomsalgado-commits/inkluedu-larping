@@ -36,11 +36,14 @@ class _UnirmeSalonScreenState extends State<UnirmeSalonScreen> {
       Navigator.pop(context, true);
       return;
     } catch (e) {
-      _error = ApiError.mensaje(e, porStatus: {
-        400: 'Revisa el código e inténtalo de nuevo.',
-        404: 'No encontramos ese código. Revísalo con tu profesor.',
-        409: 'Ese salón no puede recibir más alumnos.',
-      });
+      _error = ApiError.mensaje(
+        e,
+        porStatus: {
+          400: 'Revisa el código e inténtalo de nuevo.',
+          404: 'No encontramos ese código. Revísalo con tu profesor.',
+          409: 'Ese salón no puede recibir más alumnos.',
+        },
+      );
     }
     if (mounted) setState(() => _cargando = false);
   }
@@ -55,36 +58,54 @@ class _UnirmeSalonScreenState extends State<UnirmeSalonScreen> {
           padding: const EdgeInsets.all(24),
           child: Form(
             key: _form,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('Escribe el código que te dio tu profesor.', style: t.textTheme.titleMedium),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _codigo,
-                textCapitalization: TextCapitalization.characters,
-                autocorrect: false,
-                maxLength: 8,
-                style: const TextStyle(fontSize: 24, letterSpacing: 4),
-                onFieldSubmitted: (_) => _unir(),
-                decoration: const InputDecoration(labelText: 'Código del salón'),
-                validator: (v) =>
-                    (v == null || v.trim().length < 4) ? 'Escribe el código del salón' : null,
-              ),
-              if (_error != null)
-                Semantics(
-                  liveRegion: true,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(_error!, style: TextStyle(color: t.colorScheme.error, fontSize: 16)),
-                  ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Escribe el código que te dio tu profesor.',
+                  style: t.textTheme.titleMedium,
                 ),
-              FilledButton(
-                onPressed: _cargando ? null : _unir,
-                child: _cargando
-                    ? const SizedBox(
-                        height: 24, width: 24, child: CircularProgressIndicator(strokeWidth: 3))
-                    : const Text('Unirme'),
-              ),
-            ]),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _codigo,
+                  textCapitalization: TextCapitalization.characters,
+                  autocorrect: false,
+                  maxLength: 8,
+                  style: const TextStyle(fontSize: 24, letterSpacing: 4),
+                  onFieldSubmitted: (_) => _unir(),
+                  decoration: const InputDecoration(
+                    labelText: 'Código del salón',
+                  ),
+                  validator: (v) => (v == null || v.trim().length < 4)
+                      ? 'Escribe el código del salón'
+                      : null,
+                ),
+                if (_error != null)
+                  Semantics(
+                    liveRegion: true,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        _error!,
+                        style: TextStyle(
+                          color: t.colorScheme.error,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                  ),
+                FilledButton(
+                  onPressed: _cargando ? null : _unir,
+                  child: _cargando
+                      ? const SizedBox(
+                          height: 24,
+                          width: 24,
+                          child: CircularProgressIndicator(strokeWidth: 3),
+                        )
+                      : const Text('Unirme'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

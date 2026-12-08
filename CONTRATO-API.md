@@ -70,7 +70,7 @@ Todo lo de esta sección lo implementa el backend (carril B) y lo consumen web y
 - `POST /auth/registro` `{ email, password, name, lastName, role }`: `lastName` obligatorio (1–120) para `ESTUDIANTE`, opcional para `PROFESOR`. Para alumnos sin `lastName` en BD, los clientes muestran solo `name`.
 - `user` (login, registro, `GET /profile/me`) = `{ id, email, name, lastName, role, avatarId, bannerId, showcase }` (`lastName` puede ser `null`).
 - `GET /classrooms/:id/members` → `[{ studentId, name, lastName, avatarId, joinedAt }]` ordenado por `lastName` y luego `name` (nulos al final). `GET /classrooms/:id/progress` → `students:[{ studentId, name, lastName, avatarId }]` con el mismo orden.
-- `PATCH /classrooms/:id/members/:studentId` (PROFESOR dueño del salón, alumno miembro; si no, 404) `{ name?, lastName? }` (1–120 cada uno) → 200 `{ studentId, name, lastName, avatarId, joinedAt }`.
+- `PATCH /classrooms/:id/members/:studentId` (PROFESOR dueño del salón, alumno miembro; si no, 404) `{ name?, lastName? }` (1–120 cada uno) → 200 `{ studentId, name, lastName, avatarId, joinedAt }`. La corrección se guarda solo en la membresía de ese salón: la ve únicamente su profesor (lista de miembros y tablero). El nombre real del alumno no cambia y compañeros u otros profesores siguen viendo el suyo.
 
 ### Cuenta
 - `POST /auth/password` (cualquier rol autenticado) `{ currentPassword, newPassword(min 8) }` → 200 `{ accessToken, refreshToken }`. Contraseña actual incorrecta → 400 `{ code: "WRONG_PASSWORD" }` (nunca 401, para no disparar el refresh de los clientes). Revoca TODOS los refresh tokens del usuario y devuelve un par nuevo.

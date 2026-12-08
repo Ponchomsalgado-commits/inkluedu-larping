@@ -37,7 +37,9 @@ class AsignacionService {
   }
 
   List<AsignacionResumen> _parseLista(dynamic data) => (data as List)
-      .map((e) => AsignacionResumen.fromJson(Map<String, dynamic>.from(e as Map)))
+      .map(
+        (e) => AsignacionResumen.fromJson(Map<String, dynamic>.from(e as Map)),
+      )
       .toList();
 
   /// El snapshot nunca cambia: se guarda por id para usarlo sin red.
@@ -47,13 +49,18 @@ class AsignacionService {
     try {
       final res = await _api.dio.get('$apiPrefix/assignments/$id/play');
       await _cache.put(clave, jsonEncode(res.data));
-      return ConCache(AsignacionPlay.fromJson(Map<String, dynamic>.from(res.data as Map)));
+      return ConCache(
+        AsignacionPlay.fromJson(Map<String, dynamic>.from(res.data as Map)),
+      );
     } on DioException catch (e) {
       final guardado = _cache.get(clave);
       if (e.response == null && guardado is String) {
         return ConCache(
-            AsignacionPlay.fromJson(Map<String, dynamic>.from(jsonDecode(guardado) as Map)),
-            desdeCache: true);
+          AsignacionPlay.fromJson(
+            Map<String, dynamic>.from(jsonDecode(guardado) as Map),
+          ),
+          desdeCache: true,
+        );
       }
       rethrow;
     }
@@ -61,8 +68,38 @@ class AsignacionService {
 }
 
 class SalonService {
-  SalonService(this._api);
+  SalonService(this._api, [this._cache]);
   final ApiClient _api;
+  final Box? _cache;
+
+  /// Detalle del salón para el alumno; sin red usa el último guardado.
+  Future<ConCache<SalonOverview>> overview(String studentId, String id) async {
+    final clave = '${studentId}_overview_$id';
+    try {
+      final res = await _api.dio.get('$apiPrefix/classrooms/$id/overview');
+      await _cache?.put(clave, jsonEncode(res.data));
+      return ConCache(
+        SalonOverview.fromJson(Map<String, dynamic>.from(res.data as Map)),
+      );
+    } on DioException catch (e) {
+      final guardado = _cache?.get(clave);
+      if (e.response == null && guardado is String) {
+        return ConCache(
+          SalonOverview.fromJson(
+            Map<String, dynamic>.from(jsonDecode(guardado) as Map),
+          ),
+          desdeCache: true,
+        );
+      }
+      rethrow;
+    }
+  }
+
+  /// Sale del salón (solo borra la pertenencia; las entregas se conservan).
+  Future<void> salir(String studentId, String id) async {
+    await _api.dio.delete('$apiPrefix/classrooms/$id/membership');
+    await _cache?.delete('${studentId}_overview_$id');
+  }
 
   Future<List<Salon>> misSalones() async {
     final res = await _api.dio.get('$apiPrefix/classrooms/mine');
@@ -72,8 +109,10 @@ class SalonService {
   }
 
   Future<Salon> unirse(String codigo) async {
-    final res = await _api.dio
-        .post('$apiPrefix/classrooms/join', data: {'joinCode': codigo.trim().toUpperCase()});
+    final res = await _api.dio.post(
+      '$apiPrefix/classrooms/join',
+      data: {'joinCode': codigo.trim().toUpperCase()},
+    );
     return Salon.fromJson(Map<String, dynamic>.from(res.data as Map));
   }
 }
@@ -113,15 +152,16 @@ class ItemCatalogo {
   final num? version;
 
   factory ItemCatalogo.fromJson(Map<String, dynamic> j) => ItemCatalogo(
-        id: j['id'].toString(),
-        kind: (j['kind'] ?? '').toString(),
-        label: (j['label'] ?? '').toString(),
-        available: j['available'] == true,
-        version: j['version'] as num?,
-      );
+    id: j['id'].toString(),
+    kind: (j['kind'] ?? '').toString(),
+    label: (j['label'] ?? '').toString(),
+    available: j['available'] == true,
+    version: j['version'] as num?,
+  );
 
   /// Número del espacio (avatar-05 -> 5).
-  int get numero => int.tryParse(RegExp(r'(\d+)$').firstMatch(id)?.group(1) ?? '') ?? 0;
+  int get numero =>
+      int.tryParse(RegExp(r'(\d+)$').firstMatch(id)?.group(1) ?? '') ?? 0;
 }
 
 class Catalogo {
@@ -153,13 +193,18 @@ class PerfilService {
     try {
       final res = await _api.dio.get('$apiPrefix/profile/catalog');
       await _cache.put(_claveCatalogo, jsonEncode(res.data));
-      return ConCache(Catalogo.fromJson(Map<String, dynamic>.from(res.data as Map)));
+      return ConCache(
+        Catalogo.fromJson(Map<String, dynamic>.from(res.data as Map)),
+      );
     } on DioException catch (e) {
       final guardado = _cache.get(_claveCatalogo);
       if (e.response == null && guardado is String) {
         return ConCache(
-            Catalogo.fromJson(Map<String, dynamic>.from(jsonDecode(guardado) as Map)),
-            desdeCache: true);
+          Catalogo.fromJson(
+            Map<String, dynamic>.from(jsonDecode(guardado) as Map),
+          ),
+          desdeCache: true,
+        );
       }
       rethrow;
     }

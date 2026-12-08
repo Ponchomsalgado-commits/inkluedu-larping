@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { obtenerMisSalones, obtenerProgreso } from '../services/classroomService';
-import { useCarga } from '../components/useCarga';
 import { Cargando, ErrorEstado, Vacio } from '../components/Estados';
 import { colorSalon } from '../components/shared/colorSalon';
 
@@ -21,7 +21,9 @@ async function cargarEventos() {
 }
 
 export default function Calendario() {
-  const { datos, cargando, error, recargar } = useCarga(cargarEventos, []);
+  const q = useQuery({ queryKey: ['calendario', 'eventos'], queryFn: cargarEventos, staleTime: 30_000 });
+  const { data: datos, isPending: cargando, refetch: recargar } = q;
+  const error = q.isError ? q.error : null;
   const [mes, setMes] = useState(() => { const h = new Date(); return new Date(h.getFullYear(), h.getMonth(), 1); });
 
   const mover = (n) => setMes((m) => new Date(m.getFullYear(), m.getMonth() + n, 1));
@@ -40,12 +42,12 @@ export default function Calendario() {
     <div className="pagina">
       <header className="encabezado-pagina">
         <h1>Calendario</h1>
-        <p>Las fechas límite de tus actividades. Cada salón tiene su color y su nombre.</p>
+        <p>Las fechas límite de lo que publicaste, por salón.</p>
       </header>
       {cargando ? <Cargando texto="Cargando fechas límite…" /> : error ? <ErrorEstado error={error} onReintentar={recargar} /> : (
         <>
           {datos.fallos > 0 && <p role="alert" className="error-texto">No se pudieron cargar las fechas de {datos.fallos} salón(es). <button type="button" className="btn btn-sec btn-chico" onClick={recargar}>Reintentar</button></p>}
-          <div className="titulo-fila">
+          <div className="calendario-nav">
             <button type="button" className="btn btn-sec" onClick={() => mover(-1)} aria-label="Mes anterior">←</button>
             <h2 aria-live="polite" className="mes">{nombreMes}</h2>
             <button type="button" className="btn btn-sec" onClick={() => mover(1)} aria-label="Mes siguiente">→</button>
@@ -59,7 +61,7 @@ export default function Calendario() {
                   {Array.from({ length: celdas.length / 7 }, (_, r) => (
                     <tr key={r}>
                       {celdas.slice(r * 7, r * 7 + 7).map((d, c) => (
-                        <td key={c} className={d ? '' : 'vacia'}>
+                        <td key={c} className={d ? (claveDia(d) === claveDia(new Date()) ? 'hoy' : '') : 'vacia'}>
                           {d && <><span className="num">{d.getDate()}</span>
                             <ul>{(porDia[claveDia(d)] || []).map((e) => (
                               <li key={e.id} style={{ borderLeftColor: colorSalon(e.salon.id) }}>{e.titulo}<span className="chip chip-salon">{e.salon.name}</span></li>

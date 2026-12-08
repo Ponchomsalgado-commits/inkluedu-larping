@@ -21,8 +21,8 @@ export const authService = {
     const { data } = await apiClient.post('/auth/login', { email, password });
     return aceptar(data);
   },
-  async registrarse({ email, password, name }) {
-    const { data } = await apiClient.post('/auth/registro', { email, password, name, role: ROL_WEB });
+  async registrarse({ email, password, name, lastName }) {
+    const { data } = await apiClient.post('/auth/registro', { email, password, name, ...(lastName ? { lastName } : {}), role: ROL_WEB });
     return aceptar(data);
   },
   async cerrarSesion() {

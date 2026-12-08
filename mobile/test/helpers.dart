@@ -97,3 +97,22 @@ String catalogoJson({Set<String> disponibles = const {}}) {
   return '{"avatars":[${[for (var i = 1; i <= 20; i++) item('avatar', 'avatar', i)].join(',')}],'
       '"banners":[${[for (var i = 1; i <= 10; i++) item('banner', 'banner', i)].join(',')}]}';
 }
+
+/// Detalle de salón de muestra (`GET /classrooms/:id/overview`).
+String overviewSalonJson({String type = 'GRUPO', bool conCompaneros = true}) => '''
+{"id":"c1","name":"Lectura 3A","type":"$type",
+ "teacher":{"name":"Marta","lastName":"Rivas Soto"},
+ "assignments":[
+  {"id":"a1","title":"Cuento del bosque","dueDate":"2030-05-10T12:00:00.000Z","estado":"pendiente","hasMaterial":true},
+  {"id":"a2","title":"Sumas divertidas","dueDate":"2030-05-12T12:00:00.000Z","estado":"completada","hasMaterial":false}],
+ "classmates":${type == 'INDIVIDUAL' || !conCompaneros ? '[]' : '''[
+  {"studentId":"u1","name":"Ana","lastInitial":"P.","avatarId":null,"isMe":true,"showcase":[]},
+  {"studentId":"u2","name":"Beto","lastInitial":"G.","avatarId":null,"isMe":false,"showcase":[{"code":"EXPLORADOR","name":"Explorador"}]}]'''}}''';
+
+/// Play de muestra para pruebas del minijuego (con o sin intento ya calificado).
+String playJson({String id = 'a1', bool conIntento = false}) => '''
+{"id":"$id","title":"Cuento del bosque","dueDate":null,"templateType":"opcion_multiple","templateSkin":"rana_nenufar",
+ "contentSnapshot":{"preguntas":[
+  {"id":"q1","pregunta":"Pregunta uno","opciones":[{"id":0,"texto":"Sí"},{"id":1,"texto":"No"}]}]},
+ "media":[],"instructions":null,"settings":{"letra":20,"espaciado":false},
+ "attempt":${conIntento ? '{"score":1,"total":1,"late":false,"detalle":[]}' : 'null'}}''';

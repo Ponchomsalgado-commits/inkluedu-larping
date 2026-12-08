@@ -4,6 +4,7 @@ import type { Response } from 'express';
 import { UserDto } from '../auth/dto/auth.dto';
 import { badRequest, notFound } from '../common/app-exception';
 import { AuthUser, CurrentUser, Public, Roles } from '../common/decorators';
+import { BadgesService } from '../badges/badges.service';
 import { UsersService } from '../users/users.service';
 import { CatalogDto, UpdateProfileDto } from './dto/profile.dto';
 import { ProfileCatalogService } from './profile-catalog.service';
@@ -14,6 +15,7 @@ export class ProfileController {
   constructor(
     private readonly catalog: ProfileCatalogService,
     private readonly users: UsersService,
+    private readonly badges: BadgesService,
   ) {}
 
   @ApiBearerAuth()
@@ -39,7 +41,7 @@ export class ProfileController {
   @HttpCode(200)
   @ApiOkResponse({ type: UserDto })
   async update(@CurrentUser() u: AuthUser, @Body() dto: UpdateProfileDto) {
-    const data: { avatarId?: string | null; bannerId?: string | null } = {};
+    const data: { avatarId?: string | null; bannerId?: string | null; showcase?: string[] } = {};
     if (dto.avatarId !== undefined) {
       if (dto.avatarId !== null && !this.catalog.isSelectable(dto.avatarId, 'AVATAR')) {
         throw badRequest('Esa foto no está disponible', [{ field: '/avatarId', message: 'No disponible' }], 'PROFILE_ITEM_UNAVAILABLE');
@@ -51,6 +53,16 @@ export class ProfileController {
         throw badRequest('Ese banner no está disponible', [{ field: '/bannerId', message: 'No disponible' }], 'PROFILE_ITEM_UNAVAILABLE');
       }
       data.bannerId = dto.bannerId;
+    }
+    if (dto.showcase !== undefined) {
+      const bad = () =>
+        badRequest('Solo puedes presumir hasta 3 insignias que ya ganaste', [{ field: '/showcase', message: 'No disponible' }], 'PROFILE_ITEM_UNAVAILABLE');
+      if (dto.showcase.length > 3 || new Set(dto.showcase).size !== dto.showcase.length) throw bad();
+      if (dto.showcase.length > 0) {
+        const earned = await this.badges.earnedCodes(u.id);
+        if (dto.showcase.some((c) => !earned.has(c))) throw bad();
+      }
+      data.showcase = dto.showcase;
     }
     return this.users.toPublic(await this.users.updateProfile(u.id, data));
   }

@@ -154,7 +154,7 @@ void main() {
     expect(props('RespuestaDto').keys.toSet(), {'preguntaId', 'opcionId', 'responseMs'});
     expect(props('MaterialViewedDto').keys.toSet(), {'key'});
     expect(props('LoginDto').keys.toSet(), {'email', 'password'});
-    expect(props('RegistroDto').keys.toSet(), {'email', 'password', 'name', 'role'});
+    expect(props('RegistroDto').keys.toSet(), {'email', 'password', 'name', 'lastName', 'role'});
     expect(props('RefreshDto').keys.toSet(), {'refreshToken'});
     expect(props('JoinDto').keys.toSet(), {'joinCode'});
   });

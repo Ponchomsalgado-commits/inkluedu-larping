@@ -32,7 +32,9 @@ class CargaVistaState<T> extends State<CargaVista<T>> {
 
   Future<void> recargar() async {
     final nuevo = widget.cargar();
-    setState(() => _f = nuevo);
+    setState(() {
+      _f = nuevo;
+    });
     try {
       await nuevo;
     } catch (_) {}

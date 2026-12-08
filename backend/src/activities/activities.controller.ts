@@ -1,8 +1,8 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { AuthUser, CurrentUser, Roles } from '../common/decorators';
 import { ActivitiesService } from './activities.service';
-import { ActivityDetailDto, ActivitySummaryDto, CreateActivityDto, UpdateActivityDto } from './dto/activity.dto';
+import { ActivityDetailDto, ActivitySummaryDto, CreateActivityDto, ListActivitiesQuery, UpdateActivityDto } from './dto/activity.dto';
 
 @ApiTags('activities')
 @ApiBearerAuth()
@@ -13,8 +13,8 @@ export class ActivitiesController {
 
   @Get()
   @ApiOkResponse({ type: [ActivitySummaryDto] })
-  list(@CurrentUser() u: AuthUser) {
-    return this.activities.list(u.id);
+  list(@CurrentUser() u: AuthUser, @Query() q: ListActivitiesQuery) {
+    return this.activities.list(u.id, q.archived === 'true');
   }
 
   @Get(':id')
@@ -39,5 +39,17 @@ export class ActivitiesController {
   @HttpCode(204)
   async archive(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     await this.activities.archive(u.id, id);
+  }
+
+  @Post(':id/unarchive')
+  @HttpCode(204)
+  async unarchive(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    await this.activities.unarchive(u.id, id);
+  }
+
+  @Post(':id/duplicate')
+  @ApiCreatedResponse({ type: ActivityDetailDto })
+  duplicate(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.activities.duplicate(u.id, id);
   }
 }

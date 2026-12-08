@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkluedu_mobile/models/usuario.dart';
 import 'package:inkluedu_mobile/screens/home_screen.dart';
-import 'package:inkluedu_mobile/screens/perfil_screen.dart';
+import 'package:inkluedu_mobile/screens/yo/personalizacion_screen.dart';
 import 'package:inkluedu_mobile/theme/app_theme.dart';
 import 'package:inkluedu_mobile/widgets/avatar_perfil.dart';
 
@@ -16,11 +16,11 @@ void main() {
   testWidgets('espacios vacíos no se pueden elegir y se anuncian como vacíos', (tester) async {
     final api = AdaptadorFalso((o) async => json(200, catalogoJson()));
     montarServicios(api, usuario: _ana);
-    await tester.pumpWidget(_app(const PerfilScreen(usuario: _ana)));
+    await tester.pumpWidget(_app(const FotoScreen()));
     await tester.pumpAndSettle();
 
     expect(find.text('Pronto habrá más imágenes para elegir'), findsOneWidget);
-    expect(find.text('Elige entre las imágenes de InkluEdu.'), findsNWidgets(2));
+    expect(find.text('Elige entre las imágenes de InkluEdu.'), findsOneWidget);
     expect(find.bySemanticsLabel('Foto 5, espacio vacío'), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const ValueKey('perfil_avatar-05')));
@@ -38,7 +38,7 @@ void main() {
       return json(200, catalogoJson(disponibles: {'avatar-03'}));
     });
     final s = montarServicios(api, usuario: _ana);
-    await tester.pumpWidget(_app(const PerfilScreen(usuario: _ana)));
+    await tester.pumpWidget(_app(const FotoScreen()));
     await tester.pumpAndSettle();
 
     expect(find.text('Pronto habrá más imágenes para elegir'), findsNothing);
@@ -60,7 +60,7 @@ void main() {
       return json(200, catalogoJson(disponibles: {'avatar-03'}));
     });
     final s = montarServicios(api, usuario: _ana);
-    await tester.pumpWidget(_app(const PerfilScreen(usuario: _ana)));
+    await tester.pumpWidget(_app(const FotoScreen()));
     await tester.pumpAndSettle();
 
     final celda = find.byKey(const ValueKey('perfil_avatar-03'));
@@ -105,7 +105,9 @@ void main() {
     expect(find.byKey(const ValueKey('asignacion_a3')), findsNothing); // completadas, colapsadas
     await tester.tap(find.text('Yo'));
     await tester.pumpAndSettle();
-    expect(find.text('Tu foto', skipOffstage: false), findsOneWidget);
+    expect(find.text('Personalización', skipOffstage: false), findsOneWidget);
+    expect(find.text('Accesibilidad', skipOffstage: false), findsWidgets);
+    expect(find.text('Cuenta', skipOffstage: false), findsOneWidget);
   });
 
   test('Usuario: avatarId y bannerId en JSON y copyWith', () {

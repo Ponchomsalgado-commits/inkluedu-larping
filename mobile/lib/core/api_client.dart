@@ -13,14 +13,10 @@ import 'token_storage.dart';
 /// - Cada petición se reintenta una sola vez tras renovar.
 /// - Un error de red durante el refresh NO cierra la sesión.
 class ApiClient {
-  ApiClient({
-    TokenStorage? tokens,
-    Dio? dio,
-    Dio? refreshDio,
-    String? baseUrl,
-  })  : tokens = tokens ?? TokenStorage(),
-        dio = dio ?? Dio(),
-        _refreshDio = refreshDio ?? Dio() {
+  ApiClient({TokenStorage? tokens, Dio? dio, Dio? refreshDio, String? baseUrl})
+    : tokens = tokens ?? TokenStorage(),
+      dio = dio ?? Dio(),
+      _refreshDio = refreshDio ?? Dio() {
     final base = baseUrl ?? apiUrl;
     this.dio.options
       ..baseUrl = base
@@ -31,10 +27,9 @@ class ApiClient {
       ..baseUrl = base
       ..connectTimeout = const Duration(seconds: 15)
       ..receiveTimeout = const Duration(seconds: 30);
-    this.dio.interceptors.add(InterceptorsWrapper(
-          onRequest: _alPedir,
-          onError: _alFallar,
-        ));
+    this.dio.interceptors.add(
+      InterceptorsWrapper(onRequest: _alPedir, onError: _alFallar),
+    );
   }
 
   static ApiClient? _instance;
@@ -59,7 +54,9 @@ class ApiClient {
       path.contains('/auth/refrescar');
 
   Future<void> _alPedir(
-      RequestOptions o, RequestInterceptorHandler handler) async {
+    RequestOptions o,
+    RequestInterceptorHandler handler,
+  ) async {
     if (!_esRutaAuth(o.path)) {
       final t = await tokens.accessToken;
       if (t != null) o.headers['Authorization'] = 'Bearer $t';
@@ -68,7 +65,9 @@ class ApiClient {
   }
 
   Future<void> _alFallar(
-      DioException e, ErrorInterceptorHandler handler) async {
+    DioException e,
+    ErrorInterceptorHandler handler,
+  ) async {
     final o = e.requestOptions;
     final es401 = e.response?.statusCode == 401;
     if (!es401 || _esRutaAuth(o.path) || o.extra['reintentado'] == true) {
@@ -100,11 +99,15 @@ class ApiClient {
       return false;
     }
     try {
-      final res = await _refreshDio.post('$apiPrefix/auth/refrescar',
-          data: {'refreshToken': refresh});
+      final res = await _refreshDio.post(
+        '$apiPrefix/auth/refrescar',
+        data: {'refreshToken': refresh},
+      );
       final d = res.data as Map<String, dynamic>;
       await tokens.guardarTokens(
-          d['accessToken'] as String, d['refreshToken'] as String);
+        d['accessToken'] as String,
+        d['refreshToken'] as String,
+      );
       return true;
     } on DioException catch (e) {
       final s = e.response?.statusCode;
@@ -120,8 +123,10 @@ class ApiClient {
   }
 
   /// Cliente sin interceptor ni credenciales (URLs firmadas de almacenamiento).
-  Dio crearDioPlano() => Dio(BaseOptions(
-        connectTimeout: const Duration(seconds: 15),
-        receiveTimeout: const Duration(minutes: 5),
-      ));
+  Dio crearDioPlano() => Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(minutes: 5),
+    ),
+  );
 }

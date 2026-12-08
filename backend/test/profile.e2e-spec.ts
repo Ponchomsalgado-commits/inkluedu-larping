@@ -114,8 +114,8 @@ describe('Perfil: fotos y banners del catálogo (e2e)', () => {
     await unirse(ctx, s, salon.joinCode);
     await ctx.http().put('/api/v1/profile/me').set(s.auth).send({ avatarId: 'avatar-02' });
     const m = await ctx.http().get(`/api/v1/classrooms/${salon.id}/members`).set(p.auth);
-    expect(m.body[0]).toEqual({ studentId: s.id, name: 'Ana', avatarId: 'avatar-02', joinedAt: expect.any(String) });
+    expect(m.body[0]).toEqual({ studentId: s.id, name: 'Ana', lastName: 'Apellido Prueba', avatarId: 'avatar-02', joinedAt: expect.any(String) });
     const pr = await ctx.http().get(`/api/v1/classrooms/${salon.id}/progress`).set(p.auth);
-    expect(pr.body.students[0]).toEqual({ studentId: s.id, name: 'Ana', avatarId: 'avatar-02' });
+    expect(pr.body.students[0]).toEqual({ studentId: s.id, name: 'Ana', lastName: 'Apellido Prueba', avatarId: 'avatar-02' });
   });
 });

@@ -46,6 +46,9 @@ dependencies:
   uuid: ^4.6.0
   path: ^1.9.1
   open_filex: ^5.0.0
+  pdfrx: ^3.0.0
+  share_plus: ^13.3.1
+  cached_network_image: ^4.1.1
 
 dev_dependencies:
   flutter_test:
@@ -63,6 +66,8 @@ flutter:
     - assets/minigames/rana_nenufar/
     - assets/minigames/mariposa_flor/
     - assets/fonts/OFL.txt
+    - assets/fonts/OFL-Lexend.txt
+    - assets/fonts/OFL-OpenDyslexic.txt
     - assets/sounds/
   fonts:
     - family: AtkinsonHyperlegible
@@ -71,6 +76,16 @@ flutter:
         - asset: assets/fonts/AtkinsonHyperlegible-Italic.ttf
           style: italic
         - asset: assets/fonts/AtkinsonHyperlegible-Bold.ttf
+          weight: 700
+    - family: Lexend
+      fonts:
+        - asset: assets/fonts/Lexend-Regular.ttf
+        - asset: assets/fonts/Lexend-Bold.ttf
+          weight: 700
+    - family: OpenDyslexic
+      fonts:
+        - asset: assets/fonts/OpenDyslexic-Regular.otf
+        - asset: assets/fonts/OpenDyslexic-Bold.otf
           weight: 700
 
 # path_provider_foundation >=2.5 arrastra objective_c, cuyo build hook nativo cuelga

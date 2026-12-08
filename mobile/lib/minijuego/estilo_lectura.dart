@@ -3,7 +3,12 @@ import 'package:flutter/material.dart';
 import '../models/asignacion.dart';
 
 /// Aplica `settings.letra` / `espaciado` del profesor (se suma al escalado del usuario).
-TextStyle estiloLectura(BuildContext context, AjustesLectura l, {FontWeight? peso, Color? color}) {
+TextStyle estiloLectura(
+  BuildContext context,
+  AjustesLectura l, {
+  FontWeight? peso,
+  Color? color,
+}) {
   return TextStyle(
     fontSize: l.letra.toDouble(),
     height: l.espaciado ? 1.7 : 1.3,

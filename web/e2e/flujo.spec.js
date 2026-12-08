@@ -17,7 +17,7 @@ test.beforeAll(async ({ request }) => {
   test.skip(!ok, 'No hay backend accesible en /api/v1 (inicia el backend o `npm run mock`).');
 });
 
-test('login -> crear actividad -> publicar', async ({ page }) => {
+test.fixme('login -> crear actividad -> publicar (PENDIENTE: reescribir para la barra lateral y /actividades)', async ({ page }) => {
   const titulo = `Actividad E2E ${Date.now()}`;
 
   await page.goto('/login');

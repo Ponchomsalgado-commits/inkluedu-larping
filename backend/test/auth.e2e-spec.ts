@@ -9,13 +9,13 @@ describe('Auth (e2e)', () => {
   beforeEach(() => resetDb(ctx.prisma, ctx.app.get(BadgesService)));
 
   const reg = (body: object) => ctx.http().post('/api/v1/auth/registro').send(body);
-  const base = { email: 'a@test.local', password: 'Password123', name: 'Ana', role: 'PROFESOR' };
+  const base = { email: 'a@test.local', password: 'Password123', name: 'Ana', lastName: 'García López', role: 'PROFESOR' };
 
   it('registro devuelve 201 con tokens y user sin hash', async () => {
     const res = await reg(base);
     expect(res.status).toBe(201);
     expect(Object.keys(res.body).sort()).toEqual(['accessToken', 'refreshToken', 'user']);
-    expect(res.body.user).toEqual({ id: expect.any(String), email: 'a@test.local', name: 'Ana', role: 'PROFESOR', avatarId: null, bannerId: null });
+    expect(res.body.user).toEqual({ id: expect.any(String), email: 'a@test.local', name: 'Ana', lastName: 'García López', role: 'PROFESOR', avatarId: null, bannerId: null, showcase: [] });
   });
 
   it('[7.1] contraseña incorrecta -> 401 (nunca 500), formato RFC 9457', async () => {

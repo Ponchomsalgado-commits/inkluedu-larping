@@ -36,11 +36,12 @@ const CONTENIDO_OPCION_MULTIPLE = {
 export async function seedDemo(prisma: PrismaClient) {
   await seedCatalog(prisma);
   const hash = await bcrypt.hash(PASSWORD, 10);
-  const user = (email: string, name: string, role: string) =>
-    prisma.user.upsert({ where: { email }, update: {}, create: { email, name, role, passwordHash: hash } });
-  const profe = await user('profe@demo.test', 'Profe Demo', 'PROFESOR');
-  const alumno1 = await user('alumno1@demo.test', 'Alumno Uno', 'ESTUDIANTE');
-  const alumno2 = await user('alumno2@demo.test', 'Alumno Dos', 'ESTUDIANTE');
+  // Nombres ficticios. El update fija nombre y apellidos (también en bases ya sembradas); nunca toca la contraseña.
+  const user = (email: string, name: string, lastName: string, role: string) =>
+    prisma.user.upsert({ where: { email }, update: { name, lastName }, create: { email, name, lastName, role, passwordHash: hash } });
+  const profe = await user('profe@demo.test', 'Profe', 'Demo', 'PROFESOR');
+  const alumno1 = await user('alumno1@demo.test', 'Ana', 'García López', 'ESTUDIANTE');
+  const alumno2 = await user('alumno2@demo.test', 'Luis', 'Pérez Ramos', 'ESTUDIANTE');
 
   let salon = await prisma.classroom.findUnique({ where: { joinCode: DEMO_JOIN_CODE } });
   salon ??= await prisma.classroom.create({

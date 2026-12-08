@@ -1,11 +1,17 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { Cargando } from './Estados';
-import { TAMANOS, guardarPreferencias, leerPreferencias } from './preferenciasUI';
+import Icono from './Iconos';
+import { ACENTOS, TAMANOS, guardarPreferencias, leerPreferencias } from './preferenciasUI';
 
-/** Una sola puerta a las opciones de lectura: menos botones compitiendo por la atención. */
-function MenuLectura() {
+const NOMBRE_ACENTO = { azul: 'Azul', verde: 'Verde', morado: 'Morado', naranja: 'Naranja' };
+
+/**
+ * Una sola puerta a todos los ajustes (lectura, modo oscuro, color, salir): menos botones compitiendo por la atención.
+ * Con `usuario` es el bloque de cuenta de la barra lateral; sin él (páginas públicas) es solo «Apariencia».
+ */
+export function MenuUsuario({ usuario, onSalir }) {
   const [prefs, setPrefs] = useState(leerPreferencias);
   const ref = useRef(null);
   // Se cierra con Escape (devolviendo el foco al botón) y al hacer clic o enfocar fuera.
@@ -33,12 +39,17 @@ function MenuLectura() {
     setPrefs(n);
     guardarPreferencias(n);
   };
+  const nombre = [usuario?.name, usuario?.lastName].filter(Boolean).join(' ');
   return (
-    <details className="menu-lectura" ref={ref}>
-      <summary className="btn btn-sec btn-chico" aria-label="Opciones de lectura: tamaño de letra y contraste">
-        <span aria-hidden="true">Aa</span> Lectura
+    <details className="menu-usuario" ref={ref}>
+      <summary className="mu-boton" aria-label={usuario ? `Cuenta de ${nombre} y ajustes` : 'Apariencia y lectura'}>
+        <span className="mu-inicial" aria-hidden="true">{usuario ? (usuario.name || '?').charAt(0).toUpperCase() : 'Aa'}</span>
+        <span className="mu-texto">
+          <strong>{usuario ? nombre || 'Mi cuenta' : 'Apariencia'}</strong>
+          <small>{usuario ? 'Ajustes y salir' : 'Lectura y colores'}</small>
+        </span>
       </summary>
-      <div className="menu-lectura-panel">
+      <div className="mu-panel">
         <h2>Lectura</h2>
         <p className="ayuda" id="ml-tam">Tamaño de letra</p>
         <div className="grupo" role="group" aria-labelledby="ml-tam">
@@ -48,24 +59,116 @@ function MenuLectura() {
             </button>
           ))}
         </div>
-        <p className="ayuda" id="ml-col">Colores</p>
-        <div className="grupo" role="group" aria-labelledby="ml-col">
+        <div className="grupo">
           <button type="button" className="btn btn-sec btn-chico" aria-pressed={prefs.contraste} onClick={() => cambiar({ contraste: !prefs.contraste })}>
             Alto contraste
           </button>
         </div>
+        <h2>Apariencia</h2>
+        <div className="grupo">
+          <button type="button" className="btn btn-sec btn-chico" aria-pressed={prefs.tema === 'oscuro'} onClick={() => cambiar({ tema: prefs.tema === 'oscuro' ? 'claro' : 'oscuro' })}>
+            Modo oscuro
+          </button>
+        </div>
+        <p className="ayuda" id="ml-acento">Color de acento</p>
+        <div className="grupo" role="group" aria-labelledby="ml-acento">
+          {ACENTOS.map((a) => (
+            <button key={a} type="button" className={`btn btn-sec btn-chico acento-${a}`} aria-pressed={prefs.acento === a} onClick={() => cambiar({ acento: a })}>
+              <span className="muestra-acento" aria-hidden="true" />
+              {NOMBRE_ACENTO[a]}
+            </button>
+          ))}
+        </div>
+        {onSalir && (
+          <button type="button" className="btn btn-sec mu-salir" onClick={onSalir}>
+            Cerrar sesión
+          </button>
+        )}
       </div>
     </details>
   );
 }
 
-const ENLACES = [
-  ['/galeria', 'Galería'],
-  ['/editor', 'Editor'],
-  ['/grupos', 'Grupos'],
-  ['/individual', 'Individual'],
-  ['/calendario', 'Calendario'],
+// Destinos de la barra lateral. `tambien`: rutas que mantienen marcado el destino
+// («Tutorías individuales» vive dentro de Grupos como sub-sección, no como 5.º destino).
+const DESTINOS = [
+  { a: '/', t: 'Inicio', i: 'inicio', exacto: true },
+  { a: '/actividades', t: 'Actividades', i: 'actividades' },
+  { a: '/grupos', t: 'Grupos', i: 'grupos', tambien: ['/individual', '/salones'] },
+  { a: '/calendario', t: 'Calendario', i: 'calendario' },
 ];
+
+const esActivo = (d, ruta) =>
+  d.exacto ? ruta === d.a : [d.a, ...(d.tambien || [])].some((p) => ruta === p || ruta.startsWith(`${p}/`));
+
+const Marca = ({ a }) => (
+  <Link to={a} className="marca">
+    <span className="marca-icono" aria-hidden="true">✦</span>
+    InkluEdu
+  </Link>
+);
+
+/** Barra lateral fija (escritorio) / barra superior con menú desplegable (< 900 px). */
+function BarraLateral({ usuario, onSalir }) {
+  const { pathname } = useLocation();
+  const [abierta, setAbierta] = useState(false);
+  useEffect(() => { setAbierta(false); }, [pathname]);
+  useEffect(() => {
+    if (!abierta) return undefined;
+    const alTeclear = (e) => { if (e.key === 'Escape') setAbierta(false); };
+    document.addEventListener('keydown', alTeclear);
+    return () => document.removeEventListener('keydown', alTeclear);
+  }, [abierta]);
+  return (
+    <aside className="barra-lateral" data-abierta={abierta}>
+      <div className="bl-cabecera">
+        <Marca a="/" />
+        <button type="button" className="bl-hamburguesa btn btn-sec btn-chico" aria-expanded={abierta} aria-controls="bl-cuerpo" onClick={() => setAbierta((v) => !v)}>
+          <Icono nombre={abierta ? 'cerrar' : 'menu'} tam={20} />
+          {abierta ? 'Cerrar menú' : 'Menú'}
+        </button>
+      </div>
+      <div className="bl-cuerpo" id="bl-cuerpo">
+        <Link className="btn bl-crear" to="/actividades/nueva">
+          <Icono nombre="mas" tam={20} />
+          Crear actividad
+        </Link>
+        <nav aria-label="Principal" className="bl-nav">
+          <ul>
+            {DESTINOS.map((d) => {
+              const activo = esActivo(d, pathname);
+              return (
+                <li key={d.a}>
+                  <Link to={d.a} aria-current={activo ? 'page' : undefined} className="bl-enlace">
+                    <Icono nombre={d.i} />
+                    {d.t}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        <MenuUsuario usuario={usuario} onSalir={onSalir} />
+      </div>
+    </aside>
+  );
+}
+
+/** Cabecera sencilla para quien aún no inició sesión. */
+function CabeceraPublica() {
+  return (
+    <header className="cabecera">
+      <Marca a="/inicio" />
+      <nav aria-label="Principal">
+        <ul>
+          <li><NavLink to="/login">Iniciar sesión</NavLink></li>
+          <li><NavLink to="/register">Crear cuenta</NavLink></li>
+        </ul>
+      </nav>
+      <div className="cabecera-der"><MenuUsuario /></div>
+    </header>
+  );
+}
 
 export default function Layout() {
   const { haySesion, usuario, cerrarSesion } = useAuth();
@@ -75,50 +178,16 @@ export default function Layout() {
     navigate('/login', { replace: true });
   };
   return (
-    <>
+    <div className={haySesion ? 'app-shell' : 'app-publico'}>
       <a className="saltar" href="#contenido">
         Saltar al contenido
       </a>
-      <header className="cabecera">
-        <NavLink to={haySesion ? '/galeria' : '/inicio'} className="marca">
-          <span className="marca-icono" aria-hidden="true">✦</span>
-          InkluEdu
-        </NavLink>
-        {haySesion ? (
-          <nav aria-label="Principal">
-            <ul>
-              {ENLACES.map(([a, t]) => (
-                <li key={a}>
-                  <NavLink to={a}>{t}</NavLink>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ) : (
-          <nav aria-label="Principal">
-            <ul>
-              <li><NavLink to="/login">Iniciar sesión</NavLink></li>
-              <li><NavLink to="/register">Crear cuenta</NavLink></li>
-            </ul>
-          </nav>
-        )}
-        <div className="cabecera-der">
-          <MenuLectura />
-          {haySesion && (
-            <>
-              <span className="usuario">{usuario?.name}</span>
-              <button type="button" className="btn btn-sec btn-chico" onClick={salir}>
-                Cerrar sesión
-              </button>
-            </>
-          )}
-        </div>
-      </header>
+      {haySesion ? <BarraLateral usuario={usuario} onSalir={salir} /> : <CabeceraPublica />}
       <main id="contenido" tabIndex={-1}>
         <Suspense fallback={<Cargando texto="Cargando pantalla…" />}>
           <Outlet />
         </Suspense>
       </main>
-    </>
+    </div>
   );
 }

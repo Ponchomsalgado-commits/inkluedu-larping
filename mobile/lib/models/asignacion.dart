@@ -36,13 +36,27 @@ class AsignacionResumen {
   final String? templateSkin;
   final bool hasMaterial;
 
+  AsignacionResumen conEstado(EstadoAsignacion e) => AsignacionResumen(
+    id: id,
+    title: title,
+    classroomId: classroomId,
+    classroomName: classroomName,
+    dueDate: dueDate,
+    estado: e,
+    templateType: templateType,
+    templateSkin: templateSkin,
+    hasMaterial: hasMaterial,
+  );
+
   factory AsignacionResumen.fromJson(Map<String, dynamic> j) =>
       AsignacionResumen(
         id: j['id'].toString(),
         title: (j['title'] ?? '').toString(),
         classroomId: (j['classroomId'] ?? '').toString(),
         classroomName: (j['classroomName'] ?? '').toString(),
-        dueDate: j['dueDate'] == null ? null : DateTime.tryParse(j['dueDate'].toString()),
+        dueDate: j['dueDate'] == null
+            ? null
+            : DateTime.tryParse(j['dueDate'].toString()),
         estado: estadoDesdeTexto(j['estado'] as String?),
         templateType: j['templateType'] as String?,
         templateSkin: j['templateSkin'] as String?,
@@ -55,24 +69,32 @@ class Opcion {
   final int id;
   final String texto;
 
-  factory Opcion.fromJson(Map<String, dynamic> j) =>
-      Opcion(id: (j['id'] as num).toInt(), texto: (j['texto'] ?? '').toString());
+  factory Opcion.fromJson(Map<String, dynamic> j) => Opcion(
+    id: (j['id'] as num).toInt(),
+    texto: (j['texto'] ?? '').toString(),
+  );
 }
 
 class Pregunta {
-  const Pregunta({required this.id, required this.pregunta, required this.opciones});
+  const Pregunta({
+    required this.id,
+    required this.pregunta,
+    required this.opciones,
+  });
   final String id;
   final String pregunta;
   final List<Opcion> opciones;
 
   factory Pregunta.fromJson(Map<String, dynamic> j) => Pregunta(
-        id: j['id'].toString(),
-        pregunta: (j['pregunta'] ?? '').toString(),
-        opciones: ((j['opciones'] as List?) ?? const [])
-            .map((o) => Opcion.fromJson(Map<String, dynamic>.from(o as Map)))
-            .toList(),
-      );
+    id: j['id'].toString(),
+    pregunta: (j['pregunta'] ?? '').toString(),
+    opciones: ((j['opciones'] as List?) ?? const [])
+        .map((o) => Opcion.fromJson(Map<String, dynamic>.from(o as Map)))
+        .toList(),
+  );
 }
+
+enum TipoVisor { pdf, video, audio, imagen, texto, noSoportado }
 
 class MaterialItem {
   const MaterialItem({
@@ -90,14 +112,33 @@ class MaterialItem {
   bool get esAudio => contentType.startsWith('audio/');
   bool get esImagen => contentType.startsWith('image/');
   bool get esTexto => contentType == 'text/plain';
-  bool get esPdf => contentType == 'application/pdf';
+
+  /// PDF por tipo declarado o, si el servidor manda un tipo genérico, por extensión.
+  bool get esPdf {
+    final t = contentType.toLowerCase().split(';').first.trim();
+    if (t == 'application/pdf' || t == 'application/x-pdf') return true;
+    final generico = t.isEmpty || t == 'application/octet-stream';
+    return generico &&
+        (name.toLowerCase().endsWith('.pdf') ||
+            key.toLowerCase().endsWith('.pdf'));
+  }
+
+  /// Qué visor abre este material (una sola decisión, probada).
+  TipoVisor get visor {
+    if (esPdf) return TipoVisor.pdf;
+    if (esVideo) return TipoVisor.video;
+    if (esAudio) return TipoVisor.audio;
+    if (esImagen) return TipoVisor.imagen;
+    if (esTexto) return TipoVisor.texto;
+    return TipoVisor.noSoportado;
+  }
 
   factory MaterialItem.fromJson(Map<String, dynamic> j) => MaterialItem(
-        key: j['key'].toString(),
-        name: (j['name'] ?? '').toString(),
-        contentType: (j['contentType'] ?? '').toString(),
-        url: (j['url'] ?? '').toString(),
-      );
+    key: j['key'].toString(),
+    name: (j['name'] ?? '').toString(),
+    contentType: (j['contentType'] ?? '').toString(),
+    url: (j['url'] ?? '').toString(),
+  );
 }
 
 class AjustesLectura {
@@ -108,7 +149,9 @@ class AjustesLectura {
   factory AjustesLectura.fromJson(Map? j) => j == null
       ? const AjustesLectura()
       : AjustesLectura(
-          letra: (j['letra'] is num) ? (j['letra'] as num).toInt().clamp(14, 40) : 20,
+          letra: (j['letra'] is num)
+              ? (j['letra'] as num).toInt().clamp(14, 40)
+              : 20,
           espaciado: j['espaciado'] == true,
         );
 }
@@ -126,16 +169,18 @@ class ResultadoIntento {
   final List<({String questionId, bool isCorrect})> detalle;
 
   factory ResultadoIntento.fromJson(Map<String, dynamic> j) => ResultadoIntento(
-        score: (j['score'] as num).toInt(),
-        total: (j['total'] as num).toInt(),
-        late: j['late'] == true,
-        detalle: ((j['detalle'] as List?) ?? const [])
-            .map((d) => (
-                  questionId: (d as Map)['questionId'].toString(),
-                  isCorrect: d['isCorrect'] == true,
-                ))
-            .toList(),
-      );
+    score: (j['score'] as num).toInt(),
+    total: (j['total'] as num).toInt(),
+    late: j['late'] == true,
+    detalle: ((j['detalle'] as List?) ?? const [])
+        .map(
+          (d) => (
+            questionId: (d as Map)['questionId'].toString(),
+            isCorrect: d['isCorrect'] == true,
+          ),
+        )
+        .toList(),
+  );
 }
 
 class AsignacionPlay {
@@ -169,40 +214,53 @@ class AsignacionPlay {
     final snap = j['contentSnapshot'];
     final preguntas = snap is Map
         ? ((snap['preguntas'] as List?) ?? const [])
-            .map((p) => Pregunta.fromJson(Map<String, dynamic>.from(p as Map)))
-            .toList()
+              .map(
+                (p) => Pregunta.fromJson(Map<String, dynamic>.from(p as Map)),
+              )
+              .toList()
         : <Pregunta>[];
     final att = j['attempt'];
     return AsignacionPlay(
       id: j['id'].toString(),
       title: (j['title'] ?? '').toString(),
-      dueDate: j['dueDate'] == null ? null : DateTime.tryParse(j['dueDate'].toString()),
+      dueDate: j['dueDate'] == null
+          ? null
+          : DateTime.tryParse(j['dueDate'].toString()),
       templateType: j['templateType'] as String?,
       templateSkin: j['templateSkin'] as String?,
       preguntas: preguntas,
       media: ((j['media'] as List?) ?? const [])
-          .map((m) => MaterialItem.fromJson(Map<String, dynamic>.from(m as Map)))
+          .map(
+            (m) => MaterialItem.fromJson(Map<String, dynamic>.from(m as Map)),
+          )
           .toList(),
       instructions: j['instructions'] as String?,
       settings: AjustesLectura.fromJson(j['settings'] as Map?),
-      attempt: att is Map ? ResultadoIntento.fromJson(Map<String, dynamic>.from(att)) : null,
+      attempt: att is Map
+          ? ResultadoIntento.fromJson(Map<String, dynamic>.from(att))
+          : null,
     );
   }
 }
 
 class Salon {
-  const Salon({required this.id, required this.name, required this.type, this.memberCount});
+  const Salon({
+    required this.id,
+    required this.name,
+    required this.type,
+    this.memberCount,
+  });
   final String id;
   final String name;
   final String type;
   final int? memberCount;
 
   factory Salon.fromJson(Map<String, dynamic> j) => Salon(
-        id: j['id'].toString(),
-        name: (j['name'] ?? '').toString(),
-        type: (j['type'] ?? '').toString(),
-        memberCount: (j['memberCount'] as num?)?.toInt(),
-      );
+    id: j['id'].toString(),
+    name: (j['name'] ?? '').toString(),
+    type: (j['type'] ?? '').toString(),
+    memberCount: (j['memberCount'] as num?)?.toInt(),
+  );
 }
 
 class BadgeAlumno {
@@ -220,10 +278,135 @@ class BadgeAlumno {
   final int streakCount;
 
   factory BadgeAlumno.fromJson(Map<String, dynamic> j) => BadgeAlumno(
-        code: (j['code'] ?? '').toString(),
-        name: (j['name'] ?? '').toString(),
-        description: (j['description'] ?? '').toString(),
-        awardedAt: j['awardedAt'] == null ? null : DateTime.tryParse(j['awardedAt'].toString()),
-        streakCount: (j['streakCount'] as num?)?.toInt() ?? 1,
-      );
+    code: (j['code'] ?? '').toString(),
+    name: (j['name'] ?? '').toString(),
+    description: (j['description'] ?? '').toString(),
+    awardedAt: j['awardedAt'] == null
+        ? null
+        : DateTime.tryParse(j['awardedAt'].toString()),
+    streakCount: (j['streakCount'] as num?)?.toInt() ?? 1,
+  );
+}
+
+/// Actividad dentro del detalle de un salón (`GET /classrooms/:id/overview`).
+class ActividadSalon {
+  const ActividadSalon({
+    required this.id,
+    required this.title,
+    required this.dueDate,
+    required this.estado,
+    this.hasMaterial = false,
+  });
+  final String id;
+  final String title;
+  final DateTime? dueDate;
+  final EstadoAsignacion estado;
+  final bool hasMaterial;
+
+  factory ActividadSalon.fromJson(Map<String, dynamic> j) => ActividadSalon(
+    id: j['id'].toString(),
+    title: (j['title'] ?? '').toString(),
+    dueDate: j['dueDate'] == null
+        ? null
+        : DateTime.tryParse(j['dueDate'].toString()),
+    estado: estadoDesdeTexto(j['estado'] as String?),
+    hasMaterial: j['hasMaterial'] == true,
+  );
+}
+
+class InsigniaVitrina {
+  const InsigniaVitrina({required this.code, required this.name});
+  final String code;
+  final String name;
+
+  factory InsigniaVitrina.fromJson(Map<String, dynamic> j) => InsigniaVitrina(
+    code: (j['code'] ?? '').toString(),
+    name: (j['name'] ?? '').toString(),
+  );
+}
+
+class CompaneroSalon {
+  const CompaneroSalon({
+    required this.studentId,
+    required this.name,
+    this.lastInitial,
+    this.avatarId,
+    this.isMe = false,
+    this.showcase = const [],
+  });
+  final String studentId;
+  final String name;
+  final String? lastInitial;
+  final String? avatarId;
+  final bool isMe;
+  final List<InsigniaVitrina> showcase;
+
+  /// «Ana G.» (solo la inicial del apellido).
+  String get nombreCorto {
+    final i = (lastInitial ?? '').trim();
+    return i.isEmpty ? name : '$name $i';
+  }
+
+  factory CompaneroSalon.fromJson(Map<String, dynamic> j) => CompaneroSalon(
+    studentId: j['studentId'].toString(),
+    name: (j['name'] ?? '').toString(),
+    lastInitial: j['lastInitial'] as String?,
+    avatarId: j['avatarId'] as String?,
+    isMe: j['isMe'] == true,
+    showcase: ((j['showcase'] as List?) ?? const [])
+        .map(
+          (e) => InsigniaVitrina.fromJson(Map<String, dynamic>.from(e as Map)),
+        )
+        .toList(),
+  );
+}
+
+class SalonOverview {
+  const SalonOverview({
+    required this.id,
+    required this.name,
+    required this.type,
+    required this.teacherName,
+    this.teacherLastName,
+    this.assignments = const [],
+    this.classmates = const [],
+  });
+  final String id;
+  final String name;
+  final String type;
+  final String teacherName;
+  final String? teacherLastName;
+  final List<ActividadSalon> assignments;
+  final List<CompaneroSalon> classmates;
+
+  bool get esIndividual => type == 'INDIVIDUAL';
+
+  /// Nombre completo del profe (nunca correo).
+  String get profeNombreCompleto {
+    final a = (teacherLastName ?? '').trim();
+    return a.isEmpty ? teacherName : '$teacherName $a';
+  }
+
+  factory SalonOverview.fromJson(Map<String, dynamic> j) {
+    final t = j['teacher'] is Map
+        ? Map<String, dynamic>.from(j['teacher'] as Map)
+        : const <String, dynamic>{};
+    return SalonOverview(
+      id: j['id'].toString(),
+      name: (j['name'] ?? '').toString(),
+      type: (j['type'] ?? '').toString(),
+      teacherName: (t['name'] ?? '').toString(),
+      teacherLastName: t['lastName'] as String?,
+      assignments: ((j['assignments'] as List?) ?? const [])
+          .map(
+            (e) => ActividadSalon.fromJson(Map<String, dynamic>.from(e as Map)),
+          )
+          .toList(),
+      classmates: ((j['classmates'] as List?) ?? const [])
+          .map(
+            (e) => CompaneroSalon.fromJson(Map<String, dynamic>.from(e as Map)),
+          )
+          .toList(),
+    );
+  }
 }

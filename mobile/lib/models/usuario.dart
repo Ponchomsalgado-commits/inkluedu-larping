@@ -8,6 +8,8 @@ class Usuario {
     required this.role,
     this.avatarId,
     this.bannerId,
+    this.lastName,
+    this.showcase = const [],
   });
 
   final String id;
@@ -19,36 +21,60 @@ class Usuario {
   final String? avatarId;
   final String? bannerId;
 
+  /// Apellidos (puede ser null en usuarios antiguos).
+  final String? lastName;
+
+  /// Códigos de las (máx. 3) insignias que el alumno presume en su vitrina.
+  final List<String> showcase;
+
+  /// Nombre(s) y apellidos; solo el nombre si no hay apellidos.
+  String get nombreCompleto {
+    final l = lastName?.trim() ?? '';
+    return l.isEmpty ? name : '$name $l';
+  }
+
   factory Usuario.fromJson(Map<String, dynamic> j) => Usuario(
-        id: j['id'].toString(),
-        email: (j['email'] ?? '').toString(),
-        name: (j['name'] ?? '').toString(),
-        role: (j['role'] ?? '').toString(),
-        avatarId: j['avatarId'] as String?,
-        bannerId: j['bannerId'] as String?,
-      );
+    id: j['id'].toString(),
+    email: (j['email'] ?? '').toString(),
+    name: (j['name'] ?? '').toString(),
+    role: (j['role'] ?? '').toString(),
+    avatarId: j['avatarId'] as String?,
+    bannerId: j['bannerId'] as String?,
+    lastName: j['lastName'] as String?,
+    showcase: [
+      for (final c in (j['showcase'] as List? ?? const [])) c.toString(),
+    ],
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'email': email,
-        'name': name,
-        'role': role,
-        'avatarId': avatarId,
-        'bannerId': bannerId,
-      };
+    'id': id,
+    'email': email,
+    'name': name,
+    'role': role,
+    'avatarId': avatarId,
+    'bannerId': bannerId,
+    'lastName': lastName,
+    'showcase': showcase,
+  };
 
   /// Para quitar una elección pasa `null` de forma explícita.
   Usuario copyWith({
     String? name,
     Object? avatarId = _sinCambio,
     Object? bannerId = _sinCambio,
-  }) =>
-      Usuario(
-        id: id,
-        email: email,
-        name: name ?? this.name,
-        role: role,
-        avatarId: identical(avatarId, _sinCambio) ? this.avatarId : avatarId as String?,
-        bannerId: identical(bannerId, _sinCambio) ? this.bannerId : bannerId as String?,
-      );
+    List<String>? showcase,
+  }) => Usuario(
+    id: id,
+    email: email,
+    name: name ?? this.name,
+    role: role,
+    avatarId: identical(avatarId, _sinCambio)
+        ? this.avatarId
+        : avatarId as String?,
+    bannerId: identical(bannerId, _sinCambio)
+        ? this.bannerId
+        : bannerId as String?,
+    lastName: lastName,
+    showcase: showcase ?? this.showcase,
+  );
 }

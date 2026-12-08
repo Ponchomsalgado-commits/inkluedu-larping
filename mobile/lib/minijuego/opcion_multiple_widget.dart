@@ -41,8 +41,9 @@ class OpcionMultipleWidget extends StatelessWidget {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(Tokens.radioMd),
                     side: BorderSide(
-                        color: o.id == seleccion ? p.primario : p.borde,
-                        width: o.id == seleccion ? 3 : 2),
+                      color: o.id == seleccion ? p.primario : p.borde,
+                      width: o.id == seleccion ? 3 : 2,
+                    ),
                   ),
                   child: InkWell(
                     key: ValueKey('opcion_${o.id}'),
@@ -52,22 +53,34 @@ class OpcionMultipleWidget extends StatelessWidget {
                       constraints: const BoxConstraints(minHeight: 64),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: Tokens.espL, vertical: Tokens.espM),
-                        child: Row(children: [
-                          Icon(
-                            o.id == seleccion
-                                ? Icons.check_circle
-                                : Icons.radio_button_unchecked,
-                            color: o.id == seleccion ? p.primario : p.textoSuave,
-                            size: 28,
-                          ),
-                          const SizedBox(width: Tokens.espM),
-                          Expanded(
-                            child: Text(o.texto,
-                                style: estiloLectura(context, lectura,
-                                    peso: FontWeight.w600, color: p.texto)),
-                          ),
-                        ]),
+                          horizontal: Tokens.espL,
+                          vertical: Tokens.espM,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              o.id == seleccion
+                                  ? Icons.check_circle
+                                  : Icons.radio_button_unchecked,
+                              color: o.id == seleccion
+                                  ? p.primario
+                                  : p.textoSuave,
+                              size: 28,
+                            ),
+                            const SizedBox(width: Tokens.espM),
+                            Expanded(
+                              child: Text(
+                                o.texto,
+                                style: estiloLectura(
+                                  context,
+                                  lectura,
+                                  peso: FontWeight.w600,
+                                  color: p.texto,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -79,7 +92,9 @@ class OpcionMultipleWidget extends StatelessWidget {
         ],
         RetroMinijuego(
           key: const ValueKey('retro'),
-          texto: seleccion == null ? 'Elige una opción.' : '¡Muy bien! Respuesta guardada.',
+          texto: seleccion == null
+              ? 'Elige una opción.'
+              : '¡Muy bien! Respuesta guardada.',
           positiva: seleccion != null,
         ),
       ],
@@ -90,7 +105,11 @@ class OpcionMultipleWidget extends StatelessWidget {
 /// Retroalimentación inmediata y positiva (icono + texto, nunca solo color).
 /// Compartida por las mecánicas de minijuego.
 class RetroMinijuego extends StatelessWidget {
-  const RetroMinijuego({super.key, required this.texto, required this.positiva});
+  const RetroMinijuego({
+    super.key,
+    required this.texto,
+    required this.positiva,
+  });
   final String texto;
   final bool positiva;
 
@@ -101,24 +120,35 @@ class RetroMinijuego extends StatelessWidget {
       liveRegion: true,
       container: true,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: Tokens.espL, vertical: Tokens.espM),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Tokens.espL,
+          vertical: Tokens.espM,
+        ),
         decoration: BoxDecoration(
           color: positiva ? p.okSuave : p.superficieSuave,
           borderRadius: BorderRadius.circular(Tokens.radioMd),
         ),
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(positiva ? Icons.check_circle : Icons.touch_app,
-              color: positiva ? p.ok : p.textoSuave),
-          const SizedBox(width: Tokens.espS),
-          Flexible(
-            child: Text(texto,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              positiva ? Icons.check_circle : Icons.touch_app,
+              color: positiva ? p.ok : p.textoSuave,
+            ),
+            const SizedBox(width: Tokens.espS),
+            Flexible(
+              child: Text(
+                texto,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                    fontSize: Tokens.tamGrande,
-                    fontWeight: FontWeight.w700,
-                    color: positiva ? p.ok : p.texto)),
-          ),
-        ]),
+                  fontSize: Tokens.tamGrande,
+                  fontWeight: FontWeight.w700,
+                  color: positiva ? p.ok : p.texto,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
