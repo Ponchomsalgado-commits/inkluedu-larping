@@ -17,7 +17,23 @@ function Puerto-Abierto([int]$p) {
   } catch { return $false }
 }
 
-function Paso($t) { Write-Host "`n== $t" -ForegroundColor Cyan }
+$script:n = 0
+function Paso($t) {
+  $script:n++
+  Write-Host ''
+  Write-Host ("  [{0}/4] {1}" -f $script:n, $t.ToUpper()) -ForegroundColor Cyan
+  Write-Host ('  ' + ('-' * 56)) -ForegroundColor DarkGray
+}
+function Fila($etq, $valor, $nota = '') {
+  Write-Host ('  {0,-14}' -f $etq) -NoNewline -ForegroundColor Gray
+  Write-Host $valor -NoNewline -ForegroundColor White
+  if ($nota) { Write-Host "   $nota" -NoNewline -ForegroundColor DarkGray }
+  Write-Host ''
+}
+function Leer-Env($k, $def) {
+  $m = Select-String -Path "$PSScriptRoot\.env" -Pattern "^$k=(\d+)" -ErrorAction SilentlyContinue
+  if ($m) { $m.Matches.Groups[1].Value } else { $def }
+}
 
 # 1) Docker Desktop
 Paso 'Docker Desktop'
@@ -84,8 +100,31 @@ if ($Movil -ne 'ninguno') {
 # 5) Registro de lo lanzado (para que emergencia.ps1 solo cierre esto)
 @{ pids = $procesos; movil = $Movil; inicio = (Get-Date).ToString('s') } | ConvertTo-Json | Set-Content $archivoPid -Encoding utf8
 
-Paso 'Listo'
-Write-Host 'API         http://localhost:3100/api/v1/health'
-Write-Host 'Web         http://localhost:5174   (profe@demo.test / Demo12345)'
-Write-Host 'Apagar      .\emergencia.ps1'
-Write-Host 'Reiniciar   .\emergencia.ps1 -Reiniciar'
+$pApi = Leer-Env 'API_PORT' 3100
+$pS3  = Leer-Env 'S3_PORT' 8333
+$base = "http://localhost:$pApi"
+
+Write-Host ''
+Write-Host '  ==================== INKLUEDU LISTO ====================' -ForegroundColor Green
+
+Write-Host "`n  SERVICIOS" -ForegroundColor Cyan
+Fila 'Web profesor' 'http://localhost:5174'
+Fila 'API' "$base/api/v1"
+Fila 'Movil' $Movil
+Fila 'Almacenamiento' "http://localhost:$pS3" '(S3)'
+
+Write-Host "`n  URLS PARA PROBAR" -ForegroundColor Cyan
+Fila 'Health' "$base/api/v1/health" 'estado de API, BD y S3'
+Fila 'Swagger' "$base/api/docs" 'probar endpoints'
+Fila 'Login (POST)' "$base/api/v1/auth/login" 'email + password'
+
+Write-Host "`n  USUARIOS DE PRUEBA  (clave: Demo12345)" -ForegroundColor Cyan
+Fila 'Profesor' 'profe@demo.test' 'salon DEMA42'
+Fila 'Alumno 1' 'alumno1@demo.test'
+Fila 'Alumno 2' 'alumno2@demo.test'
+
+Write-Host "`n  COMANDOS" -ForegroundColor Cyan
+Fila 'Apagar' '.\emergencia.ps1'
+Fila 'Reiniciar' '.\emergencia.ps1 -Reiniciar'
+Fila 'Logs API' 'docker compose logs -f api'
+Write-Host ''
