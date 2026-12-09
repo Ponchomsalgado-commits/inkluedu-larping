@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 
@@ -66,8 +66,55 @@ class _VisorPdfState extends State<VisorPdf> {
     alAccion: () => _reintentar(borrarCopia: borrarCopia),
   );
 
+  PdfViewerParams get _params => PdfViewerParams(
+    onViewerReady: (doc, c) {
+      _total.value = c.pageCount;
+      _pagina.value = c.pageNumber ?? 1;
+    },
+    onPageChanged: (n) {
+      if (n != null) _pagina.value = n;
+    },
+    errorBannerBuilder: (context, error, stack, ref) {
+      // Una sola reparación automática: copia dañada -> se vuelve a bajar.
+      if (!_yaReparado) {
+        _yaReparado = true;
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _reintentar(borrarCopia: true),
+        );
+        return const SizedBox.shrink();
+      }
+      return _error('El archivo no se pudo leer.', borrarCopia: true);
+    },
+  );
+
+  Widget _conBarra(Widget visor) => Column(
+    children: [
+      Expanded(child: visor),
+      _BarraPdf(
+        pagina: _pagina,
+        total: _total,
+        alAnterior: () => _ir(-1),
+        alSiguiente: () => _ir(1),
+        alAcercar: () => _controller.isReady ? _controller.zoomUp() : null,
+        alAlejar: () => _controller.isReady ? _controller.zoomDown() : null,
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
+    // En web no hay sistema de archivos (dart:io / path_provider no existen):
+    // se abre directo desde la URL, sin la caché local de MaterialCache.
+    if (kIsWeb && widget.obtenerArchivo == null) {
+      return _conBarra(
+        PdfViewer.uri(
+          Uri.parse(widget.item.url),
+          key: ValueKey(widget.item.url),
+          controller: _controller,
+          params: _params,
+        ),
+      );
+    }
     return FutureBuilder<File>(
       future: _archivo,
       builder: (context, snap) {
@@ -86,49 +133,13 @@ class _VisorPdfState extends State<VisorPdf> {
           );
         }
         final ruta = snap.requireData.path;
-        return Column(
-          children: [
-            Expanded(
-              child: PdfViewer.file(
-                ruta,
-                key: ValueKey(ruta),
-                controller: _controller,
-                params: PdfViewerParams(
-                  onViewerReady: (doc, c) {
-                    _total.value = c.pageCount;
-                    _pagina.value = c.pageNumber ?? 1;
-                  },
-                  onPageChanged: (n) {
-                    if (n != null) _pagina.value = n;
-                  },
-                  errorBannerBuilder: (context, error, stack, ref) {
-                    // Una sola reparación automática: copia dañada -> se vuelve a bajar.
-                    if (!_yaReparado) {
-                      _yaReparado = true;
-                      WidgetsBinding.instance.addPostFrameCallback(
-                        (_) => _reintentar(borrarCopia: true),
-                      );
-                      return const SizedBox.shrink();
-                    }
-                    return _error(
-                      'El archivo no se pudo leer.',
-                      borrarCopia: true,
-                    );
-                  },
-                ),
-              ),
-            ),
-            _BarraPdf(
-              pagina: _pagina,
-              total: _total,
-              alAnterior: () => _ir(-1),
-              alSiguiente: () => _ir(1),
-              alAcercar: () =>
-                  _controller.isReady ? _controller.zoomUp() : null,
-              alAlejar: () =>
-                  _controller.isReady ? _controller.zoomDown() : null,
-            ),
-          ],
+        return _conBarra(
+          PdfViewer.file(
+            ruta,
+            key: ValueKey(ruta),
+            controller: _controller,
+            params: _params,
+          ),
         );
       },
     );
