@@ -37,15 +37,18 @@ describe('Barra lateral', () => {
     expect(screen.getByRole('link', { name: 'Grupos' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('el botón de menú abre y cierra la barra en pantallas chicas', async () => {
+  it('ya no hay botón «Menú»; la flechita oculta y muestra la barra lateral y lo recuerda', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><Layout /></MemoryRouter>);
-    const b = screen.getByRole('button', { name: 'Menú' });
-    expect(b).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: /^(Cerrar )?menú$/i })).toBeNull();
+    const b = screen.getByRole('button', { name: 'Ocultar menú lateral' });
+    expect(b).toHaveAttribute('aria-expanded', 'true');
     await user.click(b);
-    expect(screen.getByRole('button', { name: 'Cerrar menú' })).toHaveAttribute('aria-expanded', 'true');
-    await user.keyboard('{Escape}');
-    expect(screen.getByRole('button', { name: 'Menú' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Mostrar menú lateral' })).toHaveAttribute('aria-expanded', 'false');
+    expect(document.querySelector('.barra-lateral')).toHaveAttribute('data-oculta', 'true');
+    expect(localStorage.getItem('inkluedu.barra')).toBe('oculta');
+    await user.click(screen.getByRole('button', { name: 'Mostrar menú lateral' }));
+    expect(document.querySelector('.barra-lateral')).toHaveAttribute('data-oculta', 'false');
   });
 
   it('sin sesión muestra la cabecera pública sin barra lateral', () => {

@@ -1,10 +1,16 @@
 /* Componentes de la web. Mismo lenguaje visual que la app móvil (ver design/tokens.json). */
 
 /* ---------- AppShell: barra lateral fija (escritorio) / barra superior con menú (< 900 px) ---------- */
-.app-shell { display: grid; grid-template-columns: 16.5rem minmax(0, 1fr); min-height: 100vh; }
-.barra-lateral { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: var(--esp-xl); padding: var(--esp-xl) var(--esp-l); background: var(--superficie); border-right: 1px solid var(--borde); }
+.app-shell { --bl-ancho: 16.5rem; display: grid; grid-template-columns: var(--bl-ancho) minmax(0, 1fr); min-height: 100vh; transition: grid-template-columns var(--mov-rapido) var(--curva); }
+.app-shell[data-barra-oculta='true'] { --bl-ancho: 0rem; }
+.barra-lateral { overflow: hidden; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: var(--esp-xl); padding: var(--esp-xl) var(--esp-l); background: var(--superficie); border-right: 1px solid var(--borde); }
 .bl-cabecera { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-s); }
-.bl-hamburguesa { display: none; }
+.barra-lateral[data-oculta='true'] { visibility: hidden; border-right-width: 0; }   /* visibility: también saca los enlaces del tabulador */
+/* Flechita en el borde de la barra (estilo Canva): oculta / muestra el menú lateral. */
+.bl-toggle { position: fixed; z-index: 50; top: 1.25rem; left: calc(var(--bl-ancho) - 1rem); display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border-radius: 50%; border: 1px solid var(--borde); background: var(--superficie); color: var(--texto); cursor: pointer; box-shadow: var(--sombra-suave, 0 1px 3px rgba(0,0,0,.15)); transition: left var(--mov-rapido) var(--curva), background var(--mov-rapido) var(--curva); }
+.app-shell[data-barra-oculta='true'] .bl-toggle { left: .5rem; }
+.bl-toggle:hover { background: var(--superficie-suave); }
+.bl-toggle[aria-expanded='true'] .icono { transform: rotate(180deg); }
 .bl-cuerpo { display: flex; flex-direction: column; gap: var(--esp-xl); flex: 1; min-height: 0; }
 .bl-crear { width: 100%; }                         /* «+ Crear actividad»: única acción rellena de la barra */
 .bl-nav { flex: 1; }
@@ -37,9 +43,13 @@
 @media (max-width: 900px) {
   .app-shell { display: block; }
   .barra-lateral { height: auto; max-height: 100vh; z-index: 40; padding: var(--esp-m) var(--esp-l); gap: var(--esp-m); border-right: 0; border-bottom: 1px solid var(--borde); }
-  .bl-hamburguesa { display: inline-flex; }
+  .app-shell, .app-shell[data-barra-oculta='true'] { --bl-ancho: 0rem; }
+  .barra-lateral[data-oculta='true'] { visibility: visible; }
+  .bl-toggle, .app-shell[data-barra-oculta='true'] .bl-toggle { top: .6rem; left: auto; right: var(--esp-l); }
+  .bl-toggle .icono { transform: rotate(90deg); }
+  .bl-toggle[aria-expanded='true'] .icono { transform: rotate(-90deg); }
   .bl-cuerpo { display: none; overflow-y: auto; padding-bottom: var(--esp-l); }
-  .barra-lateral[data-abierta='true'] .bl-cuerpo { display: flex; }
+  .barra-lateral[data-oculta='false'] .bl-cuerpo { display: flex; }
   .mu-panel { position: static; width: 100%; margin-top: var(--esp-s); max-height: none; box-shadow: none; }
 }
 

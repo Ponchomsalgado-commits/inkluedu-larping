@@ -6,13 +6,13 @@ import RutaPublica from './routes/RutaPublica';
 import ScrollAlNavegar from './routes/ScrollAlNavegar';
 import Inicio from './Pages/Inicio';
 import Login from './Pages/Login';
-import Register from './Pages/Register';
-import Grupos from './Pages/Grupos';
-import Individual from './Pages/Individual';
-import CrearSalones from './Pages/CrearSalones';
-import PrevisualizarActividad from './Pages/PrevisualizarActividad';
 
 // Pantallas pesadas con React.lazy
+const Register = lazy(() => import('./Pages/Register'));
+const Grupos = lazy(() => import('./Pages/Grupos'));
+const Individual = lazy(() => import('./Pages/Individual'));
+const CrearSalones = lazy(() => import('./Pages/CrearSalones'));
+const PrevisualizarActividad = lazy(() => import('./Pages/PrevisualizarActividad'));
 const Actividades = lazy(() => import('./Pages/Actividades'));
 const CrearActividad = lazy(() => import('./Pages/CrearActividad'));
 const Clase = lazy(() => import('./Pages/Clase'));

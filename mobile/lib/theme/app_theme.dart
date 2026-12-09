@@ -54,9 +54,36 @@ class PaletaTema extends ThemeExtension<PaletaTema> {
   @override
   PaletaTema copyWith({Paleta? paleta}) => PaletaTema(paleta ?? this.paleta);
 
+  /// Transición suave entre paletas: sin ella los widgets que leen la paleta
+  /// saltaban a mitad de la animación del tema mientras el resto se fundía.
   @override
-  PaletaTema lerp(ThemeExtension<PaletaTema>? other, double t) =>
-      other is PaletaTema && t >= 0.5 ? other : this;
+  PaletaTema lerp(ThemeExtension<PaletaTema>? other, double t) {
+    if (other is! PaletaTema) return this;
+    final a = paleta, b = other.paleta;
+    Color c(Color x, Color y) => Color.lerp(x, y, t)!;
+    return PaletaTema(
+      Paleta(
+        fondo: c(a.fondo, b.fondo),
+        superficie: c(a.superficie, b.superficie),
+        superficieSuave: c(a.superficieSuave, b.superficieSuave),
+        texto: c(a.texto, b.texto),
+        textoSuave: c(a.textoSuave, b.textoSuave),
+        primario: c(a.primario, b.primario),
+        primarioTexto: c(a.primarioTexto, b.primarioTexto),
+        primarioSuave: c(a.primarioSuave, b.primarioSuave),
+        acento: c(a.acento, b.acento),
+        acentoTexto: c(a.acentoTexto, b.acentoTexto),
+        borde: c(a.borde, b.borde),
+        ok: c(a.ok, b.ok),
+        okSuave: c(a.okSuave, b.okSuave),
+        aviso: c(a.aviso, b.aviso),
+        avisoSuave: c(a.avisoSuave, b.avisoSuave),
+        error: c(a.error, b.error),
+        errorSuave: c(a.errorSuave, b.errorSuave),
+        foco: c(a.foco, b.foco),
+      ),
+    );
+  }
 }
 
 /// Tema "Calma": mismos tokens que la web (design/tokens.json → tokens.dart).

@@ -43,8 +43,10 @@ class AjustesController extends ChangeNotifier {
   bool espaciadoAmplio = false;
 
   Future<void> _guardar(String k, Object v) async {
-    await _caja?.put(k, v);
+    // Primero se repinta y luego se guarda: en web Hive escribe en IndexedDB y
+    // esperarlo retrasaba el inicio de la animación del tema.
     notifyListeners();
+    await _caja?.put(k, v);
   }
 
   Future<void> ponerEscala(double v) {

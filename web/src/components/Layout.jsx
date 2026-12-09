@@ -108,49 +108,70 @@ const Marca = ({ a }) => (
   </Link>
 );
 
-/** Barra lateral fija (escritorio) / barra superior con menú desplegable (< 900 px). */
-function BarraLateral({ usuario, onSalir }) {
+const CLAVE_BARRA = 'inkluedu.barra';
+const esAngosta = () => typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 900px)').matches;
+
+/** Barra oculta o visible. En escritorio se recuerda la elección; en pantallas angostas arranca recogida. */
+function useBarraOculta() {
+  const [oculta, setOculta] = useState(() => (esAngosta() ? true : localStorage.getItem(CLAVE_BARRA) === 'oculta'));
+  const alternar = () => setOculta((v) => {
+    if (!esAngosta()) localStorage.setItem(CLAVE_BARRA, v ? 'visible' : 'oculta');
+    return !v;
+  });
+  return [oculta, setOculta, alternar];
+}
+
+/** Barra lateral (escritorio, se puede ocultar) / barra superior con cuerpo desplegable (< 900 px). */
+function BarraLateral({ usuario, onSalir, oculta, setOculta, alternar }) {
   const { pathname } = useLocation();
-  const [abierta, setAbierta] = useState(false);
-  useEffect(() => { setAbierta(false); }, [pathname]);
+  useEffect(() => { if (esAngosta()) setOculta(true); }, [pathname, setOculta]);
   useEffect(() => {
-    if (!abierta) return undefined;
-    const alTeclear = (e) => { if (e.key === 'Escape') setAbierta(false); };
+    if (oculta) return undefined;
+    const alTeclear = (e) => { if (e.key === 'Escape' && esAngosta()) setOculta(true); };
     document.addEventListener('keydown', alTeclear);
     return () => document.removeEventListener('keydown', alTeclear);
-  }, [abierta]);
+  }, [oculta, setOculta]);
   return (
-    <aside className="barra-lateral" data-abierta={abierta}>
-      <div className="bl-cabecera">
-        <Marca a="/" />
-        <button type="button" className="bl-hamburguesa btn btn-sec btn-chico" aria-expanded={abierta} aria-controls="bl-cuerpo" onClick={() => setAbierta((v) => !v)}>
-          <Icono nombre={abierta ? 'cerrar' : 'menu'} tam={20} />
-          {abierta ? 'Cerrar menú' : 'Menú'}
-        </button>
-      </div>
-      <div className="bl-cuerpo" id="bl-cuerpo">
-        <Link className="btn bl-crear" to="/actividades/nueva">
-          <Icono nombre="mas" tam={20} />
-          Crear actividad
-        </Link>
-        <nav aria-label="Principal" className="bl-nav">
-          <ul>
-            {DESTINOS.map((d) => {
-              const activo = esActivo(d, pathname);
-              return (
-                <li key={d.a}>
-                  <Link to={d.a} aria-current={activo ? 'page' : undefined} className="bl-enlace">
-                    <Icono nombre={d.i} />
-                    {d.t}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-        <MenuUsuario usuario={usuario} onSalir={onSalir} />
-      </div>
-    </aside>
+    <>
+      <aside className="barra-lateral" id="barra-lateral" data-oculta={oculta}>
+        <div className="bl-cabecera">
+          <Marca a="/" />
+        </div>
+        <div className="bl-cuerpo" id="bl-cuerpo">
+          <Link className="btn bl-crear" to="/actividades/nueva">
+            <Icono nombre="mas" tam={20} />
+            Crear actividad
+          </Link>
+          <nav aria-label="Principal" className="bl-nav">
+            <ul>
+              {DESTINOS.map((d) => {
+                const activo = esActivo(d, pathname);
+                return (
+                  <li key={d.a}>
+                    <Link to={d.a} aria-current={activo ? 'page' : undefined} className="bl-enlace">
+                      <Icono nombre={d.i} />
+                      {d.t}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+          <MenuUsuario usuario={usuario} onSalir={onSalir} />
+        </div>
+      </aside>
+      <button
+        type="button"
+        className="bl-toggle"
+        aria-expanded={!oculta}
+        aria-controls="barra-lateral"
+        aria-label={oculta ? 'Mostrar menú lateral' : 'Ocultar menú lateral'}
+        title={oculta ? 'Mostrar menú lateral' : 'Ocultar menú lateral'}
+        onClick={alternar}
+      >
+        <Icono nombre="flecha" tam={18} />
+      </button>
+    </>
   );
 }
 
@@ -173,16 +194,17 @@ function CabeceraPublica() {
 export default function Layout() {
   const { haySesion, usuario, cerrarSesion } = useAuth();
   const navigate = useNavigate();
+  const [oculta, setOculta, alternar] = useBarraOculta();
   const salir = async () => {
     await cerrarSesion();
     navigate('/login', { replace: true });
   };
   return (
-    <div className={haySesion ? 'app-shell' : 'app-publico'}>
+    <div className={haySesion ? 'app-shell' : 'app-publico'} data-barra-oculta={haySesion ? oculta : undefined}>
       <a className="saltar" href="#contenido">
         Saltar al contenido
       </a>
-      {haySesion ? <BarraLateral usuario={usuario} onSalir={salir} /> : <CabeceraPublica />}
+      {haySesion ? <BarraLateral usuario={usuario} onSalir={salir} oculta={oculta} setOculta={setOculta} alternar={alternar} /> : <CabeceraPublica />}
       <main id="contenido" tabIndex={-1}>
         <Suspense fallback={<Cargando texto="Cargando pantalla…" />}>
           <Outlet />
