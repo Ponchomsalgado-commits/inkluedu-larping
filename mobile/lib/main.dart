@@ -1,7 +1,10 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import 'screens/auth_gate.dart';
 import 'services/ajustes_controller.dart';
+import 'services/efectos.dart';
 import 'services/servicios.dart';
 import 'theme/app_theme.dart';
 
@@ -59,12 +62,65 @@ class InkluEduApp extends StatelessWidget {
                 disableAnimations:
                     mq.disableAnimations || ajustes.movimientoReducido,
               ),
-              child: child!,
+              // Click suave solo en toques (no al desplazar). Ver Efectos.
+              child: _SonidoToque(child: child!),
             );
           },
           home: const AuthGate(),
         ),
       ),
+    );
+  }
+}
+
+/// Reproduce un click suave cuando el usuario TOCA UN BOTÓN (no al desplazar ni mantener
+/// pulsado). Así no suena al hacer scroll, que sería molesto y distraería.
+class _SonidoToque extends StatefulWidget {
+  const _SonidoToque({required this.child});
+  final Widget child;
+
+  @override
+  State<_SonidoToque> createState() => _SonidoToqueState();
+}
+
+class _SonidoToqueState extends State<_SonidoToque> {
+  Offset? _inicio;
+  Duration? _t0;
+
+  /// ¿Hay un elemento pulsable (botón, InkWell, fila, interruptor) bajo el dedo?
+  /// Los widgets pulsables de Material declaran el cursor `click` cuando están
+  /// habilitados; los deshabilitados y el texto normal no, y por eso no suenan.
+  bool _sobreBoton(Offset pos) {
+    final r = HitTestResult();
+    GestureBinding.instance.hitTestInView(r, pos, View.of(context).viewId);
+    for (final e in r.path) {
+      final t = e.target;
+      if (t is RenderMouseRegion && t.cursor == SystemMouseCursors.click) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (e) {
+        _inicio = e.position;
+        _t0 = e.timeStamp;
+      },
+      onPointerUp: (e) {
+        final i = _inicio, t = _t0;
+        if (i == null || t == null) return;
+        final esToque =
+            (e.position - i).distance < 18 &&
+            (e.timeStamp - t) < const Duration(milliseconds: 400);
+        if (esToque && _sobreBoton(e.position)) Efectos.click();
+        _inicio = null;
+      },
+      onPointerCancel: (_) => _inicio = null,
+      child: widget.child,
     );
   }
 }

@@ -72,6 +72,13 @@ class AccesibilidadScreen extends StatelessWidget {
             alTocar: () => irA(context, const EspaciadoScreen()),
           ),
           FilaMenu(
+            key: const ValueKey('menu_sonidos'),
+            icono: Icons.volume_up_outlined,
+            etiqueta: 'Sonidos',
+            valor: _si(a.sonidos),
+            alTocar: () => irA(context, const SonidosScreen()),
+          ),
+          FilaMenu(
             key: const ValueKey('menu_voz'),
             icono: Icons.record_voice_over_outlined,
             etiqueta: 'Voz',
@@ -221,6 +228,24 @@ class MovimientoScreen extends StatelessWidget {
       detalle: 'También se activa si tu teléfono lo pide.',
       valor: () => a.movimientoReducido,
       alCambiar: a.ponerMovimientoReducido,
+    );
+  }
+}
+
+/// Menú «Sonidos».
+class SonidosScreen extends StatelessWidget {
+  const SonidosScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final a = Servicios.I.ajustes;
+    return PantallaInterruptor(
+      titulo: 'Sonidos',
+      intro: 'Sonidos muy cortos y suaves al tocar botones. Apágalos si te distraen.',
+      etiqueta: 'Sonidos',
+      detalle: 'Un clic suave al tocar.',
+      valor: () => a.sonidos,
+      alCambiar: a.ponerSonidos,
     );
   }
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:hive_ce/hive.dart';
 
+import 'efectos.dart';
+
 /// Modo de color: automático (el del teléfono), claro u oscuro. Distinto del alto contraste.
 enum ModoTema { automatico, claro, oscuro }
 
@@ -23,6 +25,8 @@ class AjustesController extends ChangeNotifier {
       );
       fuenteId = c.get('fuente', defaultValue: 'atkinson') as String;
       espaciadoAmplio = c.get('espaciadoAmplio', defaultValue: false) as bool;
+      sonidos = c.get('sonidos', defaultValue: true) as bool;
+      Efectos.activos = sonidos;
     }
   }
 
@@ -41,6 +45,9 @@ class AjustesController extends ChangeNotifier {
   /// 'atkinson' (por defecto), 'lexend' u 'opendyslexic'.
   String fuenteId = 'atkinson';
   bool espaciadoAmplio = false;
+
+  /// Efectos de sonido cortos (click, acierto). Activos por defecto, a volumen bajo.
+  bool sonidos = true;
 
   Future<void> _guardar(String k, Object v) async {
     // Primero se repinta y luego se guarda: en web Hive escribe en IndexedDB y
@@ -87,6 +94,12 @@ class AjustesController extends ChangeNotifier {
   Future<void> ponerEspaciadoAmplio(bool v) {
     espaciadoAmplio = v;
     return _guardar('espaciadoAmplio', v);
+  }
+
+  Future<void> ponerSonidos(bool v) {
+    sonidos = v;
+    Efectos.activos = v;
+    return _guardar('sonidos', v);
   }
 }
 
