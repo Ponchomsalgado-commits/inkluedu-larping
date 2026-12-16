@@ -33,6 +33,14 @@ export function ordenarAlumnos(lista = []) {
   });
 }
 
+// Solo letras (incluye acentos, ñ, ü) separadas por espacios: sin números ni caracteres especiales.
+const SOLO_LETRAS = /^[\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+)*$/u;
+
+/** true si el texto (ya sin espacios en los extremos) solo tiene letras y espacios. Vacío cuenta como válido. */
+export const soloLetras = (t) => !limpio(t) || SOLO_LETRAS.test(limpio(t));
+
+export const MENSAJE_SOLO_LETRAS = 'Usa solo letras, sin números ni caracteres especiales.';
+
 /** Valida nombre y apellidos para editar. Devuelve { ok, errores:{name,lastName}, valores }. */
 export function validarNombreAlumno({ name, lastName }) {
   const valores = { name: limpio(name), lastName: limpio(lastName) };

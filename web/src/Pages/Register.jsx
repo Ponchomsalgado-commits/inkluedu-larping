@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { mensajeDeAuth } from '../components/shared/errorHandler';
+import { MENSAJE_SOLO_LETRAS, soloLetras } from '../components/shared/nombreAlumno';
 
 export const PASSWORD_MIN_LENGTH = 8;
 
@@ -12,10 +13,16 @@ export default function Register() {
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const errorNombre = soloLetras(form.name) ? '' : MENSAJE_SOLO_LETRAS;
+  const errorApellido = soloLetras(form.lastName) ? '' : MENSAJE_SOLO_LETRAS;
 
   const enviar = async (e) => {
     e.preventDefault();
     setError('');
+    if (errorNombre || errorApellido) {
+      setError('Revisa tu nombre y apellidos: solo pueden llevar letras.');
+      return;
+    }
     if (form.password.length < PASSWORD_MIN_LENGTH) {
       setError(`La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres.`);
       return;
@@ -40,11 +47,20 @@ export default function Register() {
       <form onSubmit={enviar} className="formulario" noValidate>
         <label className="campo">
           <span>Nombre(s)</span>
-          <input type="text" autoComplete="given-name" required maxLength={120} value={form.name} onChange={set('name')} />
+          <input
+            type="text" autoComplete="given-name" required maxLength={120} value={form.name} onChange={set('name')}
+            aria-invalid={errorNombre ? 'true' : undefined} aria-describedby={errorNombre ? 'reg-nom-error' : undefined}
+          />
+          {errorNombre && <small className="error-texto" id="reg-nom-error">{errorNombre}</small>}
         </label>
         <label className="campo">
           <span>Apellidos</span>
-          <input type="text" autoComplete="family-name" maxLength={120} value={form.lastName} onChange={set('lastName')} aria-describedby="reg-ap-ayuda" />
+          <input
+            type="text" autoComplete="family-name" maxLength={120} value={form.lastName} onChange={set('lastName')}
+            aria-invalid={errorApellido ? 'true' : undefined}
+            aria-describedby={errorApellido ? 'reg-ap-error reg-ap-ayuda' : 'reg-ap-ayuda'}
+          />
+          {errorApellido && <small className="error-texto" id="reg-ap-error">{errorApellido}</small>}
           <small className="ayuda" id="reg-ap-ayuda">Opcional, pero te lo recomendamos: así te identifican tus alumnos.</small>
         </label>
         <label className="campo">
@@ -57,7 +73,7 @@ export default function Register() {
           <small className="ayuda" id="reg-pass-ayuda">Mínimo {PASSWORD_MIN_LENGTH} caracteres.</small>
         </label>
         <p role="alert" className="error-texto">{error}</p>
-        <button className="btn" type="submit" disabled={enviando || !form.name || !form.email || !form.password}>
+        <button className="btn" type="submit" disabled={enviando || !form.name || !form.email || !form.password || !!errorNombre || !!errorApellido}>
           {enviando ? 'Creando…' : 'Crear cuenta'}
         </button>
       </form>

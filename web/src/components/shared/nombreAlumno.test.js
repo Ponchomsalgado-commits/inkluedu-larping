@@ -1,6 +1,11 @@
-import { faltaApellido, nombreLista, nombreNatural, ordenarAlumnos, validarNombreAlumno } from './nombreAlumno';
+import { faltaApellido, nombreLista, nombreNatural, ordenarAlumnos, soloLetras, validarNombreAlumno } from './nombreAlumno';
 
 describe('nombreAlumno', () => {
+  it('soloLetras acepta letras con acentos, ñ y espacios, y rechaza números y caracteres especiales', () => {
+    for (const ok of ['Ana', 'María José', 'Peña Núñez', 'Güereca', '  Luis  ', '']) expect(soloLetras(ok)).toBe(true);
+    for (const mal of ['123', 'Ana2', 'Ana!', 'José_Luis', 'O@Connor', 'Ana.', '😀', 'Ana-María']) expect(soloLetras(mal)).toBe(false);
+  });
+
   it('muestra «Apellidos, Nombre» y solo el nombre si falta el apellido', () => {
     expect(nombreLista({ name: 'Ana María', lastName: 'García López' })).toBe('García López, Ana María');
     expect(nombreLista({ name: 'Beto', lastName: null })).toBe('Beto');
