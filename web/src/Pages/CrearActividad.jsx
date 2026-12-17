@@ -190,7 +190,7 @@ function Formulario({ plantillas, actividad, plantillaId, volver }) {
             </label>
             <label className="campo">
               <span>Instrucciones para el alumno</span>
-              <textarea rows={4} value={instructions} maxLength={1000} onChange={(e) => setInstructions(e.target.value)} />
+              <textarea rows={4} value={instructions} maxLength={1000} style={{ resize: 'vertical' }} onChange={(e) => setInstructions(e.target.value)} />
             </label>
           </section>
 
