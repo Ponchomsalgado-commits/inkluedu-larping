@@ -193,6 +193,12 @@ input[type='checkbox'], input[type='radio'] { width: 1.4rem; height: 1.4rem; fle
 .tablero, .calendario { border-collapse: collapse; width: 100%; background: var(--superficie); }
 .tablero th, .tablero td, .calendario th, .calendario td { border-bottom: 1px solid var(--borde); padding: var(--esp-m) var(--esp-l); text-align: left; vertical-align: middle; }
 .tablero thead th { background: var(--superficie-suave); }
+.tablero-barra { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-m); margin: var(--esp-s) 0; }
+.tablero-barra .ayuda { margin: 0; }
+.filtro { position: relative; }
+.filtro-panel { position: absolute; right: 0; top: calc(100% + var(--esp-xs)); z-index: 10; display: grid; gap: var(--esp-xs); width: max-content; min-width: 12rem; max-width: min(20rem, 85vw); max-height: 16rem; overflow-y: auto; padding: var(--esp-s) var(--esp-m); border: 1px solid var(--borde); border-radius: var(--radio-md); background: var(--superficie); box-shadow: 0 6px 20px rgb(0 0 0 / .35); }
+.filtro-opcion { display: flex; align-items: center; gap: var(--esp-s); min-height: 2rem; cursor: pointer; font-weight: 600; font-size: var(--tam-chico); }
+.filtro-opcion input { width: 1.1rem; height: 1.1rem; accent-color: var(--primario); }
 .tablero tbody tr:last-child > *, .calendario tbody tr:last-child > * { border-bottom: none; }
 .calendario th, .calendario td { border: 1px solid var(--borde); }
 .calendario td { height: 5.5rem; width: 14.28%; font-size: var(--tam-chico); vertical-align: top; }

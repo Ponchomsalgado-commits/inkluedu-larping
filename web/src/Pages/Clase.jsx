@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { obtenerMisSalones, obtenerProgreso, obtenerResumenBadges } from '../services/classroomService';
@@ -15,6 +15,24 @@ const PESTANAS = [['alumnos', 'Alumnos'], ['calificacion', 'Calificación'], ['c
 const ETIQUETA = { completado: ['✔', 'Completado', 'chip-ok'], atrasado: ['!', 'Atrasado', 'chip-aviso'], pendiente: ['…', 'Pendiente', 'chip-neutro'] };
 
 function Tablero({ id }) {
+  const [filtroAbierto, setFiltroAbierto] = useState(false);
+  const filtroRef = useRef(null);
+  // El menú se cierra al hacer clic fuera o con Escape.
+  useEffect(() => {
+    if (!filtroAbierto) return undefined;
+    const fuera = (e) => { if (!filtroRef.current?.contains(e.target)) setFiltroAbierto(false); };
+    const tecla = (e) => { if (e.key === 'Escape') setFiltroAbierto(false); };
+    document.addEventListener('mousedown', fuera);
+    document.addEventListener('keydown', tecla);
+    return () => { document.removeEventListener('mousedown', fuera); document.removeEventListener('keydown', tecla); };
+  }, [filtroAbierto]);
+  // Guardamos las actividades ocultas: las nuevas que se publiquen aparecen solas.
+  const [ocultas, setOcultas] = useState(() => new Set());
+  const alternarActividad = (actividadId) => setOcultas((prev) => {
+    const sig = new Set(prev);
+    if (sig.has(actividadId)) sig.delete(actividadId); else sig.add(actividadId);
+    return sig;
+  });
   const q = useQuery({ queryKey: ['progreso', id], queryFn: () => obtenerProgreso(id), refetchInterval: REFRESCO_TABLERO_MS, staleTime: 5_000 });
   const badges = useQuery({ queryKey: ['badges', id], queryFn: () => obtenerResumenBadges(id), refetchInterval: REFRESCO_TABLERO_MS, staleTime: 5_000 });
   if (q.isPending) return <Cargando texto="Cargando el avance…" />;
@@ -24,16 +42,37 @@ function Tablero({ id }) {
   if (!assignments.length) return <Vacio titulo="Todavía no hay actividades publicadas">Ve a «Publicar» para asignar la primera.</Vacio>;
   if (!students.length) return <Vacio titulo="Todavía no hay alumnos en este salón">Comparte el código para que se unan.</Vacio>;
   const celda = (s, a) => cells.find((c) => c.studentId === s && c.assignmentId === a);
+  const visibles = assignments.filter((a) => !ocultas.has(a.id));
+  const filtrando = visibles.length < assignments.length;
   return (
     <div>
-      <p className="ayuda" aria-live="polite">Se actualiza solo cada {REFRESCO_TABLERO_MS / 1000} segundos.{q.isFetching ? ' Actualizando…' : ''}</p>
+      <div className="tablero-barra">
+        <p className="ayuda" aria-live="polite">Se actualiza solo cada {REFRESCO_TABLERO_MS / 1000} segundos.{q.isFetching ? ' Actualizando…' : ''}</p>
+        <div className="filtro" ref={filtroRef}>
+          <button type="button" className="btn btn-sec btn-chico" aria-expanded={filtroAbierto} aria-controls="filtro-actividades" onClick={() => setFiltroAbierto((v) => !v)}>
+            {filtrando ? `Filtrar (${visibles.length}/${assignments.length})` : 'Filtrar'}
+          </button>
+          {filtroAbierto && (
+            <div id="filtro-actividades" role="group" aria-label="Actividades a mostrar" className="filtro-panel">
+              {assignments.map((a) => (
+                <label key={a.id} className="filtro-opcion">
+                  <input type="checkbox" checked={!ocultas.has(a.id)} onChange={() => alternarActividad(a.id)} />
+                  {a.title}
+                </label>
+              ))}
+              <button type="button" className="btn btn-sec btn-chico" onClick={() => setOcultas(new Set())} disabled={!filtrando}>Mostrar todas</button>
+            </div>
+          )}
+        </div>
+      </div>
+      {visibles.length ? (
       <div className="tabla-scroll">
         <table className="tablero">
           <caption className="solo-lectores">Avance por alumno y actividad</caption>
           <thead>
             <tr>
               <th scope="col">Alumno</th>
-              {assignments.map((a) => (
+              {visibles.map((a) => (
                 <th scope="col" key={a.id}>{a.title}<br /><span className="ayuda">Límite: {new Date(a.dueDate).toLocaleDateString('es-MX')}</span></th>
               ))}
             </tr>
@@ -42,7 +81,7 @@ function Tablero({ id }) {
             {students.map((s) => (
               <tr key={s.studentId}>
                 <th scope="row"><span className="alumno-nombre"><Avatar id={s.avatarId} nombre={s.name} tamano="s" />{nombreLista(s)}{faltaApellido(s) && <small className="pista-falta"> Falta apellido</small>}</span></th>
-                {assignments.map((a) => {
+                {visibles.map((a) => {
                   const c = celda(s.studentId, a.id);
                   const estado = c?.estado || 'pendiente';
                   const [icono, texto, clase] = ETIQUETA[estado] || ETIQUETA.pendiente;
@@ -58,6 +97,9 @@ function Tablero({ id }) {
           </tbody>
         </table>
       </div>
+      ) : (
+        <Vacio titulo="Ninguna actividad seleccionada"></Vacio>
+      )}
       {badges.data?.length > 0 && (
         <section aria-labelledby="bd">
           <h3 id="bd">Insignias del salón</h3>

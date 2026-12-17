@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { vi } from 'vitest';
@@ -11,7 +12,10 @@ vi.mock('../services/classroomService', () => ({
   actualizarMiembro: vi.fn(),
   quitarMiembro: vi.fn(),
   obtenerProgreso: async () => ({
-    assignments: [{ id: 'a1', title: 'Sumas', dueDate: '2030-01-15T10:00:00Z' }],
+    assignments: [
+      { id: 'a1', title: 'Sumas', dueDate: '2030-01-15T10:00:00Z' },
+      { id: 'a2', title: 'Restas', dueDate: '2030-01-20T10:00:00Z' },
+    ],
     students: [
       { studentId: 's1', name: 'Ana', lastName: 'Ávila', avatarId: null },
       { studentId: 's2', name: 'Beto', lastName: 'Bravo', avatarId: null },
@@ -44,5 +48,32 @@ describe('Tablero de avance', () => {
     expect(fila('Ana').querySelector('.chip-ok')).toHaveTextContent('Completado');
     expect(fila('Beto').querySelector('.chip-aviso')).toHaveTextContent('Atrasado');
     expect(fila('Carla').querySelector('.chip-neutro')).toHaveTextContent('Pendiente');
+  });
+
+  it('filtra actividades con Filtrar y muestra solo las marcadas', async () => {
+    const user = userEvent.setup();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/grupos/c1']}>
+          <Routes><Route path="/grupos/:id" element={<Clase />} /></Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await user.click(await screen.findByRole('tab', { name: 'Calificación' }));
+    const tabla = await screen.findByRole('table');
+    expect(within(tabla).getAllByRole('columnheader')).toHaveLength(3);
+
+    await user.click(screen.getByRole('button', { name: 'Filtrar' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Restas' }));
+    expect(within(tabla).getAllByRole('columnheader')).toHaveLength(2);
+    expect(within(tabla).queryByRole('columnheader', { name: /Restas/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Filtrar (1/2)' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Sumas' }));
+    expect(screen.getByText('Ninguna actividad seleccionada')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Mostrar todas' }));
+    expect(within(await screen.findByRole('table')).getAllByRole('columnheader')).toHaveLength(3);
   });
 });
