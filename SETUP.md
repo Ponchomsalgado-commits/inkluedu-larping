@@ -17,10 +17,10 @@ Todo se hace desde `C:\Users\USER\Desktop\INKLUEDU VIBE CODING`. Los puertos por
 ## 2. Backend + base de datos + web (un comando)
 ```powershell
 cd "C:\Users\USER\Desktop\INKLUEDU VIBE CODING"
-.\setup.ps1
+npm start
 ```
 Crea `.env` con secretos aleatorios, levanta API + Postgres + SeaweedFS, carga los datos de demostración e instala la web. Si PowerShell bloquea el script:
-`powershell -ExecutionPolicy Bypass -File .\setup.ps1`
+`npm start`
 
 Comprueba la API: abre http://localhost:3100/api/v1/health → debe decir `"status":"ok"`.
 

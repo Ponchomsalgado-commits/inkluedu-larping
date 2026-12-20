@@ -1,0 +1,9 @@
+{
+  "name": "inkluedu",
+  "private": true,
+  "scripts": {
+    "start": "powershell -NoProfile -ExecutionPolicy Bypass -File inicio.ps1",
+    "stop": "powershell -NoProfile -ExecutionPolicy Bypass -File inicio.ps1 -Apagar",
+    "limpio": "powershell -NoProfile -ExecutionPolicy Bypass -File inicio.ps1 -Limpio"
+  }
+}

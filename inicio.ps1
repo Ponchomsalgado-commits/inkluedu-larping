@@ -1,10 +1,15 @@
-# InkluEdu - prende todo (backend + web + movil). Ejecutar desde la raiz:  .\inicio.ps1 [-Movil chrome|emulador|telefono|ninguno]
-# Si PowerShell lo bloquea:  powershell -ExecutionPolicy Bypass -File .\inicio.ps1
+# InkluEdu - un solo script para todo. Desde la raiz, sin escribir ".\":
+#   npm start              prende backend + web + movil (Chrome)
+#   npm stop               apaga todo
+#   npm run limpio         apaga, BORRA la base de datos y vuelve a prender
+# Opciones directas:  .\inicio.ps1 [-Movil chrome|emulador|telefono|ninguno] [-Rapido] [-Apagar] [-Limpio] [-CerrarDocker]
 param(
   [ValidateSet('chrome', 'emulador', 'telefono', 'ninguno')]
   [string]$Movil = 'chrome',
-  # -Rapido: web compilada (build de produccion) y Flutter en --release. Mucho menos RAM y sin lag; sin recarga en caliente.
-  [switch]$Rapido
+  [switch]$Rapido,        # web compilada y Flutter --release: menos RAM, sin recarga en caliente
+  [switch]$Apagar,        # apaga web/movil y baja los contenedores
+  [switch]$Limpio,        # apaga, borra datos (pide confirmacion) y vuelve a prender
+  [switch]$CerrarDocker   # con -Apagar: cierra tambien Docker Desktop
 )
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
@@ -14,16 +19,19 @@ function Puerto-Abierto([int]$p) {
   try {
     $c = New-Object System.Net.Sockets.TcpClient
     $ok = $c.ConnectAsync('127.0.0.1', $p).Wait(800)
-    $c.Close()
-    return $ok
+    $c.Close(); return $ok
   } catch { return $false }
 }
-
+function Docker-Activo { docker info *> $null; return ($LASTEXITCODE -eq 0) }
+function Leer-Env($k, $def) {
+  $m = Select-String -Path "$PSScriptRoot\.env" -Pattern "^$k=(\d+)" -ErrorAction SilentlyContinue
+  if ($m) { $m.Matches.Groups[1].Value } else { $def }
+}
+function Nuevo-Secreto { -join ((48..57 + 65..90 + 97..122) | Get-Random -Count 48 | ForEach-Object { [char]$_ }) }
 $script:n = 0
 function Paso($t) {
   $script:n++
-  Write-Host ''
-  Write-Host ("  [{0}/4] {1}" -f $script:n, $t.ToUpper()) -ForegroundColor Cyan
+  Write-Host ("`n  [{0}/4] {1}" -f $script:n, $t.ToUpper()) -ForegroundColor Cyan
   Write-Host ('  ' + ('-' * 56)) -ForegroundColor DarkGray
 }
 function Fila($etq, $valor, $nota = '') {
@@ -32,44 +40,75 @@ function Fila($etq, $valor, $nota = '') {
   if ($nota) { Write-Host "   $nota" -NoNewline -ForegroundColor DarkGray }
   Write-Host ''
 }
-function Leer-Env($k, $def) {
-  $m = Select-String -Path "$PSScriptRoot\.env" -Pattern "^$k=(\d+)" -ErrorAction SilentlyContinue
-  if ($m) { $m.Matches.Groups[1].Value } else { $def }
+
+# ---------- APAGAR ----------
+if ($Apagar -or $Limpio) {
+  if ($Limpio) {
+    Write-Host 'ATENCION: -Limpio borra la base de datos y los archivos subidos del entorno local.' -ForegroundColor Yellow
+    if ((Read-Host 'Escribe BORRAR para continuar') -ne 'BORRAR') { Write-Host 'Cancelado, no se toco nada.'; exit 1 }
+  }
+  if (Test-Path $archivoPid) {
+    $reg = Get-Content $archivoPid -Raw | ConvertFrom-Json
+    if ($reg.movil -and -not $PSBoundParameters.ContainsKey('Movil')) { $Movil = $reg.movil }
+    foreach ($id in @($reg.pids)) {
+      if ($id -and (Get-Process -Id $id -ErrorAction SilentlyContinue)) {
+        taskkill /PID $id /T /F *> $null
+        Write-Host "Cerrado proceso $id y sus hijos."
+      }
+    }
+    Remove-Item $archivoPid -Force
+  } else {
+    Write-Host 'Sin registro de procesos: si la web o el movil siguen abiertos, cierra su ventana (Ctrl+C).'
+  }
+  if (Docker-Activo) {
+    if ($Limpio) { docker compose down -v; docker compose build --no-cache api } else { docker compose down }
+  }
+  if ($CerrarDocker) { Get-Process 'Docker Desktop' -ErrorAction SilentlyContinue | Stop-Process -Force; Write-Host 'Docker Desktop cerrado.' }
+  if (-not $Limpio) { Write-Host 'Todo apagado. Para prender:  npm start'; exit 0 }
 }
 
-# 1) Docker Desktop
+# ---------- 1) Docker Desktop ----------
 Paso 'Docker Desktop'
-docker info *> $null
-if ($LASTEXITCODE -ne 0) {
+if (-not (Docker-Activo)) {
   $exe = "$env:ProgramFiles\Docker\Docker\Docker Desktop.exe"
-  if (-not (Test-Path $exe)) { throw 'No encuentro Docker Desktop. Abrelo a mano y vuelve a ejecutar .\inicio.ps1' }
+  if (-not (Test-Path $exe)) { throw 'No encuentro Docker Desktop. Abrelo a mano y vuelve a ejecutar.' }
   Write-Host 'Abriendo Docker Desktop (puede tardar un minuto)...'
   Start-Process $exe
   $listo = $false
-  1..40 | ForEach-Object {
-    if (-not $listo) {
-      Start-Sleep 3
-      docker info *> $null
-      if ($LASTEXITCODE -eq 0) { $listo = $true }
-    }
-  }
+  1..40 | ForEach-Object { if (-not $listo) { Start-Sleep 3; if (Docker-Activo) { $listo = $true } } }
   if (-not $listo) { throw 'Docker no arranco en 2 minutos. Abrelo a mano y vuelve a ejecutar.' }
 }
 Write-Host 'Docker listo.'
 
-# 2) Backend + Postgres + S3 (idempotente)
+# ---------- 2) Backend + Postgres + S3 ----------
 Paso 'Backend, base de datos y almacenamiento'
-& "$PSScriptRoot\setup.ps1"
+if (-not (Test-Path .env)) {
+  $e = Get-Content .env.example -Raw
+  $e = $e -replace '(?m)^JWT_SECRET=.*$', "JWT_SECRET=$(Nuevo-Secreto)"
+  $e = $e -replace '(?m)^JWT_REFRESH_SECRET=.*$', "JWT_REFRESH_SECRET=$(Nuevo-Secreto)"
+  $e = $e -replace 'cambia-esta-clave', (Nuevo-Secreto)
+  Set-Content .env $e -Encoding utf8
+  Write-Host 'Creado .env con secretos aleatorios.'
+}
+docker compose up -d --build
+$pApi = Leer-Env 'API_PORT' 3100
+Write-Host "Esperando a la API en el puerto $pApi ..."
+$ok = $false
+1..60 | ForEach-Object {
+  if (-not $ok) {
+    try { if ((Invoke-RestMethod "http://localhost:$pApi/api/v1/health" -TimeoutSec 3).status -eq 'ok') { $ok = $true } } catch { Start-Sleep 3 }
+  }
+}
+if (-not $ok) { throw 'La API no respondio. Revisa: docker compose logs api' }
+docker compose exec -T api npm run seed
 
 $procesos = @()
 
-# 3) Web (profesor)
+# ---------- 3) Web (profesor) ----------
 Paso 'Web (profesor)'
-if (-not (Test-Path "$PSScriptRoot\web\node_modules")) {
-  Push-Location "$PSScriptRoot\web"; npm install; Pop-Location
-}
+if (-not (Test-Path "$PSScriptRoot\web\node_modules")) { Push-Location web; npm install; Pop-Location }
 if (Puerto-Abierto 5174) {
-  Write-Host 'La web ya responde en 5174; se reutiliza (no se lanza otra).'
+  Write-Host 'La web ya responde en 5174; se reutiliza.'
 } else {
   $web = Start-Process powershell -PassThru -WorkingDirectory "$PSScriptRoot\web" `
     -ArgumentList '-NoExit', '-Command', "`$Host.UI.RawUI.WindowTitle='InkluEdu web'; $(if ($Rapido) { 'npm run rapido' } else { 'npm run dev' })"
@@ -77,9 +116,13 @@ if (Puerto-Abierto 5174) {
   Write-Host "Web lanzada en otra ventana (PID $($web.Id))."
 }
 
-# 4) Movil (alumno)
+# ---------- 4) Movil (alumno) ----------
 Paso "Movil ($Movil)"
-if ($Movil -ne 'ninguno') {
+if ($Movil -eq 'ninguno') {
+  Write-Host 'Movil omitido.'
+} elseif ($Movil -eq 'chrome' -and (Puerto-Abierto 5175)) {
+  Write-Host 'La movil ya responde en 5175; se reutiliza.'
+} else {
   switch ($Movil) {
     'chrome'   { $api = 'http://localhost:3100'; $dispositivo = '-d chrome --web-port 5175' }
     'emulador' { $api = 'http://10.0.2.2:3100'; $dispositivo = '' }
@@ -95,31 +138,24 @@ if ($Movil -ne 'ninguno') {
   $mov = Start-Process powershell -PassThru -WorkingDirectory "$PSScriptRoot\mobile" -ArgumentList '-NoExit', '-Command', $cmd
   $procesos += $mov.Id
   Write-Host "Movil lanzado en otra ventana (PID $($mov.Id)) con API_URL=$api"
-} else {
-  Write-Host 'Movil omitido.'
 }
 
-# 5) Registro de lo lanzado (para que emergencia.ps1 solo cierre esto)
+# Registro de lo lanzado (para que -Apagar solo cierre esto)
 @{ pids = $procesos; movil = $Movil; inicio = (Get-Date).ToString('s') } | ConvertTo-Json | Set-Content $archivoPid -Encoding utf8
 
-$pApi = Leer-Env 'API_PORT' 3100
-$pS3  = Leer-Env 'S3_PORT' 8333
 $base = "http://localhost:$pApi"
-
-Write-Host ''
-Write-Host '  ==================== INKLUEDU LISTO ====================' -ForegroundColor Green
+Write-Host "`n  ==================== INKLUEDU LISTO ====================" -ForegroundColor Green
 
 Write-Host "`n  SERVICIOS" -ForegroundColor Cyan
 Fila 'Web profesor' 'http://localhost:5174'
 Fila 'API' "$base/api/v1"
 Fila 'Movil' $(if ($Movil -eq 'chrome') { 'http://localhost:5175' } elseif ($Movil -eq 'ninguno') { 'omitido' } else { $Movil }) $(if ($Movil -eq 'chrome') { '(alumno, en Chrome)' } elseif ($Movil -ne 'ninguno') { '(alumno, en el dispositivo)' })
 Fila 'Modo' $(if ($Rapido) { 'rapido (produccion)' } else { 'desarrollo (recarga en caliente)' })
-Fila 'Almacenamiento' "http://localhost:$pS3" '(S3)'
+Fila 'Almacenamiento' "http://localhost:$(Leer-Env 'S3_PORT' 8333)" '(S3)'
 
 Write-Host "`n  URLS PARA PROBAR" -ForegroundColor Cyan
 Fila 'Health' "$base/api/v1/health" 'estado de API, BD y S3'
 Fila 'Swagger' "$base/api/docs" 'probar endpoints'
-Fila 'Login (POST)' "$base/api/v1/auth/login" 'email + password'
 
 Write-Host "`n  USUARIOS DE PRUEBA  (clave: Demo12345)" -ForegroundColor Cyan
 Fila 'Profesor' 'profe@demo.test' 'salon DEMA42'
@@ -127,7 +163,7 @@ Fila 'Alumno 1' 'alumno1@demo.test'
 Fila 'Alumno 2' 'alumno2@demo.test'
 
 Write-Host "`n  COMANDOS" -ForegroundColor Cyan
-Fila 'Apagar' '.\emergencia.ps1'
-Fila 'Reiniciar' '.\emergencia.ps1 -Reiniciar'
+Fila 'Apagar' 'npm stop'
+Fila 'Reiniciar' 'npm stop ; npm start'
 Fila 'Logs API' 'docker compose logs -f api'
 Write-Host ''
