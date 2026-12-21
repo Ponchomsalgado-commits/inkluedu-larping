@@ -4,7 +4,7 @@ import { ActivitiesService } from '../activities/activities.service';
 import { ClassroomsService } from '../classrooms/classrooms.service';
 import { MediaService } from '../media/media.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { BulkAssignmentDto, CreateAssignmentDto } from './dto/assignment.dto';
+import { BulkAssignmentDto, CreateAssignmentDto, UpdateAssignmentDto } from './dto/assignment.dto';
 import { stripCorrecta } from './strip';
 
 @Injectable()
@@ -98,6 +98,7 @@ export class AssignmentsService {
       templateSkin: a.templateSkin,
       submittedCount: a._count.attempts,
       memberCount: a.classroom._count.members,
+      editedAt: a.editedAt?.toISOString() ?? null,
     }));
   }
 
@@ -119,7 +120,72 @@ export class AssignmentsService {
       templateType: a.templateType,
       templateSkin: a.templateSkin,
       hasMaterial: a.mediaKeys.length > 0,
+      editedAt: a.editedAt?.toISOString() ?? null,
     }));
+  }
+
+  /** Asignación de un salón del profesor; si no es suya, 404 (no se revela que existe). */
+  private async findForTeacherOrFail(assignmentId: string, teacherId: string) {
+    const a = await this.prisma.assignment.findFirst({
+      where: { id: assignmentId, classroom: { teacherId } },
+      include: { classroom: { select: { name: true } } },
+    });
+    if (!a) throw notFound('La asignación no existe');
+    return a;
+  }
+
+  private async detail(a: Awaited<ReturnType<AssignmentsService['findForTeacherOrFail']>>) {
+    return {
+      id: a.id,
+      title: a.title,
+      classroomId: a.classroomId,
+      classroomName: a.classroom.name,
+      dueDate: a.dueDate?.toISOString() ?? null,
+      allowLate: a.allowLate,
+      instructions: a.instructions,
+      mediaKeys: a.mediaKeys,
+      media: await this.media.describeKeys(a.mediaKeys),
+      editedAt: a.editedAt?.toISOString() ?? null,
+    };
+  }
+
+  async getForTeacher(assignmentId: string, teacherId: string) {
+    return this.detail(await this.findForTeacherOrFail(assignmentId, teacherId));
+  }
+
+  /**
+   * Edita lo ya publicado: fecha y hora de entrega, entregas tardías, material e instrucciones.
+   * Solo cambia lo que se envía. Las preguntas del minijuego no se tocan (ya hay intentos
+   * calificados con ellas). Marca `editedAt` para que los alumnos vean el aviso de cambios.
+   */
+  async update(assignmentId: string, teacherId: string, dto: UpdateAssignmentDto) {
+    const a = await this.findForTeacherOrFail(assignmentId, teacherId);
+    const data: Record<string, unknown> = {};
+    if (dto.dueDate !== undefined) {
+      const due = dto.dueDate ? new Date(dto.dueDate) : null;
+      if (due && Number.isNaN(due.getTime())) throw badRequest('Fecha límite inválida', [{ field: '/dueDate', message: 'Fecha inválida' }]);
+      data.dueDate = due;
+    }
+    if (dto.allowLate !== undefined) data.allowLate = dto.allowLate;
+    if (dto.instructions !== undefined) data.instructions = dto.instructions?.trim() || null;
+    if (dto.mediaKeys !== undefined) {
+      const keys = [...new Set(dto.mediaKeys)];
+      // Lo que ya tenía la asignación se puede conservar aunque se haya quitado de «Mi material».
+      const nuevas = keys.filter((k) => !a.mediaKeys.includes(k));
+      await this.media.assertOwned(teacherId, nuevas);
+      const vivas = nuevas.length
+        ? await this.prisma.media.count({ where: { key: { in: nuevas }, deletedAt: null } })
+        : 0;
+      if (vivas !== nuevas.length) throw badRequest('Hay material que ya eliminaste', [{ field: '/mediaKeys', message: 'Material eliminado' }]);
+      data.mediaKeys = keys;
+    }
+    if (Object.keys(data).length === 0) return this.detail(a);
+    const updated = await this.prisma.assignment.update({
+      where: { id: a.id },
+      data: { ...data, editedAt: new Date() },
+      include: { classroom: { select: { name: true } } },
+    });
+    return this.detail(updated);
   }
 
   /** Asignación visible solo para miembros del salón; si no, 404. */
@@ -141,6 +207,7 @@ export class AssignmentsService {
       id: a.id,
       title: a.title,
       dueDate: a.dueDate?.toISOString() ?? null,
+      editedAt: a.editedAt?.toISOString() ?? null,
       templateType: a.templateType,
       templateSkin: a.templateSkin,
       contentSnapshot: a.contentSnapshot == null ? null : stripCorrecta(a.contentSnapshot as Record<string, unknown>),

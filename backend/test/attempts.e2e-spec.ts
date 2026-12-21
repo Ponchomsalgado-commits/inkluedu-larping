@@ -47,6 +47,68 @@ describe('Asignaciones e intentos (e2e)', () => {
     });
   });
 
+  describe('[#15] editar lo ya publicado', () => {
+    const PDF = Buffer.from('%PDF-1.4\n%prueba\n');
+    const subir = (t: { auth: object }, name: string) =>
+      ctx.http().post('/api/v1/media/upload').set(t.auth as any).attach('file', PDF, name);
+
+    it('PATCH /assignments/:id cambia fecha, material e instrucciones y marca editedAt para el alumno', async () => {
+      const e = await escenario(ctx);
+      const antes = await ctx.http().get('/api/v1/assignments/me').set(e.student.auth);
+      expect(antes.body[0].editedAt).toBeNull();
+      const det = await ctx.http().get(`/api/v1/assignments/${e.asg.id}`).set(e.teacher.auth);
+      expect(det.status).toBe(200);
+      expect(det.body).toMatchObject({ id: e.asg.id, classroomId: e.salon.id, mediaKeys: [], media: [], editedAt: null });
+
+      const up = await subir(e.teacher, 'nueva.pdf');
+      const nueva = new Date(Date.now() + 3 * 86400000);
+      nueva.setMinutes(30, 0, 0);
+      const r = await ctx.http().patch(`/api/v1/assignments/${e.asg.id}`).set(e.teacher.auth)
+        .send({ dueDate: nueva.toISOString(), allowLate: false, mediaKeys: [up.body.key], instructions: '  Lee la guía  ' });
+      expect(r.status).toBe(200);
+      expect(r.body).toMatchObject({ dueDate: nueva.toISOString(), allowLate: false, mediaKeys: [up.body.key], instructions: 'Lee la guía' });
+      expect(r.body.media.map((m: any) => m.name)).toEqual(['nueva.pdf']);
+      expect(r.body.editedAt).not.toBeNull();
+
+      const me = await ctx.http().get('/api/v1/assignments/me').set(e.student.auth);
+      expect(me.body[0]).toMatchObject({ dueDate: nueva.toISOString(), editedAt: r.body.editedAt, hasMaterial: true });
+      const p = await play(e.student, e.asg.id);
+      expect(p.body).toMatchObject({ editedAt: r.body.editedAt, instructions: 'Lee la guía' });
+      expect(p.body.media.map((m: any) => m.name)).toEqual(['nueva.pdf']);
+      // El contenido del minijuego no cambia.
+      expect(p.body.contentSnapshot.preguntas).toHaveLength(3);
+      const ov = await ctx.http().get(`/api/v1/classrooms/${e.salon.id}/overview`).set(e.student.auth);
+      expect(ov.body.assignments[0].editedAt).toBe(r.body.editedAt);
+
+      // Quitar la fecha (null) también se puede.
+      const sin = await ctx.http().patch(`/api/v1/assignments/${e.asg.id}`).set(e.teacher.auth).send({ dueDate: null });
+      expect(sin.body.dueDate).toBeNull();
+      expect(sin.body.mediaKeys).toEqual([up.body.key]);
+    });
+
+    it('solo el profesor del salón; material ajeno o ya eliminado -> 400; material eliminado ya incluido se conserva', async () => {
+      const e = await escenario(ctx);
+      const otro = await registrar(ctx, 'PROFESOR');
+      expect((await ctx.http().patch(`/api/v1/assignments/${e.asg.id}`).set(otro.auth).send({ allowLate: false })).status).toBe(404);
+      expect((await ctx.http().get(`/api/v1/assignments/${e.asg.id}`).set(otro.auth)).status).toBe(404);
+      expect((await ctx.http().patch(`/api/v1/assignments/${e.asg.id}`).set(e.student.auth).send({ allowLate: false })).status).toBe(403);
+      expect((await ctx.http().patch(`/api/v1/assignments/${e.asg.id}`).set(e.teacher.auth).send({ dueDate: 'mañana' })).status).toBe(400);
+
+      const ajeno = await subir(otro, 'ajeno.pdf');
+      expect((await ctx.http().patch(`/api/v1/assignments/${e.asg.id}`).set(e.teacher.auth).send({ mediaKeys: [ajeno.body.key] })).status).toBe(400);
+
+      const viejo = await subir(e.teacher, 'viejo.pdf');
+      await ctx.http().patch(`/api/v1/assignments/${e.asg.id}`).set(e.teacher.auth).send({ mediaKeys: [viejo.body.key] });
+      await ctx.http().delete(`/api/v1/media/${viejo.body.key}`).set(e.teacher.auth);
+      const borrado = await subir(e.teacher, 'borrado.pdf');
+      await ctx.http().delete(`/api/v1/media/${borrado.body.key}`).set(e.teacher.auth);
+      expect((await ctx.http().patch(`/api/v1/assignments/${e.asg.id}`).set(e.teacher.auth).send({ mediaKeys: [viejo.body.key, borrado.body.key] })).status).toBe(400);
+      const ok = await ctx.http().patch(`/api/v1/assignments/${e.asg.id}`).set(e.teacher.auth).send({ mediaKeys: [viejo.body.key], instructions: 'x' });
+      expect(ok.status).toBe(200);
+      expect(ok.body.media.map((m: any) => m.name)).toEqual(['viejo.pdf']);
+    });
+  });
+
   describe('[#20] entrega sin fecha', () => {
     it('dueDate null u omitida publica sin fecha: nunca atrasada ni tarde, y va al final de la bandeja', async () => {
       const t = await registrar(ctx, 'PROFESOR');
@@ -101,7 +163,7 @@ describe('Asignaciones e intentos (e2e)', () => {
       expect(res.body.map((x: any) => x.title)).toEqual(['Vencida', 'Próxima', 'Lejana']);
       expect(res.body.map((x: any) => x.estado)).toEqual(['atrasada', 'completada', 'pendiente']);
       expect(Object.keys(res.body[0]).sort()).toEqual([
-        'classroomId', 'classroomName', 'dueDate', 'estado', 'hasMaterial', 'id', 'templateSkin', 'templateType', 'title',
+        'classroomId', 'classroomName', 'dueDate', 'editedAt', 'estado', 'hasMaterial', 'id', 'templateSkin', 'templateType', 'title',
       ]);
       expect(res.body[0]).toMatchObject({ classroomName: 'Salón 1', templateType: 'seleccionar_objetivo', templateSkin: 'rana_nenufar', hasMaterial: false });
       expect([tarde.id, pasada.id]).toBeDefined();
@@ -124,7 +186,7 @@ describe('Asignaciones e intentos (e2e)', () => {
       expect(JSON.stringify(res.body)).not.toContain('correcta');
       expect(res.body.contentSnapshot.preguntas[0].opciones[0]).toEqual({ id: 0, texto: 'Opción 0' });
       expect(Object.keys(res.body).sort()).toEqual([
-        'attempt', 'contentSnapshot', 'dueDate', 'id', 'instructions', 'media', 'settings', 'templateSkin', 'templateType', 'title',
+        'attempt', 'contentSnapshot', 'dueDate', 'editedAt', 'id', 'instructions', 'media', 'settings', 'templateSkin', 'templateType', 'title',
       ]);
       // el snapshot guardado sí conserva la respuesta correcta (solo se oculta al cliente)
       const row = await ctx.prisma.assignment.findUniqueOrThrow({ where: { id: e.asg.id } });
@@ -355,7 +417,7 @@ describe('GET /assignments (profesor)', () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual([{
       id: e.asg.id, title: 'Actividad de prueba', classroomId: e.salon.id, classroomName: 'Salón 1', dueDate: expect.any(String),
-      allowLate: true, templateType: 'seleccionar_objetivo', templateSkin: 'rana_nenufar', submittedCount: 1, memberCount: 2,
+      allowLate: true, templateType: 'seleccionar_objetivo', templateSkin: 'rana_nenufar', submittedCount: 1, memberCount: 2, editedAt: null,
     }]);
     const otro = await ctx.http().get('/api/v1/assignments').set(ajeno.teacher.auth);
     expect(otro.body.map((x: any) => x.id)).toEqual([ajeno.asg.id]);

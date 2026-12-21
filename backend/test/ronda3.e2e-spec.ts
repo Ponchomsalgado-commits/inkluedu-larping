@@ -180,7 +180,7 @@ describe('Ronda 3 (e2e)', () => {
       expect(r.body.assignments.map((a: any) => [a.id, a.estado])).toEqual([
         [pasada.id, 'atrasada'], [hecha.id, 'completada'], [futura.id, 'pendiente'],
       ]);
-      expect(r.body.assignments[0]).toEqual({ id: pasada.id, title: expect.any(String), dueDate: expect.any(String), estado: 'atrasada', hasMaterial: false });
+      expect(r.body.assignments[0]).toEqual({ id: pasada.id, title: expect.any(String), dueDate: expect.any(String), estado: 'atrasada', hasMaterial: false, editedAt: null });
       expect(r.body.classmates).toEqual([
         { studentId: me.id, name: 'Ana', lastInitial: 'G.', avatarId: null, isMe: true, showcase: [] },
         { studentId: otro.id, name: 'Luis', lastInitial: 'P.', avatarId: null, isMe: false, showcase: [{ code: 'PRIMER_PASO', name: 'Primer paso' }] },

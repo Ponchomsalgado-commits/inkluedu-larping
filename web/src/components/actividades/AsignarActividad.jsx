@@ -13,7 +13,7 @@ export const MAX_SALONES = 20;
 const pad = (n) => String(n).padStart(2, '0');
 /** Valor para <input type="datetime-local"> en hora local. */
 export const aInputLocal = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-const enDias = (dias, hora = 18) => {
+export const enDias = (dias, hora = 18) => {
   const d = new Date();
   d.setDate(d.getDate() + dias);
   d.setHours(hora, 0, 0, 0);

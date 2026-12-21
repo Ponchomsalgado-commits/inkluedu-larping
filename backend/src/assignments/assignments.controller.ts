@@ -1,8 +1,11 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { AuthUser, CurrentUser, Roles } from '../common/decorators';
 import { AssignmentsService } from './assignments.service';
-import { AssignmentCreatedDto, AssignmentMeDto, AssignmentTeacherDto, BulkAssignmentDto, BulkAssignmentItemDto, CreateAssignmentDto, MaterialViewedDto, PlayDto } from './dto/assignment.dto';
+import {
+  AssignmentCreatedDto, AssignmentDetailDto, AssignmentMeDto, AssignmentTeacherDto, BulkAssignmentDto, BulkAssignmentItemDto, CreateAssignmentDto,
+  MaterialViewedDto, PlayDto, UpdateAssignmentDto,
+} from './dto/assignment.dto';
 
 @ApiTags('assignments')
 @ApiBearerAuth()
@@ -36,6 +39,22 @@ export class AssignmentsController {
   @ApiOkResponse({ type: [AssignmentMeDto] })
   me(@CurrentUser() u: AuthUser) {
     return this.assignments.me(u.id);
+  }
+
+  /** Detalle para editar lo ya publicado (solo el profesor del salón). */
+  @Roles('PROFESOR')
+  @Get(':id')
+  @ApiOkResponse({ type: AssignmentDetailDto })
+  detail(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.assignments.getForTeacher(id, u.id);
+  }
+
+  /** Edita fecha/hora de entrega, entregas tardías, material e instrucciones; avisa a los alumnos. */
+  @Roles('PROFESOR')
+  @Patch(':id')
+  @ApiOkResponse({ type: AssignmentDetailDto })
+  update(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateAssignmentDto) {
+    return this.assignments.update(id, u.id, dto);
   }
 
   @Roles('ESTUDIANTE')

@@ -131,7 +131,7 @@ export class ClassroomsService {
     const [assignments, members] = await Promise.all([
       this.prisma.assignment.findMany({
         where: { classroomId: id },
-        select: { id: true, title: true, dueDate: true, mediaKeys: true, attempts: { where: { studentId }, select: { id: true } } },
+        select: { id: true, title: true, dueDate: true, editedAt: true, mediaKeys: true, attempts: { where: { studentId }, select: { id: true } } },
         orderBy: [{ dueDate: 'asc' }, { createdAt: 'asc' }],
       }),
       c.type === 'INDIVIDUAL'
@@ -158,6 +158,7 @@ export class ClassroomsService {
         dueDate: a.dueDate?.toISOString() ?? null,
         estado: a.attempts.length > 0 ? 'completada' : a.dueDate && a.dueDate < now ? 'atrasada' : 'pendiente',
         hasMaterial: a.mediaKeys.length > 0,
+        editedAt: a.editedAt?.toISOString() ?? null,
       })),
       classmates: members
         .map((m) => ({

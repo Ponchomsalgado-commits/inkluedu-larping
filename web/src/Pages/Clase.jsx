@@ -7,6 +7,8 @@ import CodigoSalon from '../components/CodigoSalon';
 import Avatar from '../components/Avatar';
 import ListaAlumnos from '../components/ListaAlumnos';
 import PublicarEnSalon from '../components/PublicarEnSalon';
+import Dialogo from '../components/Dialogo';
+import EditarAsignacion from '../components/EditarAsignacion';
 import { faltaApellido, nombreLista, ordenarAlumnos } from '../components/shared/nombreAlumno';
 
 export const REFRESCO_TABLERO_MS = 20_000;
@@ -14,7 +16,20 @@ const PESTANAS = [['alumnos', 'Alumnos'], ['calificacion', 'Calificación'], ['c
 
 const ETIQUETA = { completado: ['✔', 'Completado', 'chip-ok'], atrasado: ['!', 'Atrasado', 'chip-aviso'], pendiente: ['…', 'Pendiente', 'chip-neutro'] };
 
+const limite = (a) => (a.dueDate ? `Límite: ${new Date(a.dueDate).toLocaleDateString('es-MX')}` : 'Sin fecha límite');
+
+/** Botón «Editar» de una actividad publicada (fecha, material e instrucciones). */
+function EditarPublicada({ asignacion, onEditar }) {
+  return (
+    <button type="button" className="btn btn-sec btn-chico tablero-editar" onClick={() => onEditar(asignacion)} aria-label={`Editar ${asignacion.title}`}>
+      Editar
+    </button>
+  );
+}
+
 function Tablero({ id }) {
+  const [editando, setEditando] = useState(null); // asignación que se edita
+  const [aviso, setAviso] = useState('');
   const [filtroAbierto, setFiltroAbierto] = useState(false);
   const filtroRef = useRef(null);
   // El menú se cierra al hacer clic fuera o con Escape.
@@ -40,12 +55,39 @@ function Tablero({ id }) {
   const { assignments = [], cells = [] } = q.data;
   const students = ordenarAlumnos(q.data.students || []);
   if (!assignments.length) return <Vacio titulo="Todavía no hay actividades publicadas">Ve a «Publicar» para asignar la primera.</Vacio>;
-  if (!students.length) return <Vacio titulo="Todavía no hay alumnos en este salón">Comparte el código para que se unan.</Vacio>;
+  const dialogoEditar = (
+    <Dialogo abierto={Boolean(editando)} titulo={editando ? `Editar «${editando.title}»` : 'Editar'} onCerrar={() => setEditando(null)}>
+      {editando && (
+        <EditarAsignacion
+          id={editando.id}
+          onCancelar={() => setEditando(null)}
+          onGuardado={() => { setAviso(`Se guardaron los cambios de «${editando.title}». Tus alumnos verán un aviso.`); setEditando(null); }}
+        />
+      )}
+    </Dialogo>
+  );
+  const abrirEditar = (a) => { setAviso(''); setEditando(a); };
+  const avisoGuardado = <p role="status" className="ok">{aviso}</p>;
+  if (!students.length) {
+    return (
+      <div>
+        {avisoGuardado}
+        <Vacio titulo="Todavía no hay alumnos en este salón">Comparte el código para que se unan.</Vacio>
+        <ul className="publicadas">
+          {assignments.map((a) => (
+            <li key={a.id}><span><strong>{a.title}</strong> <span className="ayuda">{limite(a)}</span></span><EditarPublicada asignacion={a} onEditar={abrirEditar} /></li>
+          ))}
+        </ul>
+        {dialogoEditar}
+      </div>
+    );
+  }
   const celda = (s, a) => cells.find((c) => c.studentId === s && c.assignmentId === a);
   const visibles = assignments.filter((a) => !ocultas.has(a.id));
   const filtrando = visibles.length < assignments.length;
   return (
     <div>
+      {avisoGuardado}
       <div className="tablero-barra">
         <p className="ayuda" aria-live="polite">Se actualiza solo cada {REFRESCO_TABLERO_MS / 1000} segundos.{q.isFetching ? ' Actualizando…' : ''}</p>
         <div className="filtro" ref={filtroRef}>
@@ -73,7 +115,7 @@ function Tablero({ id }) {
             <tr>
               <th scope="col">Alumno</th>
               {visibles.map((a) => (
-                <th scope="col" key={a.id}>{a.title}<br /><span className="ayuda">{a.dueDate ? `Límite: ${new Date(a.dueDate).toLocaleDateString('es-MX')}` : 'Sin fecha límite'}</span></th>
+                <th scope="col" key={a.id}>{a.title}<br /><span className="ayuda">{limite(a)}</span><br /><EditarPublicada asignacion={a} onEditar={abrirEditar} /></th>
               ))}
             </tr>
           </thead>
@@ -106,6 +148,7 @@ function Tablero({ id }) {
           <ul>{badges.data.map((b) => <li key={b.code}>{b.name}: {b.count}</li>)}</ul>
         </section>
       )}
+      {dialogoEditar}
     </div>
   );
 }

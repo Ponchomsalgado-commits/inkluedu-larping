@@ -336,3 +336,15 @@ kbd { display: inline-block; min-width: 1.4em; padding: 0 .3em; border: 1px soli
 .interruptor input:checked + .interruptor-pista::after { transform: translateX(1.25rem); }
 .interruptor input:focus-visible + .interruptor-pista { outline: 3px solid var(--primario); outline-offset: 2px; }
 [data-contraste='alto'] .interruptor-pista { border: 2px solid var(--texto); }
+
+/* Editar lo publicado (#15) */
+.tablero-editar { margin-top: var(--esp-xs); }
+.publicadas { list-style: none; padding: 0; display: grid; gap: var(--esp-s); }
+.publicadas li { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-m); padding: var(--esp-s) var(--esp-m); border: 1px solid var(--borde); border-radius: var(--radio-md); background: var(--superficie); }
+.dialogo:has(.editar-asignacion) { max-width: 44rem; }
+.editar-asignacion { display: grid; gap: var(--esp-l); }
+.ea-bloque { border: 1px solid var(--borde); border-radius: var(--radio-md); padding: var(--esp-m) var(--esp-l); margin: 0; }
+.ea-bloque legend { padding: 0 var(--esp-xs); margin: 0; }
+.ea-material { list-style: none; padding: 0; margin: var(--esp-s) 0; display: grid; gap: var(--esp-xs); }
+.ea-material li { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-m); padding: var(--esp-xs) var(--esp-s); border-radius: var(--radio-sm); background: var(--superficie-suave); }
+.ea-disponibles { max-height: 14rem; overflow-y: auto; }

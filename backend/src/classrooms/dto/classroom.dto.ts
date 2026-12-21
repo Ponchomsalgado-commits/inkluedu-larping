@@ -92,6 +92,8 @@ export class OverviewAssignmentDto {
   /** pendiente | completada | atrasada */
   estado: string;
   hasMaterial: boolean;
+  /** Última edición del profesor, o null. */
+  editedAt: string | null;
 }
 export class OverviewBadgeDto {
   code: string;

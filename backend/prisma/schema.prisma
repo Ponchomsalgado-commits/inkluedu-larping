@@ -156,6 +156,9 @@ model Assignment {
   dueDate          DateTime? @map("due_date") @db.Timestamptz(6)
   allowLate        Boolean  @default(true) @map("allow_late")
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  // Última vez que el profesor editó lo publicado (fecha, material o instrucciones). Los alumnos
+  // ven un aviso de «cambios» cuando es más reciente que lo último que vieron (issue #15).
+  editedAt         DateTime? @map("edited_at") @db.Timestamptz(6)
 
   activity      TeacherActivity          @relation(fields: [activityId], references: [id])
   classroom     Classroom                @relation(fields: [classroomId], references: [id])

@@ -1422,6 +1422,84 @@
         ]
       }
     },
+    "/assignments/{id}": {
+      "get": {
+        "operationId": "assignmentsDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "assignments"
+        ]
+      },
+      "patch": {
+        "operationId": "assignmentsUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAssignmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "assignments"
+        ]
+      }
+    },
     "/assignments/{id}/play": {
       "get": {
         "operationId": "assignmentsPlay",
@@ -2178,6 +2256,10 @@
           },
           "hasMaterial": {
             "type": "boolean"
+          },
+          "editedAt": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -2185,7 +2267,8 @@
           "title",
           "dueDate",
           "estado",
-          "hasMaterial"
+          "hasMaterial",
+          "editedAt"
         ]
       },
       "OverviewBadgeDto": {
@@ -2808,6 +2891,10 @@
           },
           "memberCount": {
             "type": "number"
+          },
+          "editedAt": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -2820,7 +2907,8 @@
           "templateType",
           "templateSkin",
           "submittedCount",
-          "memberCount"
+          "memberCount",
+          "editedAt"
         ]
       },
       "AssignmentMeDto": {
@@ -2831,6 +2919,10 @@
           },
           "title": {
             "type": "string"
+          },
+          "editedAt": {
+            "type": "string",
+            "nullable": true
           },
           "classroomId": {
             "type": "string"
@@ -2860,6 +2952,7 @@
         "required": [
           "id",
           "title",
+          "editedAt",
           "classroomId",
           "classroomName",
           "dueDate",
@@ -2892,6 +2985,86 @@
           "url"
         ]
       },
+      "AssignmentDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "classroomId": {
+            "type": "string"
+          },
+          "classroomName": {
+            "type": "string"
+          },
+          "dueDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "allowLate": {
+            "type": "boolean"
+          },
+          "instructions": {
+            "type": "string",
+            "nullable": true
+          },
+          "mediaKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayMediaDto"
+            }
+          },
+          "editedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "classroomId",
+          "classroomName",
+          "dueDate",
+          "allowLate",
+          "instructions",
+          "mediaKeys",
+          "media",
+          "editedAt"
+        ]
+      },
+      "UpdateAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "dueDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "allowLate": {
+            "type": "boolean"
+          },
+          "mediaKeys": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "instructions": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 5000
+          }
+        }
+      },
       "PlayAttemptDto": {
         "type": "object",
         "properties": {
@@ -2921,6 +3094,10 @@
             "type": "string"
           },
           "dueDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "editedAt": {
             "type": "string",
             "nullable": true
           },
@@ -2965,6 +3142,7 @@
           "id",
           "title",
           "dueDate",
+          "editedAt",
           "templateType",
           "templateSkin",
           "contentSnapshot",

@@ -41,6 +41,8 @@ Las imágenes las añade únicamente el desarrollador en `backend/assets/perfil/
 
 ## Asignaciones / intentos
 - `POST /assignments` `{ activityId, classroomId, dueDate(ISO)|null, allowLate? }` → 201 (crea snapshot)
+- `GET /assignments/:id` (PROFESOR del salón) → `{ id, title, classroomId, classroomName, dueDate|null, allowLate, instructions, mediaKeys, media:[{key,name,contentType,url}], editedAt|null }`. Ajena → 404.
+- `PATCH /assignments/:id` (PROFESOR del salón) `{ dueDate?: ISO|null, allowLate?, mediaKeys?, instructions?: string|null }` → 200 con la misma forma. Solo cambia lo enviado; las preguntas del minijuego no se tocan. Marca `editedAt`, que también sale en `GET /assignments/me`, `GET /assignments/:id/play`, `GET /assignments` y en `overview` para que las apps avisen de los cambios (#15). Material ajeno o ya eliminado de «Mi material» → 400 (el que ya tenía la asignación se puede conservar).
 - **Sin fecha de entrega (#20):** en `POST /assignments` y `POST /assignments/bulk`, `dueDate` puede ser `null` u omitirse. Entonces todas las respuestas devuelven `dueDate: null`, la asignación nunca queda `atrasada`, un intento nunca es `late` y en las listas ordenadas por fecha ascendente va al final.
 - `GET /assignments/me` → `[{ id, title, classroomId, classroomName, dueDate, estado:"pendiente"|"completada"|"atrasada", templateType, templateSkin, hasMaterial }]` ordenado por dueDate
 - `GET /assignments/:id/play` → `{ id, title, dueDate, templateType, templateSkin, contentSnapshot (SIN correcta), media:[{key,name,contentType,url}], instructions, settings, attempt: null | {score,total,late} }`

@@ -4,6 +4,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { vi } from 'vitest';
 
+vi.mock('../components/EditarAsignacion', () => ({
+  default: ({ id, onGuardado }) => <button type="button" onClick={() => onGuardado({ id })}>Formulario de {id}</button>,
+}));
+
 vi.mock('../services/classroomService', () => ({
   obtenerMisSalones: async () => [{ id: 'c1', name: 'Grupo 3A', type: 'GRUPO', joinCode: 'ABC234', memberCount: 1 }],
   obtenerMiembros: async () => [],
@@ -32,6 +36,22 @@ vi.mock('../services/activityService', () => ({ obtenerMisActividades: async () 
 import Clase from './Clase';
 
 describe('Tablero de avance', () => {
+  it('cada actividad tiene «Editar», que abre el formulario y avisa al guardar', async () => {
+    const user = userEvent.setup();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/grupos/c1']}>
+          <Routes><Route path="/grupos/:id" element={<Clase />} /></Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await user.click(await screen.findByRole('tab', { name: 'Calificación' }));
+    await user.click(await screen.findByRole('button', { name: 'Editar Restas' }));
+    await user.click(screen.getByRole('button', { name: 'Formulario de a2' }));
+    expect(await screen.findByText('Se guardaron los cambios de «Restas». Tus alumnos verán un aviso.')).toHaveAttribute('role', 'status');
+  });
+
   it('muestra chips con icono y texto, no solo color', async () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
