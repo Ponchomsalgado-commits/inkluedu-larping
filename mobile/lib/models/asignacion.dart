@@ -94,7 +94,7 @@ class Pregunta {
   );
 }
 
-enum TipoVisor { pdf, video, audio, imagen, texto, noSoportado }
+enum TipoVisor { pdf, video, audio, imagen, texto, html, enlace, noSoportado }
 
 class MaterialItem {
   const MaterialItem({
@@ -111,7 +111,24 @@ class MaterialItem {
   bool get esVideo => contentType.startsWith('video/');
   bool get esAudio => contentType.startsWith('audio/');
   bool get esImagen => contentType.startsWith('image/');
-  bool get esTexto => contentType == 'text/plain';
+  /// Texto plano por tipo declarado (con o sin `; charset=...`) o, si el
+  /// servidor manda un tipo genérico, por extensión `.txt`.
+  bool get esTexto {
+    final t = contentType.toLowerCase().split(';').first.trim();
+    if (t == 'text/plain') return true;
+    final generico = t.isEmpty || t == 'application/octet-stream';
+    return generico &&
+        (name.toLowerCase().endsWith('.txt') ||
+            key.toLowerCase().endsWith('.txt'));
+  }
+
+  String get _tipoBase => contentType.toLowerCase().split(';').first.trim();
+
+  /// Documento Word ya convertido a HTML por el servidor (fragmento seguro).
+  bool get esHtml => _tipoBase == 'text/html';
+
+  /// Enlace web: la `url` sirve un texto con la dirección; `name` es el título.
+  bool get esEnlace => _tipoBase == 'text/uri-list';
 
   /// PDF por tipo declarado o, si el servidor manda un tipo genérico, por extensión.
   bool get esPdf {
@@ -130,6 +147,8 @@ class MaterialItem {
     if (esAudio) return TipoVisor.audio;
     if (esImagen) return TipoVisor.imagen;
     if (esTexto) return TipoVisor.texto;
+    if (esHtml) return TipoVisor.html;
+    if (esEnlace) return TipoVisor.enlace;
     return TipoVisor.noSoportado;
   }
 

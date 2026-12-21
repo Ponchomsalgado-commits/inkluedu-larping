@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
 
@@ -10,6 +11,8 @@ import '../models/asignacion.dart';
 import '../services/servicios.dart';
 import '../theme/app_theme.dart';
 import '../widgets/estados.dart';
+import '../widgets/visor_enlace.dart';
+import '../widgets/visor_html.dart';
 import '../widgets/visor_pdf.dart';
 
 /// Reproductor del material real. Muestra UN material a la vez: al cambiar de
@@ -71,6 +74,12 @@ class _ReproductorScreenState extends State<ReproductorScreen> {
     ),
     TipoVisor.imagen => _ImagenView(key: ValueKey(m.key), item: m),
     TipoVisor.pdf => VisorPdf(key: ValueKey(m.key), item: m),
+    TipoVisor.html => VisorHtml(
+      key: ValueKey(m.key),
+      item: m,
+      settings: widget.settings,
+    ),
+    TipoVisor.enlace => VisorEnlace(key: ValueKey(m.key), item: m),
     TipoVisor.noSoportado => const _Mensaje(
       'Este tipo de archivo todavía no se puede abrir en la app.',
     ),
@@ -381,7 +390,7 @@ class _TextoViewState extends State<_TextoView> {
   Future<void> _cargar() async {
     try {
       final f = await Servicios.I.material.descargar(widget.item);
-      final t = await f.readAsString();
+      final t = utf8.decode(await f.readAsBytes(), allowMalformed: true);
       if (mounted) setState(() => _texto = t);
     } catch (_) {
       if (mounted) {

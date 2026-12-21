@@ -66,7 +66,7 @@ void main() {
   }
 
   test('UserDto -> Usuario', () {
-    campos('UserDto', {'id', 'email', 'name', 'role', 'avatarId', 'bannerId'});
+    campos('UserDto', {'id', 'email', 'name', 'lastName', 'role', 'avatarId', 'bannerId', 'showcase'});
     final u = Usuario.fromJson(objeto('UserDto'));
     expect(u.role, isNotEmpty);
     expect(u.avatarId, isNotNull);
@@ -77,11 +77,11 @@ void main() {
   test('CatalogDto / CatalogItemDto -> Catalogo; MemberDto trae avatarId', () {
     campos('CatalogItemDto', {'id', 'kind', 'label', 'available', 'version'});
     campos('CatalogDto', {'avatars', 'banners'});
-    campos('MemberDto', {'studentId', 'name', 'avatarId', 'joinedAt'}, opcionales: {'studentId', 'name', 'joinedAt'});
+    campos('MemberDto', {'studentId', 'name', 'avatarId', 'joinedAt'}, opcionales: {'studentId', 'name', 'lastName', 'joinedAt'});
     final c = Catalogo.fromJson(objeto('CatalogDto'));
     expect(c.avatars.single.id, isNotEmpty);
     expect(c.banners, isNotEmpty);
-    expect(props('UpdateProfileDto').keys.toSet(), {'avatarId', 'bannerId'});
+    expect(props('UpdateProfileDto').keys.toSet(), {'avatarId', 'bannerId', 'showcase'});
   });
 
   test('AssignmentMeDto -> AsignacionResumen', () {

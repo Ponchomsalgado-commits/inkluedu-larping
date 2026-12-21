@@ -21,6 +21,8 @@ void main() {
       expect(_m('audio/mpeg').visor, TipoVisor.audio);
       expect(_m('video/mp4').visor, TipoVisor.video);
       expect(_m('text/plain').visor, TipoVisor.texto);
+      expect(_m('text/plain; charset=utf-8').visor, TipoVisor.texto);
+      expect(_m('application/octet-stream', name: 'notas.TXT').visor, TipoVisor.texto);
     });
 
     test('tipo genérico: se decide por la extensión .pdf', () {
