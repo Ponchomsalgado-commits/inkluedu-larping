@@ -293,3 +293,36 @@ input[type='checkbox'], input[type='radio'] { width: 1.4rem; height: 1.4rem; fle
   .miembro-acciones { margin-left: 0; width: 100%; }
   .btn-grande { width: 100%; }
 }
+
+/* Calendario (rediseño): atajos, leyenda, días que se pueden tocar y panel con el detalle del día. */
+.calendario-atajos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-s); margin-bottom: var(--esp-m); }
+.calendario-teclas { margin: 0 0 0 auto; }
+kbd { display: inline-block; min-width: 1.4em; padding: 0 .3em; border: 1px solid var(--borde); border-bottom-width: 2px; border-radius: var(--radio-sm); background: var(--superficie-suave); font: inherit; font-size: .85em; text-align: center; }
+.calendario-leyenda { display: flex; flex-wrap: wrap; gap: var(--esp-xs) var(--esp-l); list-style: none; padding: 0; margin: 0 0 var(--esp-m); font-size: var(--tam-chico); }
+.calendario-leyenda li { display: inline-flex; align-items: center; gap: var(--esp-xs); }
+.cal-punto { width: .85rem; height: .85rem; border-radius: 50%; flex: none; }
+.calendario-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: var(--esp-l); align-items: start; }
+.calendario td { padding: 0; height: 6.5rem; }
+.cal-dia { display: block; width: 100%; height: 100%; min-height: 6.5rem; padding: var(--esp-s); border: 0; background: transparent; color: inherit; font: inherit; text-align: left; vertical-align: top; cursor: pointer; transition: background var(--mov-rapido) var(--curva); }
+.cal-dia:hover { background: var(--superficie-suave); }
+.cal-dia:focus-visible { outline: 3px solid var(--primario); outline-offset: -3px; }
+.calendario td.con-eventos .num { color: var(--primario); }
+.calendario td.elegido { background: var(--primario-suave); }
+.calendario li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calendario li.mas { border-left: 0; padding-left: 0; color: var(--texto-suave); }
+.calendario li.resaltado, .cal-eventos li.resaltado, .fechas-mes li.resaltado { font-weight: 700; box-shadow: inset 0 0 0 2px var(--primario); }
+.calendario-detalle { position: sticky; top: var(--esp-l); padding: var(--esp-l); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-lg); }
+.calendario-detalle h2 { margin-top: 0; text-transform: capitalize; }
+.cal-eventos { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--esp-s); }
+.cal-eventos li { display: grid; gap: .15rem; padding: var(--esp-s) var(--esp-m); border: 1px solid var(--borde); border-left: 6px solid; border-radius: var(--radio-md); }
+.cal-eventos .ayuda { margin: 0; }
+.enlace-boton { padding: 0; border: 0; background: none; color: var(--primario); font: inherit; text-decoration: underline; cursor: pointer; }
+@media (max-width: 1000px) {
+  .calendario-cuerpo { grid-template-columns: 1fr; }
+  .calendario-detalle { position: static; }
+  .calendario-teclas { display: none; }
+}
+@media (max-width: 640px) {
+  .calendario td, .cal-dia { height: 4rem; min-height: 4rem; }
+  .calendario li:not(.mas) { display: none; }
+}
