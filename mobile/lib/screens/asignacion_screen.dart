@@ -183,7 +183,7 @@ class _AsignacionScreenState extends State<AsignacionScreen> {
                         Icon(Icons.event, size: 20, color: p.textoSuave),
                         const SizedBox(width: Tokens.espS),
                         Text(
-                          'Entrega: ${fechaHoraEntrega(play.dueDate)}',
+                          'Entrega: ${fechaLarga(play.dueDate)}',
                           style: t.textTheme.bodyMedium,
                         ),
                       ],
