@@ -40,7 +40,8 @@ Las imágenes las añade únicamente el desarrollador en `backend/assets/perfil/
 - `POST /media/upload` multipart campo `file` → 201 `{ key, name, contentType, sizeBytes, url }`. Máx 50 MB, formatos: pdf,txt,png,jpg,jpeg,webp,mp4,webm,mp3,m4a,ogg,wav; validar tipo real (magic bytes).
 
 ## Asignaciones / intentos
-- `POST /assignments` `{ activityId, classroomId, dueDate(ISO), allowLate? }` → 201 (crea snapshot)
+- `POST /assignments` `{ activityId, classroomId, dueDate(ISO)|null, allowLate? }` → 201 (crea snapshot)
+- **Sin fecha de entrega (#20):** en `POST /assignments` y `POST /assignments/bulk`, `dueDate` puede ser `null` u omitirse. Entonces todas las respuestas devuelven `dueDate: null`, la asignación nunca queda `atrasada`, un intento nunca es `late` y en las listas ordenadas por fecha ascendente va al final.
 - `GET /assignments/me` → `[{ id, title, classroomId, classroomName, dueDate, estado:"pendiente"|"completada"|"atrasada", templateType, templateSkin, hasMaterial }]` ordenado por dueDate
 - `GET /assignments/:id/play` → `{ id, title, dueDate, templateType, templateSkin, contentSnapshot (SIN correcta), media:[{key,name,contentType,url}], instructions, settings, attempt: null | {score,total,late} }`
 - `POST /attempts` `{ id(uuid v4), assignmentId, respuestas:[{preguntaId, opcionId, responseMs?}] }` → 201 `{ score, total, late, detalle:[{questionId,isCorrect}] }` (reenvío idempotente devuelve lo mismo; 201 siempre acepto)

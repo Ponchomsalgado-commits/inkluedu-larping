@@ -3,14 +3,16 @@ import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsOptiona
 export class CreateAssignmentDto {
   @IsUUID() activityId: string;
   @IsUUID() classroomId: string;
-  @IsDateString() dueDate: string;
+  /** Fecha límite ISO; `null` u omitida = sin fecha de entrega. */
+  @IsOptional() @IsDateString() dueDate?: string | null;
   @IsOptional() @IsBoolean() allowLate?: boolean;
 }
 
 export class BulkAssignmentDto {
   @IsUUID() activityId: string;
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(20) @IsUUID('all', { each: true }) classroomIds: string[];
-  @IsDateString() dueDate: string;
+  /** Fecha límite ISO; `null` u omitida = sin fecha de entrega. */
+  @IsOptional() @IsDateString() dueDate?: string | null;
   @IsOptional() @IsBoolean() allowLate?: boolean;
 }
 
@@ -30,7 +32,7 @@ export class AssignmentCreatedDto {
   title: string;
   templateType: string | null;
   templateSkin: string | null;
-  dueDate: string;
+  dueDate: string | null;
   allowLate: boolean;
   createdAt: string;
 }
@@ -40,7 +42,7 @@ export class AssignmentMeDto {
   title: string;
   classroomId: string;
   classroomName: string;
-  dueDate: string;
+  dueDate: string | null;
   /** pendiente | completada | atrasada */
   estado: string;
   templateType: string | null;
@@ -64,7 +66,7 @@ export class PlayAttemptDto {
 export class PlayDto {
   id: string;
   title: string;
-  dueDate: string;
+  dueDate: string | null;
   templateType: string | null;
   templateSkin: string | null;
   /** Snapshot SIN el campo `correcta`. */
@@ -80,7 +82,7 @@ export class AssignmentTeacherDto {
   title: string;
   classroomId: string;
   classroomName: string;
-  dueDate: string;
+  dueDate: string | null;
   allowLate: boolean;
   templateType: string | null;
   templateSkin: string | null;

@@ -155,8 +155,8 @@ export class ClassroomsService {
       assignments: assignments.map((a) => ({
         id: a.id,
         title: a.title,
-        dueDate: a.dueDate.toISOString(),
-        estado: a.attempts.length > 0 ? 'completada' : a.dueDate < now ? 'atrasada' : 'pendiente',
+        dueDate: a.dueDate?.toISOString() ?? null,
+        estado: a.attempts.length > 0 ? 'completada' : a.dueDate && a.dueDate < now ? 'atrasada' : 'pendiente',
         hasMaterial: a.mediaKeys.length > 0,
       })),
       classmates: members
@@ -243,7 +243,7 @@ export class ClassroomsService {
     const cells = assignments.flatMap((a) =>
       students.map((s) => {
         const att = byKey.get(`${a.id}:${s.studentId}`);
-        const estado = att ? 'completado' : a.dueDate < now ? 'atrasado' : 'pendiente';
+        const estado = att ? 'completado' : a.dueDate && a.dueDate < now ? 'atrasado' : 'pendiente';
         return {
           studentId: s.studentId,
           assignmentId: a.id,
@@ -256,7 +256,7 @@ export class ClassroomsService {
       }),
     );
     return {
-      assignments: assignments.map((a) => ({ id: a.id, title: a.title, dueDate: a.dueDate.toISOString() })),
+      assignments: assignments.map((a) => ({ id: a.id, title: a.title, dueDate: a.dueDate?.toISOString() ?? null })),
       students,
       cells,
     };

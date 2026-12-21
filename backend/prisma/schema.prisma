@@ -152,7 +152,8 @@ model Assignment {
   mediaKeys        String[] @default([]) @map("media_keys")
   instructions     String?
   settingsSnapshot Json     @map("settings_snapshot")
-  dueDate          DateTime @map("due_date") @db.Timestamptz(6)
+  // null = sin fecha de entrega (issue #20): nunca se marca atrasada ni tarde.
+  dueDate          DateTime? @map("due_date") @db.Timestamptz(6)
   allowLate        Boolean  @default(true) @map("allow_late")
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 

@@ -47,6 +47,41 @@ describe('Asignaciones e intentos (e2e)', () => {
     });
   });
 
+  describe('[#20] entrega sin fecha', () => {
+    it('dueDate null u omitida publica sin fecha: nunca atrasada ni tarde, y va al final de la bandeja', async () => {
+      const t = await registrar(ctx, 'PROFESOR');
+      const s = await registrar(ctx, 'ESTUDIANTE');
+      const salon = await crearSalon(ctx, t);
+      await unirse(ctx, s, salon.joinCode);
+      const libre = await crearActividad(ctx, t, { title: 'Libre' });
+      const r = await ctx.http().post('/api/v1/assignments').set(t.auth).send({ activityId: libre.id, classroomId: salon.id, dueDate: null });
+      expect(r.status).toBe(201);
+      expect(r.body.dueDate).toBeNull();
+      const omitida = await crearActividad(ctx, t, { title: 'Omitida' });
+      const b = await ctx.http().post('/api/v1/assignments/bulk').set(t.auth).send({ activityId: omitida.id, classroomIds: [salon.id] });
+      expect(b.status).toBe(201);
+      const conFecha = await crearActividad(ctx, t, { title: 'Con fecha' });
+      await publicar(ctx, t, conFecha.id, salon.id);
+
+      const me = await ctx.http().get('/api/v1/assignments/me').set(s.auth);
+      expect(me.body[0]).toMatchObject({ title: 'Con fecha', estado: 'pendiente' });
+      expect(me.body.slice(1).map((x: any) => [x.dueDate, x.estado])).toEqual([[null, 'pendiente'], [null, 'pendiente']]);
+      expect(me.body.slice(1).map((x: any) => x.title).sort()).toEqual(['Libre', 'Omitida']);
+
+      const p = await play(s, r.body.id);
+      expect(p.status).toBe(200);
+      expect(p.body.dueDate).toBeNull();
+      const env = await enviar(s, { id: randomUUID(), assignmentId: r.body.id, respuestas: respuestasCorrectas() });
+      expect(env.status).toBe(201);
+      expect(env.body.late).toBe(false);
+
+      const prog = await ctx.http().get(`/api/v1/classrooms/${salon.id}/progress`).set(t.auth);
+      expect(prog.body.assignments.find((x: any) => x.title === 'Libre').dueDate).toBeNull();
+      const lista = await ctx.http().get('/api/v1/assignments').set(t.auth);
+      expect(lista.body.filter((x: any) => x.dueDate === null)).toHaveLength(2);
+    });
+  });
+
   describe('GET /assignments/me', () => {
     it('lista ordenada por dueDate con la forma del contrato y estados', async () => {
       const t = await registrar(ctx, 'PROFESOR');

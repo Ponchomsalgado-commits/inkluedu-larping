@@ -18,7 +18,8 @@ async function cargarEventos() {
   let fallos = 0;
   res.forEach((r, i) => {
     if (r.status === 'rejected') { fallos++; return; }
-    for (const a of r.value.assignments || []) eventos.push({ id: a.id, titulo: a.title, fecha: new Date(a.dueDate), salon: salones[i] });
+    // Las publicadas sin fecha de entrega no tienen día en el calendario.
+    for (const a of r.value.assignments || []) if (a.dueDate) eventos.push({ id: a.id, titulo: a.title, fecha: new Date(a.dueDate), salon: salones[i] });
   });
   return { eventos: eventos.sort((a, b) => a.fecha - b.fecha), fallos, salones: salones.length };
 }

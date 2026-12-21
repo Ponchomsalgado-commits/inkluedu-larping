@@ -65,6 +65,19 @@ describe('AsignarActividad', () => {
     expect(screen.getByRole('button', { name: 'En 2 semanas' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('sin fecha de entrega obligatoria publica con dueDate null', async () => {
+    const u = userEvent.setup();
+    renderConApp(<AsignarActividad actividadesIniciales={['a1']} />);
+    await u.click(await screen.findByRole('checkbox', { name: /Grupo 3A/ }));
+    const interruptor = screen.getByRole('switch', { name: 'Fecha de entrega obligatoria' });
+    expect(interruptor).toBeChecked();
+    await u.click(interruptor);
+    expect(screen.queryByLabelText('Entrega hasta')).not.toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Publicar' }));
+    await waitFor(() => expect(bulk).toHaveBeenCalledTimes(1));
+    expect(bulk.mock.calls[0][0]).toMatchObject({ activityId: 'a1', classroomIds: ['c1'], dueDate: null });
+  });
+
   it('publica una actividad preseleccionada en los salones elegidos con POST bulk', async () => {
     const u = userEvent.setup();
     const onTerminado = vi.fn();

@@ -26,7 +26,7 @@ export class AssignmentsService {
       title: a.title,
       templateType: a.templateType,
       templateSkin: a.templateSkin,
-      dueDate: a.dueDate.toISOString(),
+      dueDate: a.dueDate?.toISOString() ?? null,
       allowLate: a.allowLate,
       createdAt: a.createdAt.toISOString(),
     };
@@ -42,7 +42,7 @@ export class AssignmentsService {
    * Lógica única de publicación (individual y masiva). Valida todo ANTES de escribir y crea todos los
    * snapshots en una sola transacción; un salón ajeno o inexistente -> 404 sin crear nada.
    */
-  private async publish(teacherId: string, activityId: string, classroomIds: string[], dueDateIso: string, allowLate?: boolean) {
+  private async publish(teacherId: string, activityId: string, classroomIds: string[], dueDateIso?: string | null, allowLate?: boolean) {
     const activity = await this.activities.findOwned(teacherId, activityId);
     const ids = [...new Set(classroomIds)];
     const classrooms = await this.prisma.classroom.findMany({
@@ -55,8 +55,9 @@ export class AssignmentsService {
     const template = activity.templateId
       ? await this.prisma.gameTemplate.findUnique({ where: { id: activity.templateId } })
       : null;
-    const dueDate = new Date(dueDateIso);
-    if (Number.isNaN(dueDate.getTime())) throw badRequest('Fecha límite inválida', [{ field: '/dueDate', message: 'Fecha inválida' }]);
+    // Sin fecha (null u omitida): la entrega no es obligatoria en una fecha y nunca queda atrasada.
+    const dueDate = dueDateIso ? new Date(dueDateIso) : null;
+    if (dueDate && Number.isNaN(dueDate.getTime())) throw badRequest('Fecha límite inválida', [{ field: '/dueDate', message: 'Fecha inválida' }]);
     // Se conserva el orden pedido por el cliente.
     return this.prisma.$transaction(
       ids.map((classroomId) =>
@@ -91,7 +92,7 @@ export class AssignmentsService {
       title: a.title,
       classroomId: a.classroomId,
       classroomName: a.classroom.name,
-      dueDate: a.dueDate.toISOString(),
+      dueDate: a.dueDate?.toISOString() ?? null,
       allowLate: a.allowLate,
       templateType: a.templateType,
       templateSkin: a.templateSkin,
@@ -113,8 +114,8 @@ export class AssignmentsService {
       title: a.title,
       classroomId: a.classroomId,
       classroomName: a.classroom.name,
-      dueDate: a.dueDate.toISOString(),
-      estado: a.attempts.length > 0 ? 'completada' : a.dueDate < now ? 'atrasada' : 'pendiente',
+      dueDate: a.dueDate?.toISOString() ?? null,
+      estado: a.attempts.length > 0 ? 'completada' : a.dueDate && a.dueDate < now ? 'atrasada' : 'pendiente',
       templateType: a.templateType,
       templateSkin: a.templateSkin,
       hasMaterial: a.mediaKeys.length > 0,
@@ -139,7 +140,7 @@ export class AssignmentsService {
     return {
       id: a.id,
       title: a.title,
-      dueDate: a.dueDate.toISOString(),
+      dueDate: a.dueDate?.toISOString() ?? null,
       templateType: a.templateType,
       templateSkin: a.templateSkin,
       contentSnapshot: a.contentSnapshot == null ? null : stripCorrecta(a.contentSnapshot as Record<string, unknown>),

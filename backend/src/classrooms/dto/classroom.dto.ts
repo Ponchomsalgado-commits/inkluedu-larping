@@ -57,7 +57,7 @@ export class JoinCodeDto {
 export class ProgressAssignmentDto {
   id: string;
   title: string;
-  dueDate: string;
+  dueDate: string | null;
 }
 export class ProgressStudentDto {
   studentId: string;
@@ -88,7 +88,7 @@ export class OverviewTeacherDto {
 export class OverviewAssignmentDto {
   id: string;
   title: string;
-  dueDate: string;
+  dueDate: string | null;
   /** pendiente | completada | atrasada */
   estado: string;
   hasMaterial: boolean;

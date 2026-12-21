@@ -44,6 +44,7 @@ export default function AsignarActividad({ actividadesIniciales = [], salonFijo 
   const [actividades, setActividades] = useState(actividadesIniciales);
   const [elegidos, setElegidos] = useState(salonFijo ? [salonFijo] : []);
   const [dueDate, setDueDate] = useState('');
+  const [conFecha, setConFecha] = useState(true); // false = sin fecha de entrega
   const [allowLate, setAllowLate] = useState(true);
   const [errores, setErrores] = useState([]);
   const [resultado, setResultado] = useState(null);
@@ -71,12 +72,14 @@ export default function AsignarActividad({ actividadesIniciales = [], salonFijo 
     if (!actividades.length) fallos.push('Elige al menos una actividad.');
     if (!elegidos.length) fallos.push('Elige al menos un salón.');
     if (elegidos.length > MAX_SALONES) fallos.push(`Puedes publicar en un máximo de ${MAX_SALONES} salones a la vez.`);
-    if (!dueDate) fallos.push('Elige la fecha límite.');
-    else if (new Date(dueDate) <= new Date()) fallos.push('La fecha límite ya pasó. Elige una fecha futura.');
+    if (conFecha) {
+      if (!dueDate) fallos.push('Elige la fecha límite.');
+      else if (new Date(dueDate) <= new Date()) fallos.push('La fecha límite ya pasó. Elige una fecha futura.');
+    }
     setErrores(fallos);
     if (fallos.length) return;
     publicar.mutate(
-      { ids: actividades, salonesIds: elegidos, fecha: new Date(dueDate).toISOString(), tarde: allowLate },
+      { ids: actividades, salonesIds: elegidos, fecha: conFecha ? new Date(dueDate).toISOString() : null, tarde: allowLate },
       { onSuccess: (r) => setResultado(r) },
     );
   };
@@ -153,22 +156,33 @@ export default function AsignarActividad({ actividadesIniciales = [], salonFijo 
 
       <section aria-labelledby="as-fecha" className="ac-paso">
         <h3 id="as-fecha" className="h3"><span className="ac-num" aria-hidden="true">3</span> Fecha límite</h3>
-        <label className="campo">
-          <span>Entrega hasta</span>
-          <input type="datetime-local" value={dueDate} onChange={(e) => setDueDate(e.target.value)} required />
+        <label className="interruptor">
+          <input type="checkbox" role="switch" checked={conFecha} onChange={(e) => setConFecha(e.target.checked)} />
+          <span className="interruptor-pista" aria-hidden="true" />
+          <span>Fecha de entrega obligatoria</span>
         </label>
-        <div className="filtros" role="group" aria-label="Atajos de fecha">
-          {ATAJOS_FECHA.map(([dias, texto]) => {
-            const valor = enDias(dias);
-            return (
-              <button key={dias} type="button" className="btn btn-sec btn-chico" aria-pressed={dueDate === valor} onClick={() => setDueDate(valor)}>{texto}</button>
-            );
-          })}
-        </div>
-        <label className="radio-linea">
-          <input type="checkbox" checked={allowLate} onChange={(e) => setAllowLate(e.target.checked)} />
-          Permitir entregas tardías (se marcan como tarde)
-        </label>
+        {!conFecha ? (
+          <p className="ayuda">Sin fecha límite: tus alumnos pueden hacerla cuando quieran y nunca aparece como atrasada.</p>
+        ) : (
+          <>
+            <label className="campo">
+              <span>Entrega hasta</span>
+              <input type="datetime-local" value={dueDate} onChange={(e) => setDueDate(e.target.value)} required />
+            </label>
+            <div className="filtros" role="group" aria-label="Atajos de fecha">
+              {ATAJOS_FECHA.map(([dias, texto]) => {
+                const valor = enDias(dias);
+                return (
+                  <button key={dias} type="button" className="btn btn-sec btn-chico" aria-pressed={dueDate === valor} onClick={() => setDueDate(valor)}>{texto}</button>
+                );
+              })}
+            </div>
+            <label className="radio-linea">
+              <input type="checkbox" checked={allowLate} onChange={(e) => setAllowLate(e.target.checked)} />
+              Permitir entregas tardías (se marcan como tarde)
+            </label>
+          </>
+        )}
       </section>
 
       <p className="ayuda">Al publicar se congela una copia: si luego editas la actividad, lo ya publicado no cambia.</p>

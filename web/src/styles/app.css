@@ -326,3 +326,13 @@ kbd { display: inline-block; min-width: 1.4em; padding: 0 .3em; border: 1px soli
   .calendario td, .cal-dia { height: 4rem; min-height: 4rem; }
   .calendario li:not(.mas) { display: none; }
 }
+
+/* Interruptor (sí/no) accesible: un checkbox nativo con role="switch". */
+.interruptor { display: inline-flex; align-items: center; gap: var(--esp-s); min-height: 2.75rem; cursor: pointer; font-weight: 600; position: relative; }
+.interruptor input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.interruptor-pista { position: relative; flex: none; width: 2.75rem; height: 1.5rem; border-radius: var(--radio-pill); background: var(--borde); transition: background var(--mov-rapido) var(--curva); }
+.interruptor-pista::after { content: ''; position: absolute; top: .2rem; left: .2rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--superficie); box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform var(--mov-rapido) var(--curva); }
+.interruptor input:checked + .interruptor-pista { background: var(--primario); }
+.interruptor input:checked + .interruptor-pista::after { transform: translateX(1.25rem); }
+.interruptor input:focus-visible + .interruptor-pista { outline: 3px solid var(--primario); outline-offset: 2px; }
+[data-contraste='alto'] .interruptor-pista { border: 2px solid var(--texto); }

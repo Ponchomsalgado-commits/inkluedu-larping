@@ -73,7 +73,7 @@ function Tablero({ id }) {
             <tr>
               <th scope="col">Alumno</th>
               {visibles.map((a) => (
-                <th scope="col" key={a.id}>{a.title}<br /><span className="ayuda">Límite: {new Date(a.dueDate).toLocaleDateString('es-MX')}</span></th>
+                <th scope="col" key={a.id}>{a.title}<br /><span className="ayuda">{a.dueDate ? `Límite: ${new Date(a.dueDate).toLocaleDateString('es-MX')}` : 'Sin fecha límite'}</span></th>
               ))}
             </tr>
           </thead>
