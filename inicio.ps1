@@ -16,11 +16,17 @@ Set-Location $PSScriptRoot
 $archivoPid = Join-Path $PSScriptRoot '.inklu-procesos.json'
 
 function Puerto-Abierto([int]$p) {
-  try {
-    $c = New-Object System.Net.Sockets.TcpClient
-    $ok = $c.ConnectAsync('127.0.0.1', $p).Wait(800)
-    $c.Close(); return $ok
-  } catch { return $false }
+  # Prueba IPv4 (127.0.0.1) e IPv6 (::1): vite escucha solo en ::1 y probando solo IPv4 parecia apagado.
+  foreach ($dir in '127.0.0.1', '::1') {
+    try {
+      $ip = [System.Net.IPAddress]::Parse($dir)
+      $c = New-Object System.Net.Sockets.TcpClient($ip.AddressFamily)
+      $ok = $c.ConnectAsync($ip, $p).Wait(800)
+      $c.Close()
+      if ($ok) { return $true }
+    } catch { }
+  }
+  return $false
 }
 function Docker-Activo { docker info *> $null; return ($LASTEXITCODE -eq 0) }
 function Leer-Env($k, $def) {
