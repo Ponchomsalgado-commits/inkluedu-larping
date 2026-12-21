@@ -31,5 +31,8 @@ export const subirMedia = (formData, { onUploadProgress, signal } = {}) =>
     signal,
   });
 
+// TODO: migrar al cliente generado por orval cuando /media/link esté en openapi.json.
+export const crearEnlaceMedia = (data) => apiRequest({ url: '/media/link', method: 'POST', data });
+
 export const crearAsignacion = (data) => apiRequest({ url: '/assignments', method: 'POST', data });
 export const obtenerSalud = () => apiRequest({ url: '/health', method: 'GET' });

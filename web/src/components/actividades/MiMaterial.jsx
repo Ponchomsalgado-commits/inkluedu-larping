@@ -4,10 +4,10 @@ import SubirMaterial from '../SubirMaterial';
 import { Cargando, ErrorEstado, Vacio } from '../Estados';
 import { VistaMaterial } from './VistaPreviaActividad';
 import { claves, useMaterial } from './consultas';
-import { formatearTamano, tipoDeMaterial } from '../shared/materialUtils';
+import { ICONO_TIPO, formatearTamano, tipoDeMaterial } from '../shared/materialUtils';
 
-const FILTROS = [['todos', 'Todos'], ['imagen', 'Imágenes'], ['video', 'Videos'], ['audio', 'Audios'], ['documento', 'Documentos']];
-const ETIQUETA_TIPO = { imagen: 'Imagen', video: 'Video', audio: 'Audio', documento: 'Documento' };
+const FILTROS = [['todos', 'Todos'], ['imagen', 'Imágenes'], ['video', 'Videos'], ['audio', 'Audios'], ['documento', 'PDF y texto'], ['word', 'Word'], ['enlace', 'Enlaces']];
+const ETIQUETA_TIPO = { imagen: 'Imagen', video: 'Video', audio: 'Audio', documento: 'Documento', word: 'Word', enlace: 'Enlace' };
 const POR_PAGINA = 8;
 
 /** Contenido del panel «Mi material»: subir, filtrar y previsualizar archivos. */
@@ -48,8 +48,8 @@ export default function MiMaterial() {
           <ul className="ac-material-grid">
             {visibles.map((m) => (
               <li key={m.key} className="ac-material-item">
-                <p className="nombre-archivo"><strong>{m.name}</strong></p>
-                <p className="ac-meta">{ETIQUETA_TIPO[tipoDeMaterial(m)]} · {formatearTamano(m.sizeBytes)}</p>
+                <p className="nombre-archivo"><span aria-hidden="true">{ICONO_TIPO[tipoDeMaterial(m)]} </span><strong>{m.name}</strong></p>
+                <p className="ac-meta">{ETIQUETA_TIPO[tipoDeMaterial(m)]}{tipoDeMaterial(m) === 'enlace' ? '' : ` · ${formatearTamano(m.sizeBytes)}`}</p>
                 <button type="button" className="btn btn-sec btn-chico" onClick={() => setVista(m)} aria-label={`Vista previa de ${m.name}`}>Vista previa</button>
               </li>
             ))}

@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { fireEvent } from '@testing-library/react';
 import SubirMaterial from './SubirMaterial';
-import { MAX_BYTES, validarArchivo } from './shared/materialUtils';
+import { MAX_BYTES, EXTENSIONES, tipoDeMaterial, urlSegura, validarArchivo } from './shared/materialUtils';
 
 const archivo = (nombre, tam = 10, tipo = 'application/pdf') => {
   const f = new File(['x'], nombre, { type: tipo });
@@ -60,5 +60,38 @@ describe('SubirMaterial', () => {
   it('el botón de elegir es accesible por teclado', () => {
     render(<SubirMaterial subir={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'Elegir archivos' })).toBeEnabled();
+  });
+
+  it('el accept solo incluye los formatos del contrato', () => {
+    render(<SubirMaterial subir={vi.fn()} />);
+    const acc = screen.getByTestId('input-archivo').getAttribute('accept');
+    expect(acc).toContain('.docx');
+    expect(acc).not.toMatch(/webm|ogg|pptx|xlsx/);
+    expect(EXTENSIONES).toHaveLength(11);
+    expect(screen.getByText(/para PowerPoint o Excel sube un PDF/)).toBeInTheDocument();
+  });
+
+  it('clasifica docx y enlaces y valida solo http/https', () => {
+    expect(tipoDeMaterial({ contentType: 'text/html', name: 'Guia.docx' })).toBe('word');
+    expect(tipoDeMaterial({ contentType: 'text/uri-list', name: 'x' })).toBe('enlace');
+    expect(urlSegura('javascript:alert(1)')).toBeNull();
+    expect(urlSegura('https://a.com')).toBe('https://a.com/');
+  });
+
+  it('añade un enlace válido y rechaza uno inválido', async () => {
+    const u = userEvent.setup();
+    const anadirEnlace = vi.fn(async () => ({ key: 'l1' }));
+    const onSubido = vi.fn();
+    render(<SubirMaterial subir={vi.fn()} anadirEnlace={anadirEnlace} onSubido={onSubido} />);
+    await u.click(screen.getByRole('button', { name: 'Añadir enlace' }));
+    await u.type(screen.getByLabelText(/Dirección/), 'ftp://x.com');
+    await u.click(screen.getByRole('button', { name: 'Guardar enlace' }));
+    expect(anadirEnlace).not.toHaveBeenCalled();
+    await u.clear(screen.getByLabelText(/Dirección/));
+    await u.type(screen.getByLabelText(/Dirección/), 'https://ejemplo.com');
+    await u.type(screen.getByLabelText(/Nombre/), 'Ej');
+    await u.click(screen.getByRole('button', { name: 'Guardar enlace' }));
+    await waitFor(() => expect(onSubido).toHaveBeenCalledWith({ key: 'l1' }));
+    expect(anadirEnlace).toHaveBeenCalledWith('https://ejemplo.com/', 'Ej');
   });
 });

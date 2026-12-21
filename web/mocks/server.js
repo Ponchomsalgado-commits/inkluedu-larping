@@ -152,6 +152,11 @@ const server = http.createServer(async (req, res) => {
     const item = { key: `u1/${randomUUID()}-${nombre}`, name: nombre, contentType: 'application/octet-stream', sizeBytes: raw.length, createdAt: new Date().toISOString(), url: '#' };
     media.push(item); return send(res, 201, item);
   }
+  if (m === 'POST' && path === '/media/link') {
+    if (!/^https?:\/\//i.test(body?.url || '')) return problem(res, 400, 'Datos inválidos', { code: 'VALIDATION_ERROR' });
+    const item = { key: `u1/${randomUUID()}-enlace`, name: body.name || body.url, contentType: 'text/uri-list', sizeBytes: body.url.length, createdAt: new Date().toISOString(), url: '#' };
+    media.push(item); return send(res, 201, item);
+  }
   if (m === 'POST' && path === '/assignments/bulk') {
     const a = activities.find((x) => x.id === body.activityId);
     const ids = body.classroomIds;

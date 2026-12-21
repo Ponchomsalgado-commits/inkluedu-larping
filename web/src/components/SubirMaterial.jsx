@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { subirMaterial as subirPorDefecto } from '../services/mediaService';
-import { EXTENSIONES, MAX_BYTES, formatearTamano, validarArchivo } from './shared/materialUtils';
+import { subirMaterial as subirPorDefecto, anadirEnlace as enlacePorDefecto } from '../services/mediaService';
+import { EXTENSIONES, MAX_BYTES, formatearTamano, validarArchivo, urlSegura, AYUDA_FORMATOS } from './shared/materialUtils';
 import { mensajeDeError } from './shared/errorHandler';
 
 let contador = 0;
@@ -9,11 +9,35 @@ let contador = 0;
  * Arrastrar y soltar (o teclado), progreso, reintentar/quitar. Hasta 50 MB.
  * `subir` es inyectable para pruebas.
  */
-export default function SubirMaterial({ onSubido, subir = subirPorDefecto, maxBytes = MAX_BYTES }) {
+export default function SubirMaterial({ onSubido, subir = subirPorDefecto, anadirEnlace = enlacePorDefecto, maxBytes = MAX_BYTES }) {
   const [items, setItems] = useState([]);
   const [arrastrando, setArrastrando] = useState(false);
   const [aviso, setAviso] = useState('');
   const inputRef = useRef(null);
+  const [verEnlace, setVerEnlace] = useState(false);
+  const [urlTxt, setUrlTxt] = useState('');
+  const [nombreTxt, setNombreTxt] = useState('');
+  const [errEnlace, setErrEnlace] = useState('');
+  const [guardando, setGuardando] = useState(false);
+
+  const guardarEnlace = async (e) => {
+    e.preventDefault();
+    const url = urlSegura(urlTxt);
+    if (!url) return setErrEnlace('Escribe una dirección que empiece con http:// o https://');
+    setErrEnlace('');
+    setGuardando(true);
+    try {
+      const res = await anadirEnlace(url, nombreTxt.trim());
+      onSubido?.(res);
+      setUrlTxt('');
+      setNombreTxt('');
+      setVerEnlace(false);
+    } catch (err) {
+      setErrEnlace(mensajeDeError(err));
+    } finally {
+      setGuardando(false);
+    }
+  };
 
   const actualizar = (id, parche) => setItems((arr) => arr.map((it) => (it.id === id ? { ...it, ...parche } : it)));
 
@@ -77,9 +101,26 @@ export default function SubirMaterial({ onSubido, subir = subirPorDefecto, maxBy
           }}
         />
         <p className="ayuda">
-          Formatos: {EXTENSIONES.join(', ')}. Máximo {formatearTamano(maxBytes)} por archivo.
+          Formatos: {EXTENSIONES.join(', ')}. Máximo {formatearTamano(maxBytes)} por archivo. {AYUDA_FORMATOS}
         </p>
+        <button type="button" className="btn btn-sec" aria-expanded={verEnlace} onClick={() => setVerEnlace((v) => !v)}>
+          Añadir enlace
+        </button>
       </div>
+      {verEnlace && (
+        <form className="form-enlace" onSubmit={guardarEnlace}>
+          <label>
+            Dirección (URL)
+            <input type="url" value={urlTxt} onChange={(e) => setUrlTxt(e.target.value)} placeholder="https://" required />
+          </label>
+          <label>
+            Nombre (opcional)
+            <input type="text" value={nombreTxt} onChange={(e) => setNombreTxt(e.target.value)} maxLength={120} />
+          </label>
+          {errEnlace && <p role="alert" className="error-texto">{errEnlace}</p>}
+          <button type="submit" className="btn" disabled={guardando}>Guardar enlace</button>
+        </form>
+      )}
       <p role="alert" className="error-texto">
         {aviso}
       </p>

@@ -1,7 +1,7 @@
 import { listarMaterial } from '../services/mediaService';
 import { useCarga } from './useCarga';
 import { Cargando, ErrorEstado, Vacio } from './Estados';
-import { formatearTamano, tipoDeMaterial } from './shared/materialUtils';
+import { ICONO_TIPO, formatearTamano, tipoDeMaterial } from './shared/materialUtils';
 
 /** Reutiliza material ya subido; solo maneja `key`s. */
 export default function ElegirMaterialGaleria({ seleccion = [], onCambiar, cargar = listarMaterial, refresco }) {
@@ -21,7 +21,7 @@ export default function ElegirMaterialGaleria({ seleccion = [], onCambiar, carga
         return (
           <li key={m.key}>
             <button type="button" className={`tarjeta-material${marcado ? ' marcado' : ''}`} aria-pressed={marcado} onClick={() => alternar(m.key)}>
-              <span className="tipo">{tipoDeMaterial(m)}</span>
+              <span className="tipo"><span aria-hidden="true">{ICONO_TIPO[tipoDeMaterial(m)]} </span>{tipoDeMaterial(m)}</span>
               <span className="nombre">{m.name}</span>
               <span className="peso">{formatearTamano(m.sizeBytes)}</span>
               <span className="estado-sel">{marcado ? '✔ Seleccionado' : 'Seleccionar'}</span>

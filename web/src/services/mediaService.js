@@ -12,3 +12,5 @@ export function subirMaterial(file, { onProgress, signal } = {}) {
     },
   });
 }
+
+export const anadirEnlace = (url, name) => api.crearEnlaceMedia(name ? { url, name } : { url });
