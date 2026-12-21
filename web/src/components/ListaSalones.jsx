@@ -14,7 +14,7 @@ export default function ListaSalones({ tipo, titulo, rutaCrear, textoCrear, vaci
   const lista = (datos || []).filter((s) => s.type === tipo);
 
   return (
-    <div className="pagina">
+    <div className="pagina pagina-ancha">
       <header className="encabezado-pagina">
         <div className="titulo-fila">
           <h1>{titulo}</h1>

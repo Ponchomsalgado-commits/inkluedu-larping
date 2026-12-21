@@ -124,7 +124,7 @@ export default function Clase() {
   };
 
   return (
-    <div className="pagina">
+    <div className="pagina pagina-ancha">
       <p><Link to={salon?.type === 'INDIVIDUAL' ? '/individual' : '/grupos'}>← {salon?.type === 'INDIVIDUAL' ? 'Tutorías individuales' : 'Grupos'}</Link></p>
       {salones.isPending ? <Cargando texto="Cargando salón…" /> : salones.isError ? <ErrorEstado error={salones.error} onReintentar={() => salones.refetch()} /> : !salon ? (
         <Vacio titulo="No encontramos este salón"><Link className="btn" to="/grupos">Volver a Grupos</Link></Vacio>
