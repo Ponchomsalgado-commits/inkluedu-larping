@@ -38,6 +38,22 @@ export class MediaService {
   }
 
   /**
+   * Renombra un archivo del profesor. El nombre vive en una sola fila, así que el cambio se ve en
+   * todas las actividades y asignaciones que lo usan. Si el nombre nuevo no trae la extensión
+   * original, se le agrega (para que se siga viendo el tipo de archivo).
+   */
+  async rename(ownerId: string, key: string, nombre: string) {
+    const m = await this.prisma.media.findUnique({ where: { key } });
+    if (!m || m.ownerId !== ownerId || m.deletedAt) throw notFound('El archivo no existe');
+    let name = nombre.replace(/[\\/]/g, '_').replace(/\s+/g, ' ').trim();
+    if (!name) throw badRequest('Escribe un nombre', [{ field: '/name', message: 'Requerido' }]);
+    const ext = extensionDe(key);
+    if (ext && extensionDe(name) !== ext) name = `${name.slice(0, 199 - ext.length)}.${ext}`;
+    const row = await this.prisma.media.update({ where: { key }, data: { name: name.slice(0, 200) } });
+    return this.toItem(row);
+  }
+
+  /**
    * Quita un archivo de «Mi material» (borrado suave). Las actividades y asignaciones que ya lo
    * incluyen lo conservan: la fila y el archivo siguen existiendo para ellas.
    */

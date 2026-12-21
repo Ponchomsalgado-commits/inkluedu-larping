@@ -35,6 +35,7 @@ Las imágenes las añade únicamente el desarrollador en `backend/assets/perfil/
 - `POST /activities` `{ templateId?, title, contentJson?, mediaKeys[], instructions?, settings?{letra,espaciado} }` → 201
 - `PATCH /activities/:id` mismos campos opcionales. `POST /activities/:id/archive` → 204
 - `GET /media` → `[{ key, name, contentType, sizeBytes, createdAt, url }]` (url firmada corta)
+- `PATCH /media/:key` (PROFESOR, dueño) `{ name }` → 200 `{ key, name, contentType, sizeBytes, createdAt, url }`. Renombra el archivo; como el nombre vive en una sola fila, el cambio se ve en todas las actividades y asignaciones que lo usan. Si falta la extensión original se agrega. Vacío → 400; ajeno o eliminado → 404.
 - `DELETE /media/:key` (PROFESOR, dueño) → 204. Quita el archivo de «Mi material» (borrado suave): deja de salir en `GET /media`, pero las actividades y asignaciones que ya lo incluyen lo conservan. Ajeno o ya eliminado → 404.
 - `POST /media/upload` multipart campo `file` → 201 `{ key, name, contentType, sizeBytes, url }`. Máx 50 MB, formatos: pdf,txt,png,jpg,jpeg,webp,mp4,webm,mp3,m4a,ogg,wav; validar tipo real (magic bytes).
 

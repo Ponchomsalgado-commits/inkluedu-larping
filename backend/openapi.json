@@ -1145,6 +1145,49 @@
       }
     },
     "/media/{key}": {
+      "patch": {
+        "operationId": "mediaRename",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameMediaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaItemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "media"
+        ]
+      },
       "delete": {
         "operationId": "mediaRemove",
         "parameters": [
@@ -2607,6 +2650,10 @@
         "properties": {}
       },
       "ConfirmDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "RenameMediaDto": {
         "type": "object",
         "properties": {}
       },

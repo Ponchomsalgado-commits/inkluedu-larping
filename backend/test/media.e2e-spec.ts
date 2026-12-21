@@ -164,4 +164,27 @@ describe('Media (e2e)', () => {
     // Editar la actividad sin tocar el material sigue funcionando.
     expect((await ctx.http().patch(`/api/v1/activities/${act.id}`).set(t.auth).send({ title: 'Nuevo título', mediaKeys: [up.body.key] })).status).toBe(200);
   });
+  it('[#14] PATCH /media/:key renombra y el nombre nuevo se ve en la actividad y en lo publicado', async () => {
+    const t = await registrar(ctx, 'PROFESOR');
+    const s = await registrar(ctx, 'ESTUDIANTE');
+    const up = await upload(t, PDF, 'guia.pdf');
+    const act = await crearActividad(ctx, t, { mediaKeys: [up.body.key] });
+    const salon = await crearSalon(ctx, t);
+    await unirse(ctx, s, salon.joinCode);
+    const asg = await publicar(ctx, t, act.id, salon.id);
+
+    const r = await ctx.http().patch(`/api/v1/media/${up.body.key}`).set(t.auth).send({ name: '  Guía del tema 2 ' });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ key: up.body.key, name: 'Guía del tema 2.pdf', contentType: 'application/pdf' });
+    expect((await ctx.http().patch(`/api/v1/media/${up.body.key}`).set(t.auth).send({ name: 'Final.PDF' })).body.name).toBe('Final.PDF');
+
+    expect((await ctx.http().get('/api/v1/media').set(t.auth)).body.map((m: any) => m.name)).toEqual(['Final.PDF']);
+    expect((await ctx.http().get(`/api/v1/activities/${act.id}`).set(t.auth)).body.media[0].name).toBe('Final.PDF');
+    expect((await ctx.http().get(`/api/v1/assignments/${asg.id}/play`).set(s.auth)).body.media[0].name).toBe('Final.PDF');
+
+    expect((await ctx.http().patch(`/api/v1/media/${up.body.key}`).set(t.auth).send({ name: '   ' })).status).toBe(400);
+    expect((await ctx.http().patch(`/api/v1/media/${up.body.key}`).set(t.auth).send({})).status).toBe(400);
+    const otro = await registrar(ctx, 'PROFESOR');
+    expect((await ctx.http().patch(`/api/v1/media/${up.body.key}`).set(otro.auth).send({ name: 'robo' })).status).toBe(404);
+  });
 });
