@@ -34,7 +34,7 @@ export class AttemptsService {
     // 4-5. Cada pregunta una vez, todas respondidas, calificación por id de opción.
     const { score, total, detalle } = calificar(preguntas, dto.respuestas);
 
-    const late = new Date() > a.dueDate;
+    const late = a.dueDate != null && new Date() > a.dueDate;
     if (late && !a.allowLate) throw forbidden('La fecha límite ya pasó', 'DEADLINE_PASSED');
 
     // 6. Transacción con ON CONFLICT DO NOTHING (cubre PK de id y UNIQUE(assignment, student)).

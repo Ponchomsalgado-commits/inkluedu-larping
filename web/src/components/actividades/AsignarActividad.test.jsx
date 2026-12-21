@@ -52,6 +52,32 @@ describe('AsignarActividad', () => {
     expect(bulk).not.toHaveBeenCalled();
   });
 
+  it('ofrece atajos de fecha de mañana a 3 semanas', async () => {
+    const u = userEvent.setup();
+    renderConApp(<AsignarActividad actividadesIniciales={['a1']} />);
+    const grupo = await screen.findByRole('group', { name: 'Atajos de fecha' });
+    const textos = [...grupo.querySelectorAll('button')].map((b) => b.textContent);
+    expect(textos).toEqual(['Mañana', 'Pasado mañana', 'En 3 días', 'En 1 semana', 'En 2 semanas', 'En 3 semanas']);
+    await u.click(screen.getByRole('button', { name: 'En 2 semanas' }));
+    const esperado = manana();
+    esperado.setDate(esperado.getDate() + 13);
+    expect(new Date(screen.getByLabelText('Entrega hasta').value).getTime()).toBe(esperado.getTime());
+    expect(screen.getByRole('button', { name: 'En 2 semanas' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('sin fecha de entrega obligatoria publica con dueDate null', async () => {
+    const u = userEvent.setup();
+    renderConApp(<AsignarActividad actividadesIniciales={['a1']} />);
+    await u.click(await screen.findByRole('checkbox', { name: /Grupo 3A/ }));
+    const interruptor = screen.getByRole('switch', { name: 'Fecha de entrega obligatoria' });
+    expect(interruptor).toBeChecked();
+    await u.click(interruptor);
+    expect(screen.queryByLabelText('Entrega hasta')).not.toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Publicar' }));
+    await waitFor(() => expect(bulk).toHaveBeenCalledTimes(1));
+    expect(bulk.mock.calls[0][0]).toMatchObject({ activityId: 'a1', classroomIds: ['c1'], dueDate: null });
+  });
+
   it('publica una actividad preseleccionada en los salones elegidos con POST bulk', async () => {
     const u = userEvent.setup();
     const onTerminado = vi.fn();
@@ -97,7 +123,7 @@ describe('AsignarActividad', () => {
     expect(salon).toBeDisabled();
     expect(screen.queryByRole('checkbox', { name: /Grupo 3A/ })).not.toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: /^Sumas/ }));
-    await u.click(screen.getByRole('button', { name: 'En una semana' }));
+    await u.click(screen.getByRole('button', { name: 'En 1 semana' }));
     await u.click(screen.getByRole('button', { name: 'Publicar' }));
     await waitFor(() => expect(bulk).toHaveBeenCalledWith(expect.objectContaining({ activityId: 'a1', classroomIds: ['c2'] })));
   });

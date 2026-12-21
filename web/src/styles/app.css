@@ -68,6 +68,8 @@
 /* ---------- Estructura de página ---------- */
 main { max-width: 1120px; margin: 0 auto; padding: var(--esp-xl) var(--esp-xl) 4rem; }
 main:focus { outline: none; }
+/* Páginas con tablas o muchas tarjetas: aprovechan más ancho de pantalla (derecha e izquierda). */
+main:has(.pagina-ancha) { width: 100%; box-sizing: border-box; max-width: 1480px; padding-left: clamp(var(--esp-l), 3vw, var(--esp-xxl)); padding-right: clamp(var(--esp-l), 3vw, var(--esp-xxl)); }
 .pagina > * + section, .pagina > section + section { margin-top: var(--esp-xxl); }
 .pagina-estrecha { max-width: 30rem; }
 .titulo-fila { display: flex; gap: var(--esp-l); align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: var(--esp-l); }
@@ -291,3 +293,61 @@ input[type='checkbox'], input[type='radio'] { width: 1.4rem; height: 1.4rem; fle
   .miembro-acciones { margin-left: 0; width: 100%; }
   .btn-grande { width: 100%; }
 }
+
+/* Calendario (rediseño): atajos, leyenda, días que se pueden tocar y panel con el detalle del día. */
+.calendario-atajos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-s); margin-bottom: var(--esp-m); }
+.calendario-teclas { margin: 0 0 0 auto; }
+kbd { display: inline-block; min-width: 1.4em; padding: 0 .3em; border: 1px solid var(--borde); border-bottom-width: 2px; border-radius: var(--radio-sm); background: var(--superficie-suave); font: inherit; font-size: .85em; text-align: center; }
+.calendario-leyenda { display: flex; flex-wrap: wrap; gap: var(--esp-xs) var(--esp-l); list-style: none; padding: 0; margin: 0 0 var(--esp-m); font-size: var(--tam-chico); }
+.calendario-leyenda li { display: inline-flex; align-items: center; gap: var(--esp-xs); }
+.cal-punto { width: .85rem; height: .85rem; border-radius: 50%; flex: none; }
+.calendario-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: var(--esp-l); align-items: start; }
+.calendario td { padding: 0; height: 6.5rem; }
+.cal-dia { display: block; width: 100%; height: 100%; min-height: 6.5rem; padding: var(--esp-s); border: 0; background: transparent; color: inherit; font: inherit; text-align: left; vertical-align: top; cursor: pointer; transition: background var(--mov-rapido) var(--curva); }
+.cal-dia:hover { background: var(--superficie-suave); }
+.cal-dia:focus-visible { outline: 3px solid var(--primario); outline-offset: -3px; }
+.calendario td.con-eventos .num { color: var(--primario); }
+.calendario td.elegido { background: var(--primario-suave); }
+.calendario li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calendario li.mas { border-left: 0; padding-left: 0; color: var(--texto-suave); }
+.calendario li.resaltado, .cal-eventos li.resaltado, .fechas-mes li.resaltado { font-weight: 700; box-shadow: inset 0 0 0 2px var(--primario); }
+.calendario-detalle { position: sticky; top: var(--esp-l); padding: var(--esp-l); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-lg); }
+.calendario-detalle h2 { margin-top: 0; }
+.cal-eventos { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--esp-s); }
+.cal-eventos li { display: grid; gap: .15rem; padding: var(--esp-s) var(--esp-m); border: 1px solid var(--borde); border-left: 6px solid; border-radius: var(--radio-md); }
+.cal-eventos .ayuda { margin: 0; }
+.enlace-boton { padding: 0; border: 0; background: none; color: var(--primario); font: inherit; text-decoration: underline; cursor: pointer; }
+@media (max-width: 1000px) {
+  .calendario-cuerpo { grid-template-columns: 1fr; }
+  .calendario-detalle { position: static; }
+  .calendario-teclas { display: none; }
+}
+@media (max-width: 640px) {
+  .calendario td, .cal-dia { height: 4rem; min-height: 4rem; }
+  .calendario li:not(.mas) { display: none; }
+}
+
+/* Interruptor (sí/no) accesible: un checkbox nativo con role="switch". */
+.interruptor { display: inline-flex; align-items: center; gap: var(--esp-s); min-height: 2.75rem; cursor: pointer; font-weight: 600; position: relative; }
+.interruptor input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.interruptor-pista { position: relative; flex: none; width: 2.75rem; height: 1.5rem; border-radius: var(--radio-pill); background: var(--borde); transition: background var(--mov-rapido) var(--curva); }
+.interruptor-pista::after { content: ''; position: absolute; top: .2rem; left: .2rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--superficie); box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform var(--mov-rapido) var(--curva); }
+.interruptor input:checked + .interruptor-pista { background: var(--primario); }
+.interruptor input:checked + .interruptor-pista::after { transform: translateX(1.25rem); }
+.interruptor input:focus-visible + .interruptor-pista { outline: 3px solid var(--primario); outline-offset: 2px; }
+[data-contraste='alto'] .interruptor-pista { border: 2px solid var(--texto); }
+
+/* Editar lo publicado (#15) */
+.tablero-editar { margin-top: var(--esp-xs); }
+.publicadas { list-style: none; padding: 0; display: grid; gap: var(--esp-s); }
+.publicadas li { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-m); padding: var(--esp-s) var(--esp-m); border: 1px solid var(--borde); border-radius: var(--radio-md); background: var(--superficie); }
+.dialogo:has(.editar-asignacion) { max-width: 44rem; }
+.editar-asignacion { display: grid; gap: var(--esp-l); }
+.ea-bloque { border: 1px solid var(--borde); border-radius: var(--radio-md); padding: var(--esp-m) var(--esp-l); margin: 0; }
+.ea-bloque legend { padding: 0 var(--esp-xs); margin: 0; }
+.ea-material { list-style: none; padding: 0; margin: var(--esp-s) 0; display: grid; gap: var(--esp-xs); }
+.ea-material li { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-m); padding: var(--esp-xs) var(--esp-s); border-radius: var(--radio-sm); background: var(--superficie-suave); }
+.ea-disponibles { max-height: 14rem; overflow-y: auto; }
+/* Solo la primera letra en mayúscula («Diciembre de 2026», no «Diciembre De 2026»). */
+.mes, .calendario-detalle h2 { text-transform: none; }
+.mes::first-letter, .calendario-detalle h2::first-letter { text-transform: uppercase; }

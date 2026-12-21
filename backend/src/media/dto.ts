@@ -38,6 +38,10 @@ export class CreateLinkDto {
   @IsOptional() @IsString() @MaxLength(200) name?: string;
 }
 
+export class RenameMediaDto {
+  @IsString() @MinLength(1) @MaxLength(200) name: string;
+}
+
 export class ConfirmDto {
   @IsOptional() @IsString() @MaxLength(200) name?: string;
 }

@@ -4,7 +4,7 @@ import { ActivitiesService } from '../activities/activities.service';
 import { ClassroomsService } from '../classrooms/classrooms.service';
 import { MediaService } from '../media/media.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { BulkAssignmentDto, CreateAssignmentDto } from './dto/assignment.dto';
+import { BulkAssignmentDto, CreateAssignmentDto, UpdateAssignmentDto } from './dto/assignment.dto';
 import { stripCorrecta } from './strip';
 
 @Injectable()
@@ -26,7 +26,7 @@ export class AssignmentsService {
       title: a.title,
       templateType: a.templateType,
       templateSkin: a.templateSkin,
-      dueDate: a.dueDate.toISOString(),
+      dueDate: a.dueDate?.toISOString() ?? null,
       allowLate: a.allowLate,
       createdAt: a.createdAt.toISOString(),
     };
@@ -42,7 +42,7 @@ export class AssignmentsService {
    * Lógica única de publicación (individual y masiva). Valida todo ANTES de escribir y crea todos los
    * snapshots en una sola transacción; un salón ajeno o inexistente -> 404 sin crear nada.
    */
-  private async publish(teacherId: string, activityId: string, classroomIds: string[], dueDateIso: string, allowLate?: boolean) {
+  private async publish(teacherId: string, activityId: string, classroomIds: string[], dueDateIso?: string | null, allowLate?: boolean) {
     const activity = await this.activities.findOwned(teacherId, activityId);
     const ids = [...new Set(classroomIds)];
     const classrooms = await this.prisma.classroom.findMany({
@@ -55,8 +55,9 @@ export class AssignmentsService {
     const template = activity.templateId
       ? await this.prisma.gameTemplate.findUnique({ where: { id: activity.templateId } })
       : null;
-    const dueDate = new Date(dueDateIso);
-    if (Number.isNaN(dueDate.getTime())) throw badRequest('Fecha límite inválida', [{ field: '/dueDate', message: 'Fecha inválida' }]);
+    // Sin fecha (null u omitida): la entrega no es obligatoria en una fecha y nunca queda atrasada.
+    const dueDate = dueDateIso ? new Date(dueDateIso) : null;
+    if (dueDate && Number.isNaN(dueDate.getTime())) throw badRequest('Fecha límite inválida', [{ field: '/dueDate', message: 'Fecha inválida' }]);
     // Se conserva el orden pedido por el cliente.
     return this.prisma.$transaction(
       ids.map((classroomId) =>
@@ -91,12 +92,13 @@ export class AssignmentsService {
       title: a.title,
       classroomId: a.classroomId,
       classroomName: a.classroom.name,
-      dueDate: a.dueDate.toISOString(),
+      dueDate: a.dueDate?.toISOString() ?? null,
       allowLate: a.allowLate,
       templateType: a.templateType,
       templateSkin: a.templateSkin,
       submittedCount: a._count.attempts,
       memberCount: a.classroom._count.members,
+      editedAt: a.editedAt?.toISOString() ?? null,
     }));
   }
 
@@ -113,12 +115,77 @@ export class AssignmentsService {
       title: a.title,
       classroomId: a.classroomId,
       classroomName: a.classroom.name,
-      dueDate: a.dueDate.toISOString(),
-      estado: a.attempts.length > 0 ? 'completada' : a.dueDate < now ? 'atrasada' : 'pendiente',
+      dueDate: a.dueDate?.toISOString() ?? null,
+      estado: a.attempts.length > 0 ? 'completada' : a.dueDate && a.dueDate < now ? 'atrasada' : 'pendiente',
       templateType: a.templateType,
       templateSkin: a.templateSkin,
       hasMaterial: a.mediaKeys.length > 0,
+      editedAt: a.editedAt?.toISOString() ?? null,
     }));
+  }
+
+  /** Asignación de un salón del profesor; si no es suya, 404 (no se revela que existe). */
+  private async findForTeacherOrFail(assignmentId: string, teacherId: string) {
+    const a = await this.prisma.assignment.findFirst({
+      where: { id: assignmentId, classroom: { teacherId } },
+      include: { classroom: { select: { name: true } } },
+    });
+    if (!a) throw notFound('La asignación no existe');
+    return a;
+  }
+
+  private async detail(a: Awaited<ReturnType<AssignmentsService['findForTeacherOrFail']>>) {
+    return {
+      id: a.id,
+      title: a.title,
+      classroomId: a.classroomId,
+      classroomName: a.classroom.name,
+      dueDate: a.dueDate?.toISOString() ?? null,
+      allowLate: a.allowLate,
+      instructions: a.instructions,
+      mediaKeys: a.mediaKeys,
+      media: await this.media.describeKeys(a.mediaKeys),
+      editedAt: a.editedAt?.toISOString() ?? null,
+    };
+  }
+
+  async getForTeacher(assignmentId: string, teacherId: string) {
+    return this.detail(await this.findForTeacherOrFail(assignmentId, teacherId));
+  }
+
+  /**
+   * Edita lo ya publicado: fecha y hora de entrega, entregas tardías, material e instrucciones.
+   * Solo cambia lo que se envía. Las preguntas del minijuego no se tocan (ya hay intentos
+   * calificados con ellas). Marca `editedAt` para que los alumnos vean el aviso de cambios.
+   */
+  async update(assignmentId: string, teacherId: string, dto: UpdateAssignmentDto) {
+    const a = await this.findForTeacherOrFail(assignmentId, teacherId);
+    const data: Record<string, unknown> = {};
+    if (dto.dueDate !== undefined) {
+      const due = dto.dueDate ? new Date(dto.dueDate) : null;
+      if (due && Number.isNaN(due.getTime())) throw badRequest('Fecha límite inválida', [{ field: '/dueDate', message: 'Fecha inválida' }]);
+      data.dueDate = due;
+    }
+    if (dto.allowLate !== undefined) data.allowLate = dto.allowLate;
+    if (dto.instructions !== undefined) data.instructions = dto.instructions?.trim() || null;
+    if (dto.mediaKeys !== undefined) {
+      const keys = [...new Set(dto.mediaKeys)];
+      // Lo que ya tenía la asignación se puede conservar aunque se haya quitado de «Mi material».
+      const nuevas = keys.filter((k) => !a.mediaKeys.includes(k));
+      await this.media.assertOwned(teacherId, nuevas);
+      const vivas = nuevas.length
+        ? await this.prisma.media.count({ where: { key: { in: nuevas }, deletedAt: null } })
+        : 0;
+      if (vivas !== nuevas.length) throw badRequest('Hay material que ya eliminaste', [{ field: '/mediaKeys', message: 'Material eliminado' }]);
+      data.mediaKeys = keys;
+    }
+    if (Object.keys(data).length === 0) return this.detail(a);
+    const updated = await this.prisma.assignment.update({
+      where: { id: a.id },
+      data: { ...data, editedAt: new Date() },
+      include: { classroom: { select: { name: true } } },
+    });
+    return this.detail(updated);
   }
 
   /** Asignación visible solo para miembros del salón; si no, 404. */
@@ -139,7 +206,8 @@ export class AssignmentsService {
     return {
       id: a.id,
       title: a.title,
-      dueDate: a.dueDate.toISOString(),
+      dueDate: a.dueDate?.toISOString() ?? null,
+      editedAt: a.editedAt?.toISOString() ?? null,
       templateType: a.templateType,
       templateSkin: a.templateSkin,
       contentSnapshot: a.contentSnapshot == null ? null : stripCorrecta(a.contentSnapshot as Record<string, unknown>),

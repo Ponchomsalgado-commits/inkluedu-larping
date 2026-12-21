@@ -35,8 +35,40 @@ export class MediaService {
   }
 
   async list(ownerId: string) {
-    const rows = await this.prisma.media.findMany({ where: { ownerId }, orderBy: { createdAt: 'desc' } });
+    const rows = await this.prisma.media.findMany({ where: { ownerId, deletedAt: null }, orderBy: { createdAt: 'desc' } });
     return Promise.all(rows.map((m) => this.toItem(m)));
+  }
+
+  /**
+   * Renombra un archivo del profesor. El nombre vive en una sola fila, así que el cambio se ve en
+   * todas las actividades y asignaciones que lo usan. Si el nombre nuevo no trae la extensión
+   * original, se le agrega (para que se siga viendo el tipo de archivo).
+   */
+  async rename(ownerId: string, key: string, nombre: string) {
+    const m = await this.prisma.media.findUnique({ where: { key } });
+    if (!m || m.ownerId !== ownerId || m.deletedAt) throw notFound('El archivo no existe');
+    let name = nombre.replace(/[\\/]/g, '_').replace(/\s+/g, ' ').trim();
+    if (!name) throw badRequest('Escribe un nombre', [{ field: '/name', message: 'Requerido' }]);
+    // Los enlaces no llevan extensión (su nombre por defecto es el dominio: «example.com» no es .com).
+    // La de un Word sale del nombre actual (key .html, pero se llama Guia.docx); en el resto, del nombre y,
+    // si no tiene, de la key.
+    const ext =
+      m.contentType === 'text/uri-list'
+        ? ''
+        : extensionDe(m.name) || (m.contentType === 'text/html' ? '' : extensionDe(key));
+    if (ext && extensionDe(name) !== ext) name = `${name.slice(0, 199 - ext.length)}.${ext}`;
+    const row = await this.prisma.media.update({ where: { key }, data: { name: name.slice(0, 200) } });
+    return this.toItem(row);
+  }
+
+  /**
+   * Quita un archivo de «Mi material» (borrado suave). Las actividades y asignaciones que ya lo
+   * incluyen lo conservan: la fila y el archivo siguen existiendo para ellas.
+   */
+  async remove(ownerId: string, key: string) {
+    const m = await this.prisma.media.findUnique({ where: { key } });
+    if (!m || m.ownerId !== ownerId || m.deletedAt) throw notFound('El archivo no existe');
+    await this.prisma.media.update({ where: { key }, data: { deletedAt: new Date() } });
   }
 
   /** Material de una lista de claves con URL firmada reciente (el cliente no guarda URLs). */

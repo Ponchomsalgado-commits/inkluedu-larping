@@ -109,6 +109,9 @@ model Media {
   contentType String   @map("content_type") @db.VarChar(100)
   sizeBytes   BigInt   @map("size_bytes") // CHECK (> 0 AND <= 52428800)
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  // Borrado suave: desaparece de «Mi material», pero las actividades y asignaciones que ya
+  // lo usan lo conservan (el archivo sigue en el almacenamiento).
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
 
   owner User @relation(fields: [ownerId], references: [id])
 
@@ -149,9 +152,13 @@ model Assignment {
   mediaKeys        String[] @default([]) @map("media_keys")
   instructions     String?
   settingsSnapshot Json     @map("settings_snapshot")
-  dueDate          DateTime @map("due_date") @db.Timestamptz(6)
+  // null = sin fecha de entrega (issue #20): nunca se marca atrasada ni tarde.
+  dueDate          DateTime? @map("due_date") @db.Timestamptz(6)
   allowLate        Boolean  @default(true) @map("allow_late")
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  // Última vez que el profesor editó lo publicado (fecha, material o instrucciones). Los alumnos
+  // ven un aviso de «cambios» cuando es más reciente que lo último que vieron (issue #15).
+  editedAt         DateTime? @map("edited_at") @db.Timestamptz(6)
 
   activity      TeacherActivity          @relation(fields: [activityId], references: [id])
   classroom     Classroom                @relation(fields: [classroomId], references: [id])

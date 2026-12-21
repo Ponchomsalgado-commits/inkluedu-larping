@@ -35,6 +35,8 @@ Las imágenes las añade únicamente el desarrollador en `backend/assets/perfil/
 - `POST /activities` `{ templateId?, title, contentJson?, mediaKeys[], instructions?, settings?{letra,espaciado} }` → 201
 - `PATCH /activities/:id` mismos campos opcionales. `POST /activities/:id/archive` → 204
 - `GET /media` → `[{ key, name, contentType, sizeBytes, createdAt, url }]` (url firmada corta)
+- `PATCH /media/:key` (PROFESOR, dueño) `{ name }` → 200 `{ key, name, contentType, sizeBytes, createdAt, url }`. Renombra el archivo; como el nombre vive en una sola fila, el cambio se ve en todas las actividades y asignaciones que lo usan. Si falta la extensión original se agrega. Vacío → 400; ajeno o eliminado → 404.
+- `DELETE /media/:key` (PROFESOR, dueño) → 204. Quita el archivo de «Mi material» (borrado suave): deja de salir en `GET /media`, pero las actividades y asignaciones que ya lo incluyen lo conservan. Ajeno o ya eliminado → 404.
 - `POST /media/upload` multipart campo `file` → 201 `{ key, name, contentType, sizeBytes, url }`. Máx 50 MB, formatos: pdf,docx,txt,png,jpg,jpeg,webp,mp4,mp3,m4a,wav (webm y ogg ya NO); validar tipo real (magic bytes).
   - **docx** se convierte a HTML en el servidor (mammoth): se guarda solo el HTML, `contentType: "text/html"`, `name` conserva `Guia.docx`, key `.html`. Entrada <= 25 MB, HTML <= 10 MB. Mismo comportamiento con `upload-url` + `confirm` (la key devuelta por confirm termina en `.html`).
   - Otros Office (doc, ppt, pptx, xls, xlsx, odt, ods, odp, rtf) -> 400 `UNSUPPORTED_FILE`: "Por ahora solo se aceptan Word (.docx). Guarda el archivo como PDF y súbelo de nuevo."
@@ -42,7 +44,10 @@ Las imágenes las añade únicamente el desarrollador en `backend/assets/perfil/
 - contentType de material: application/pdf, text/html (docx), text/plain, image/*, video/mp4, audio/*, text/uri-list (enlace).
 
 ## Asignaciones / intentos
-- `POST /assignments` `{ activityId, classroomId, dueDate(ISO), allowLate? }` → 201 (crea snapshot)
+- `POST /assignments` `{ activityId, classroomId, dueDate(ISO)|null, allowLate? }` → 201 (crea snapshot)
+- `GET /assignments/:id` (PROFESOR del salón) → `{ id, title, classroomId, classroomName, dueDate|null, allowLate, instructions, mediaKeys, media:[{key,name,contentType,url}], editedAt|null }`. Ajena → 404.
+- `PATCH /assignments/:id` (PROFESOR del salón) `{ dueDate?: ISO|null, allowLate?, mediaKeys?, instructions?: string|null }` → 200 con la misma forma. Solo cambia lo enviado; las preguntas del minijuego no se tocan. Marca `editedAt`, que también sale en `GET /assignments/me`, `GET /assignments/:id/play`, `GET /assignments` y en `overview` para que las apps avisen de los cambios (#15). Material ajeno o ya eliminado de «Mi material» → 400 (el que ya tenía la asignación se puede conservar).
+- **Sin fecha de entrega (#20):** en `POST /assignments` y `POST /assignments/bulk`, `dueDate` puede ser `null` u omitirse. Entonces todas las respuestas devuelven `dueDate: null`, la asignación nunca queda `atrasada`, un intento nunca es `late` y en las listas ordenadas por fecha ascendente va al final.
 - `GET /assignments/me` → `[{ id, title, classroomId, classroomName, dueDate, estado:"pendiente"|"completada"|"atrasada", templateType, templateSkin, hasMaterial }]` ordenado por dueDate
 - `GET /assignments/:id/play` → `{ id, title, dueDate, templateType, templateSkin, contentSnapshot (SIN correcta), media:[{key,name,contentType,url}], instructions, settings, attempt: null | {score,total,late} }`
 - `POST /attempts` `{ id(uuid v4), assignmentId, respuestas:[{preguntaId, opcionId, responseMs?}] }` → 201 `{ score, total, late, detalle:[{questionId,isCorrect}] }` (reenvío idempotente devuelve lo mismo; 201 siempre acepto)

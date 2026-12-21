@@ -88,7 +88,7 @@ void main() {
     campos('AssignmentMeDto', {
       'id', 'title', 'classroomId', 'classroomName', 'dueDate', 'estado',
       'templateType', 'templateSkin', 'hasMaterial'
-    });
+    }, opcionales: {'editedAt'}); // editedAt: el movil aun no marca actividades editadas
     final a = AsignacionResumen.fromJson(objeto('AssignmentMeDto'));
     expect(a.id, isNotEmpty);
   });
@@ -97,7 +97,7 @@ void main() {
     campos('PlayDto', {
       'id', 'title', 'dueDate', 'templateType', 'templateSkin', 'contentSnapshot',
       'media', 'instructions', 'settings', 'attempt'
-    });
+    }, opcionales: {'editedAt'});
     campos('PlayMediaDto', {'key', 'name', 'contentType', 'url'});
     campos('PlayAttemptDto', {'score', 'total', 'late'});
     final j = objeto('PlayDto');

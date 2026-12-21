@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import SubirMaterial from '../SubirMaterial';
 import { Cargando, ErrorEstado, Vacio } from '../Estados';
 import { VistaMaterial } from './VistaPreviaActividad';
 import { claves, useMaterial } from './consultas';
 import { ICONO_TIPO, formatearTamano, tipoDeMaterial } from '../shared/materialUtils';
+import { borrarMaterial, renombrarMaterial } from '../../services/mediaService';
+import { mensajeDeError } from '../shared/errorHandler';
 
 const FILTROS = [['todos', 'Todos'], ['imagen', 'Imágenes'], ['video', 'Videos'], ['audio', 'Audios'], ['documento', 'PDF y texto'], ['word', 'Word'], ['enlace', 'Enlaces']];
 const ETIQUETA_TIPO = { imagen: 'Imagen', video: 'Video', audio: 'Audio', documento: 'Documento', word: 'Word', enlace: 'Enlace' };
@@ -17,6 +19,36 @@ export default function MiMaterial() {
   const [filtro, setFiltro] = useState('todos');
   const [pagina, setPagina] = useState(0);
   const [vista, setVista] = useState(null);
+  const [porBorrar, setPorBorrar] = useState(null); // key del archivo a confirmar
+  const [aviso, setAviso] = useState('');
+
+  const [renombrando, setRenombrando] = useState(null); // { key, texto }
+
+  const renombrar = useMutation({
+    mutationFn: ({ key, texto }) => renombrarMaterial(key, texto.trim()),
+    onSuccess: (nuevo, { key }) => {
+      setRenombrando(null);
+      setAviso(`Ahora se llama «${nuevo.name}» en todas tus actividades.`);
+      qc.setQueryData(claves.material, (l) => (l || []).map((x) => (x.key === key ? { ...x, name: nuevo.name } : x)));
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: claves.material });
+      qc.invalidateQueries({ queryKey: ['actividad'] });
+    },
+  });
+  /** Nombre sin la extensión: el servidor la conserva sola. */
+  const sinExtension = (n) => n.replace(/\.[^.]+$/, '');
+  const empezarRenombrar = (m) => { setRenombrando({ key: m.key, texto: sinExtension(m.name) }); setPorBorrar(null); setAviso(''); renombrar.reset(); };
+
+  const borrar = useMutation({
+    mutationFn: (m) => borrarMaterial(m.key),
+    onSuccess: (_r, m) => {
+      setPorBorrar(null);
+      setAviso(`Se eliminó «${m.name}» de tu material.`);
+      qc.setQueryData(claves.material, (l) => (l || []).filter((x) => x.key !== m.key));
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: claves.material }),
+  });
 
   const filtrados = useMemo(() => (q.data || []).filter((m) => filtro === 'todos' || tipoDeMaterial(m) === filtro), [q.data, filtro]);
   const paginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA));
@@ -36,6 +68,7 @@ export default function MiMaterial() {
   return (
     <div className="ac-ancho ac-material">
       <SubirMaterial onSubido={() => qc.invalidateQueries({ queryKey: claves.material })} />
+      <p role="status" className="ok">{aviso}</p>
       <div role="group" aria-label="Filtrar por tipo" className="filtros">
         {FILTROS.map(([v, t]) => (
           <button key={v} type="button" className="btn btn-sec btn-chico" aria-pressed={filtro === v} onClick={() => { setFiltro(v); setPagina(0); }}>{t}</button>
@@ -50,7 +83,35 @@ export default function MiMaterial() {
               <li key={m.key} className="ac-material-item">
                 <p className="nombre-archivo"><span aria-hidden="true">{ICONO_TIPO[tipoDeMaterial(m)]} </span><strong>{m.name}</strong></p>
                 <p className="ac-meta">{ETIQUETA_TIPO[tipoDeMaterial(m)]}{tipoDeMaterial(m) === 'enlace' ? '' : ` · ${formatearTamano(m.sizeBytes)}`}</p>
-                <button type="button" className="btn btn-sec btn-chico" onClick={() => setVista(m)} aria-label={`Vista previa de ${m.name}`}>Vista previa</button>
+                {renombrando?.key === m.key ? (
+                  <form className="ac-confirmar" onSubmit={(e) => { e.preventDefault(); if (renombrando.texto.trim()) renombrar.mutate(renombrando); }}>
+                    <label className="campo">
+                      <span>Nuevo nombre</span>
+                      <input type="text" value={renombrando.texto} maxLength={190} autoFocus required onChange={(e) => setRenombrando({ ...renombrando, texto: e.target.value })} />
+                    </label>
+                    <p className="ayuda">Cambia en todas las actividades que lo usan.</p>
+                    <div className="acciones">
+                      <button type="submit" className="btn btn-chico" disabled={renombrar.isPending || !renombrando.texto.trim()}>{renombrar.isPending ? 'Guardando…' : 'Guardar'}</button>
+                      <button type="button" className="btn btn-sec btn-chico" onClick={() => setRenombrando(null)}>Cancelar</button>
+                    </div>
+                    {renombrar.isError && <p role="alert" className="error-texto">{mensajeDeError(renombrar.error)}</p>}
+                  </form>
+                ) : porBorrar === m.key ? (
+                  <div className="ac-confirmar" role="group" aria-label={`Confirmar eliminar ${m.name}`}>
+                    <p className="ayuda">¿Eliminar de tu material? Las actividades que ya lo usan lo conservan.</p>
+                    <div className="acciones">
+                      <button type="button" className="btn btn-peligro btn-chico" disabled={borrar.isPending} onClick={() => borrar.mutate(m)}>{borrar.isPending ? 'Eliminando…' : 'Eliminar'}</button>
+                      <button type="button" className="btn btn-sec btn-chico" autoFocus onClick={() => { setPorBorrar(null); borrar.reset(); }}>Cancelar</button>
+                    </div>
+                    {borrar.isError && <p role="alert" className="error-texto">{mensajeDeError(borrar.error)}</p>}
+                  </div>
+                ) : (
+                  <div className="acciones">
+                    <button type="button" className="btn btn-sec btn-chico" onClick={() => setVista(m)} aria-label={`Vista previa de ${m.name}`}>Vista previa</button>
+                    <button type="button" className="btn btn-sec btn-chico" onClick={() => empezarRenombrar(m)} aria-label={`Renombrar ${m.name}`}>Renombrar</button>
+                    <button type="button" className="btn btn-sec btn-chico" onClick={() => { setPorBorrar(m.key); setRenombrando(null); setAviso(''); borrar.reset(); }} aria-label={`Eliminar ${m.name}`}>Eliminar</button>
+                  </div>
+                )}
               </li>
             ))}
           </ul>

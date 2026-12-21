@@ -1,8 +1,8 @@
 import {
-  Body, Controller, Get, HttpCode, Param, Put, Query, Req, Res, UploadedFile, UseInterceptors, Post,
+  Body, Controller, Delete, Get, HttpCode, Param, Patch, Put, Query, Req, Res, UploadedFile, UseInterceptors, Post,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiBearerAuth, ApiBody, ApiConsumes, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { diskStorage } from 'multer';
 import { mkdirSync } from 'node:fs';
@@ -12,7 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { badRequest, notFound, AppException } from '../common/app-exception';
 import { AuthUser, CurrentUser, Public, Roles } from '../common/decorators';
 import { MAX_UPLOAD_BYTES } from '../config';
-import { ConfirmDto, CreateLinkDto, MediaItemDto, UploadResponseDto, UploadUrlDto, UploadUrlResponseDto } from './dto';
+import { ConfirmDto, CreateLinkDto, MediaItemDto, RenameMediaDto, UploadResponseDto, UploadUrlDto, UploadUrlResponseDto } from './dto';
 import { ALLOWED, CONTENT_TYPE_POR_EXT, extensionDe } from './file-type';
 import { MediaService } from './media.service';
 import { LocalStorageService } from './storage/local.storage';
@@ -76,6 +76,25 @@ export class MediaController {
   @ApiCreatedResponse({ type: MediaItemDto })
   confirm(@CurrentUser() user: AuthUser, @Param('key') key: string, @Body() dto: ConfirmDto) {
     return this.media.confirm(user.id, key, dto.name);
+  }
+
+  /** Renombra el archivo; el nombre nuevo se ve en todas las actividades que lo usan. */
+  @ApiBearerAuth()
+  @Roles('PROFESOR')
+  @Patch(':key')
+  @ApiOkResponse({ type: MediaItemDto })
+  rename(@CurrentUser() user: AuthUser, @Param('key') key: string, @Body() dto: RenameMediaDto) {
+    return this.media.rename(user.id, key, dto.name);
+  }
+
+  /** Quita el archivo de «Mi material»; las actividades que ya lo usan lo conservan. */
+  @ApiBearerAuth()
+  @Roles('PROFESOR')
+  @Delete(':key')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async remove(@CurrentUser() user: AuthUser, @Param('key') key: string) {
+    await this.media.remove(user.id, key);
   }
 
   // ---- Driver local: URLs firmadas (la firma HMAC reemplaza al JWT) ----
