@@ -89,6 +89,8 @@ input[type='search']:focus-visible { border-color: var(--primario); outline-offs
 .ac-material-grid { list-style: none; padding: 0; margin: var(--esp-m) 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--esp-m); }
 .ac-material-item { border: 1px solid var(--borde); border-radius: var(--radio-md); padding: var(--esp-m); background: var(--superficie); }
 .ac-material-item .nombre-archivo { margin-bottom: var(--esp-xs); }
+.ac-material-item .acciones { margin: var(--esp-xs) 0 0; gap: var(--esp-xs); }
+.ac-confirmar .ayuda { margin: 0; }
 
 /* Editor por pasos */
 .ac-pasos ol { display: flex; flex-wrap: wrap; gap: var(--esp-xs); list-style: none; padding: var(--esp-xs); margin: 0 0 var(--esp-xl); background: var(--superficie-suave); border-radius: var(--radio-pill); width: fit-content; max-width: 100%; }

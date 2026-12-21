@@ -33,8 +33,18 @@ export class MediaService {
   }
 
   async list(ownerId: string) {
-    const rows = await this.prisma.media.findMany({ where: { ownerId }, orderBy: { createdAt: 'desc' } });
+    const rows = await this.prisma.media.findMany({ where: { ownerId, deletedAt: null }, orderBy: { createdAt: 'desc' } });
     return Promise.all(rows.map((m) => this.toItem(m)));
+  }
+
+  /**
+   * Quita un archivo de «Mi material» (borrado suave). Las actividades y asignaciones que ya lo
+   * incluyen lo conservan: la fila y el archivo siguen existiendo para ellas.
+   */
+  async remove(ownerId: string, key: string) {
+    const m = await this.prisma.media.findUnique({ where: { key } });
+    if (!m || m.ownerId !== ownerId || m.deletedAt) throw notFound('El archivo no existe');
+    await this.prisma.media.update({ where: { key }, data: { deletedAt: new Date() } });
   }
 
   /** Material de una lista de claves con URL firmada reciente (el cliente no guarda URLs). */

@@ -1144,6 +1144,34 @@
         ]
       }
     },
+    "/media/{key}": {
+      "delete": {
+        "operationId": "mediaRemove",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "media"
+        ]
+      }
+    },
     "/media/file": {
       "get": {
         "operationId": "mediaFile",

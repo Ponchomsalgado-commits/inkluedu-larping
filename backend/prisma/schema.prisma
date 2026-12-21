@@ -109,6 +109,9 @@ model Media {
   contentType String   @map("content_type") @db.VarChar(100)
   sizeBytes   BigInt   @map("size_bytes") // CHECK (> 0 AND <= 52428800)
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  // Borrado suave: desaparece de «Mi material», pero las actividades y asignaciones que ya
+  // lo usan lo conservan (el archivo sigue en el almacenamiento).
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
 
   owner User @relation(fields: [ownerId], references: [id])
 

@@ -1,6 +1,6 @@
 import { BadgesService } from '../src/badges/badges.service';
 import { readdirSync } from 'node:fs';
-import { createTestApp, registrar, resetDb, TestCtx } from './helpers';
+import { crearActividad, crearSalon, createTestApp, publicar, registrar, resetDb, TestCtx, unirse } from './helpers';
 
 const PNG = (extra = 64) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(extra, 7)]);
 const PDF = Buffer.from('%PDF-1.4\n%contenido de prueba\n');
@@ -139,5 +139,29 @@ describe('Media (e2e)', () => {
     expect((await ctx.http().post(`/api/v1/media/${sinSubir.body.key}/confirm`).set(t.auth).send({})).status).toBe(404);
     expect((await ctx.http().post('/api/v1/media/upload-url').set(t.auth).send({ name: 'x.exe', sizeBytes: 5 })).status).toBe(400);
     expect((await ctx.http().post('/api/v1/media/upload-url').set(t.auth).send({ name: 'x.png', sizeBytes: 52_428_801 })).status).toBe(400);
+  });
+  it('[#13] DELETE /media/:key lo quita de «Mi material» pero la actividad y lo publicado lo conservan', async () => {
+    const t = await registrar(ctx, 'PROFESOR');
+    const s = await registrar(ctx, 'ESTUDIANTE');
+    const up = await upload(t, PDF, 'guia.pdf');
+    const act = await crearActividad(ctx, t, { mediaKeys: [up.body.key] });
+    const salon = await crearSalon(ctx, t);
+    await unirse(ctx, s, salon.joinCode);
+    const asg = await publicar(ctx, t, act.id, salon.id);
+
+    const otro = await registrar(ctx, 'PROFESOR');
+    expect((await ctx.http().delete(`/api/v1/media/${up.body.key}`).set(otro.auth)).status).toBe(404);
+    expect((await ctx.http().delete(`/api/v1/media/${up.body.key}`).set(s.auth)).status).toBe(403);
+
+    expect((await ctx.http().delete(`/api/v1/media/${up.body.key}`).set(t.auth)).status).toBe(204);
+    expect((await ctx.http().get('/api/v1/media').set(t.auth)).body).toEqual([]);
+    expect((await ctx.http().delete(`/api/v1/media/${up.body.key}`).set(t.auth)).status).toBe(404);
+
+    const a = await ctx.http().get(`/api/v1/activities/${act.id}`).set(t.auth);
+    expect(a.body.media.map((m: any) => m.name)).toEqual(['guia.pdf']);
+    const p = await ctx.http().get(`/api/v1/assignments/${asg.id}/play`).set(s.auth);
+    expect(p.body.media.map((m: any) => m.name)).toEqual(['guia.pdf']);
+    // Editar la actividad sin tocar el material sigue funcionando.
+    expect((await ctx.http().patch(`/api/v1/activities/${act.id}`).set(t.auth).send({ title: 'Nuevo título', mediaKeys: [up.body.key] })).status).toBe(200);
   });
 });

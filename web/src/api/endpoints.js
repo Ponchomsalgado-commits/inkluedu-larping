@@ -20,6 +20,7 @@ export const editarActividadApi = (id, data) => apiRequest({ url: `/activities/$
 export const archivarActividadApi = (id) => apiRequest({ url: `/activities/${id}/archive`, method: 'POST' });
 
 export const listarMedia = () => apiRequest({ url: '/media', method: 'GET' });
+export const borrarMedia = (key) => apiRequest({ url: `/media/${encodeURIComponent(key)}`, method: 'DELETE' });
 export const subirMedia = (formData, { onUploadProgress, signal } = {}) =>
   apiRequest({
     url: '/media/upload',

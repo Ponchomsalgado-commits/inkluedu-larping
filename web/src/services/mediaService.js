@@ -1,6 +1,8 @@
 import * as api from '../api/endpoints';
 
 export const listarMaterial = () => api.listarMedia();
+/** Quita el archivo de «Mi material»; las actividades que ya lo usan lo conservan. */
+export const borrarMaterial = (key) => api.borrarMedia(key);
 
 export function subirMaterial(file, { onProgress, signal } = {}) {
   const fd = new FormData();
