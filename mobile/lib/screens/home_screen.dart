@@ -531,7 +531,7 @@ class TarjetaAsignacion extends StatelessWidget {
             ),
             const SizedBox(height: Tokens.espS),
             Text(
-              'Entrega: ${fechaLarga(asignacion.dueDate)}',
+              'Entrega: ${fechaHoraEntrega(asignacion.dueDate)}',
               style: t.textTheme.bodyLarge,
             ),
             Text(
@@ -592,7 +592,7 @@ class TarjetaAsignacion extends StatelessWidget {
                   ),
                   const SizedBox(height: Tokens.espXs),
                   Text(
-                    'Entrega: ${fechaLarga(asignacion.dueDate)}',
+                    'Entrega: ${fechaHoraEntrega(asignacion.dueDate)}',
                     style: t.textTheme.bodyMedium,
                   ),
                   Text(
@@ -623,7 +623,7 @@ class TarjetaAsignacion extends StatelessWidget {
     return Semantics(
       button: true,
       label:
-          '${asignacion.title}. $etiqueta. Entrega: ${fechaLarga(asignacion.dueDate)}. ${asignacion.classroomName}',
+          '${asignacion.title}. $etiqueta. Entrega: ${fechaHoraEntrega(asignacion.dueDate)}. ${asignacion.classroomName}',
       child: ExcludeSemantics(
         child: Presionable(
           child: Card(
