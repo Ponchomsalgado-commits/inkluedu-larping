@@ -12,8 +12,8 @@ import { randomUUID } from 'node:crypto';
 import { badRequest, notFound, AppException } from '../common/app-exception';
 import { AuthUser, CurrentUser, Public, Roles } from '../common/decorators';
 import { MAX_UPLOAD_BYTES } from '../config';
-import { ConfirmDto, MediaItemDto, UploadResponseDto, UploadUrlDto, UploadUrlResponseDto } from './dto';
-import { ALLOWED, extensionDe } from './file-type';
+import { ConfirmDto, CreateLinkDto, MediaItemDto, UploadResponseDto, UploadUrlDto, UploadUrlResponseDto } from './dto';
+import { ALLOWED, CONTENT_TYPE_POR_EXT, extensionDe } from './file-type';
 import { MediaService } from './media.service';
 import { LocalStorageService } from './storage/local.storage';
 
@@ -53,6 +53,15 @@ export class MediaController {
     return this.media.registerUpload(user.id, file);
   }
 
+  /** Enlace externo (http/https): se guarda como objeto .url (text/uri-list) con la URL en texto. */
+  @ApiBearerAuth()
+  @Roles('PROFESOR')
+  @Post('link')
+  @ApiCreatedResponse({ type: UploadResponseDto })
+  link(@CurrentUser() user: AuthUser, @Body() dto: CreateLinkDto) {
+    return this.media.createLink(user.id, dto.url, dto.name);
+  }
+
   @ApiBearerAuth()
   @Roles('PROFESOR')
   @Post('upload-url')
@@ -78,7 +87,7 @@ export class MediaController {
     if (!local.verify('GET', key, Number(exp), sig)) throw new AppException(403, 'SIGNATURE_INVALID', 'Prohibido', 'URL firmada inválida o expirada');
     const h = await local.head(key);
     if (!h) throw notFound('Archivo no encontrado');
-    const ct = ALLOWED[extensionDe(key)]?.contentType ?? 'application/octet-stream';
+    const ct = CONTENT_TYPE_POR_EXT[extensionDe(key)] ?? ALLOWED[extensionDe(key)]?.contentType ?? 'application/octet-stream';
     res.setHeader('Content-Type', ct);
     res.setHeader('Content-Length', String(h.size));
     res.setHeader('X-Content-Type-Options', 'nosniff');

@@ -4,7 +4,9 @@ import { promises as fs } from 'node:fs';
 import { badRequest, conflict, forbidden, notFound } from '../common/app-exception';
 import { APP_CONFIG, AppConfig, MAX_UPLOAD_BYTES } from '../config';
 import { PrismaService } from '../prisma/prisma.service';
-import { ALLOWED, extensionDe, resolverTipo } from './file-type';
+import { convertDocxToHtml, MAX_DOCX_BYTES } from './docx';
+import { ALLOWED, extensionDe, MSG_OFFICE, OFFICE_NO_SOPORTADO, resolverTipo } from './file-type';
+import { validarEnlace } from './link';
 import { STORAGE, StorageService } from './storage/storage.service';
 
 const SNIFF_BYTES = 4096;
@@ -80,10 +82,19 @@ export class MediaService {
       const head = await readFileHead(file.path, SNIFF_BYTES);
       const tipo = resolverTipo(name, head);
       if ('error' in tipo) throw badRequest(tipo.error, [{ field: 'file', message: tipo.error }], 'UNSUPPORTED_FILE');
-      const key = `${ownerId}_${randomUUID()}.${tipo.ext}`;
-      await this.storage.putFile(key, file.path, tipo.contentType);
+      let key = `${ownerId}_${randomUUID()}.${tipo.ext}`;
+      let size = file.size;
+      if (tipo.ext === 'docx') {
+        if (file.size > MAX_DOCX_BYTES) throw badRequest('El archivo Word supera 25 MB', [], 'UNSUPPORTED_FILE');
+        const html = await convertDocxToHtml(await fs.readFile(file.path));
+        key = key.replace(/\.docx$/, '.html');
+        size = html.length;
+        await this.storage.putBuffer(key, html, tipo.contentType);
+      } else {
+        await this.storage.putFile(key, file.path, tipo.contentType);
+      }
       const row = await this.prisma.media.create({
-        data: { key, ownerId, name, contentType: tipo.contentType, sizeBytes: BigInt(file.size) },
+        data: { key, ownerId, name, contentType: tipo.contentType, sizeBytes: BigInt(size) },
       });
       const item = await this.toItem(row);
       return { key: item.key, name: item.name, contentType: item.contentType, sizeBytes: item.sizeBytes, url: item.url };
@@ -97,6 +108,7 @@ export class MediaService {
   async createUploadUrl(ownerId: string, name: string, sizeBytes: number) {
     const ext = extensionDe(name);
     const rule = ALLOWED[ext];
+    if (OFFICE_NO_SOPORTADO.includes(ext)) throw badRequest(MSG_OFFICE, [{ field: 'name', message: MSG_OFFICE }], 'UNSUPPORTED_FILE');
     if (!rule) throw badRequest(`Formato no permitido (.${ext || 'sin extensión'})`, [{ field: 'name', message: 'Formato no permitido' }], 'UNSUPPORTED_FILE');
     const key = `${ownerId}_${randomUUID()}.${ext}`;
     const ttl = 600;
@@ -107,13 +119,19 @@ export class MediaService {
   /** Valida con HEAD + primeros bytes lo que el cliente subió directo al almacenamiento y registra la fila. */
   async confirm(ownerId: string, key: string, name?: string) {
     if (!key.startsWith(`${ownerId}_`)) throw forbidden('La clave no te pertenece');
-    const existing = await this.prisma.media.findUnique({ where: { key } });
+    const esDocx = extensionDe(key) === 'docx';
+    const finalKey = esDocx ? key.replace(/\.docx$/, '.html') : key;
+    const existing = await this.prisma.media.findUnique({ where: { key: finalKey } });
     if (existing) {
       if (existing.ownerId !== ownerId) throw forbidden('La clave no te pertenece');
       return this.toItem(existing);
     }
     const head = await this.storage.head(key);
     if (!head) throw notFound('El archivo no fue subido');
+    if (esDocx && head.size > MAX_DOCX_BYTES) {
+      await this.storage.delete(key);
+      throw badRequest('El archivo Word supera 25 MB', [], 'UNSUPPORTED_FILE');
+    }
     if (head.size <= 0 || head.size > MAX_UPLOAD_BYTES) {
       await this.storage.delete(key);
       throw badRequest('Tamaño de archivo inválido (máx. 50 MB)');
@@ -124,15 +142,41 @@ export class MediaService {
       await this.storage.delete(key);
       throw badRequest(tipo.error, [{ field: 'key', message: tipo.error }], 'UNSUPPORTED_FILE');
     }
+    let size = head.size;
+    if (esDocx) {
+      try {
+        const html = await convertDocxToHtml(await this.storage.readAll(key));
+        await this.storage.putBuffer(finalKey, html, tipo.contentType);
+        size = html.length;
+      } catch (e) {
+        await this.storage.delete(key);
+        throw e;
+      }
+      await this.storage.delete(key);
+    }
     try {
       const row = await this.prisma.media.create({
-        data: { key, ownerId, name: (name ?? key).slice(0, 200), contentType: tipo.contentType, sizeBytes: BigInt(head.size) },
+        data: { key: finalKey, ownerId, name: (name ?? key).slice(0, 200), contentType: tipo.contentType, sizeBytes: BigInt(size) },
       });
       return this.toItem(row);
     } catch (e: any) {
       if (e?.code === 'P2002') throw conflict('El archivo ya fue confirmado');
       throw e;
     }
+  }
+
+  /** Guarda un enlace http/https como objeto .url (text/uri-list) y registra la fila. */
+  async createLink(ownerId: string, url: string, name?: string) {
+    const v = validarEnlace(url);
+    if ('error' in v) throw badRequest(v.error, [{ field: 'url', message: v.error }]);
+    const data = Buffer.from(v.url, 'utf8');
+    const key = `${ownerId}_${randomUUID()}.url`;
+    await this.storage.putBuffer(key, data, 'text/uri-list');
+    const row = await this.prisma.media.create({
+      data: { key, ownerId, name: (name?.trim() || v.host).slice(0, 200), contentType: 'text/uri-list', sizeBytes: BigInt(data.length) },
+    });
+    const item = await this.toItem(row);
+    return { key: item.key, name: item.name, contentType: item.contentType, sizeBytes: item.sizeBytes, url: item.url };
   }
 
   /** Comprueba que todas las claves existan y sean del profesor (para actividades). */

@@ -1,4 +1,4 @@
-import { detectKind, esTextoPlano, resolverTipo } from './file-type';
+import { ALLOWED, detectKind, esTextoPlano, resolverTipo } from './file-type';
 
 const b = (...parts: (number[] | string | Buffer)[]) =>
   Buffer.concat(parts.map((p) => (typeof p === 'string' ? Buffer.from(p, 'latin1') : Buffer.from(p as any))));
@@ -12,8 +12,7 @@ describe('detección por magic bytes', () => {
     ['webp', b('RIFF', [0, 0, 0, 0], 'WEBP', pad)],
     ['wav', b('RIFF', [0, 0, 0, 0], 'WAVE', pad)],
     ['mp4', b([0, 0, 0, 0x18], 'ftypisom', pad)],
-    ['webm', b([0x1a, 0x45, 0xdf, 0xa3], pad)],
-    ['ogg', b('OggS', pad)],
+    ['zip', b([0x50, 0x4b, 0x03, 0x04], pad)],
     ['mp3', b('ID3', pad)],
     ['mp3', b([0xff, 0xfb, 0x90, 0x00], pad)],
     ['txt', Buffer.from('Hola mundo, canción', 'utf8')],
@@ -53,5 +52,25 @@ describe('resolverTipo (extensión + contenido real)', () => {
     expect(resolverTipo('a.exe', b('MZ', pad))).toHaveProperty('error');
     expect(resolverTipo('sinextension', png)).toHaveProperty('error');
     expect(resolverTipo('a.svg', b('<svg/>'))).toHaveProperty('error');
+  });
+  it('webm y ogg ya no se permiten', () => {
+    expect(ALLOWED.webm).toBeUndefined();
+    expect(ALLOWED.ogg).toBeUndefined();
+    expect(resolverTipo('a.webm', b([0x1a, 0x45, 0xdf, 0xa3], pad))).toHaveProperty('error');
+    expect(resolverTipo('a.ogg', b('OggS', pad))).toHaveProperty('error');
+  });
+  it('otros Office se rechazan con mensaje claro', () => {
+    for (const e of ['doc', 'ppt', 'pptx', 'xls', 'xlsx', 'odt', 'ods', 'odp', 'rtf']) {
+      expect(resolverTipo(`a.${e}`, b([0x50, 0x4b, 0x03, 0x04], pad))).toEqual({
+        error: 'Por ahora solo se aceptan Word (.docx). Guarda el archivo como PDF y súbelo de nuevo.',
+      });
+    }
+  });
+  it('docx: exige zip real y declara text/html', () => {
+    expect(resolverTipo('a.docx', b([0x50, 0x4b, 0x03, 0x04], pad))).toEqual({ ext: 'docx', contentType: 'text/html' });
+    expect(resolverTipo('a.docx', b('%PDF-1.7', pad))).toHaveProperty('error');
+  });
+  it('tipos permitidos', () => {
+    expect(Object.keys(ALLOWED).sort()).toEqual(['docx', 'jpeg', 'jpg', 'm4a', 'mp3', 'mp4', 'pdf', 'png', 'txt', 'wav', 'webp']);
   });
 });

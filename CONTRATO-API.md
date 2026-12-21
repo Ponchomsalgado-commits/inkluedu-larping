@@ -35,7 +35,11 @@ Las imágenes las añade únicamente el desarrollador en `backend/assets/perfil/
 - `POST /activities` `{ templateId?, title, contentJson?, mediaKeys[], instructions?, settings?{letra,espaciado} }` → 201
 - `PATCH /activities/:id` mismos campos opcionales. `POST /activities/:id/archive` → 204
 - `GET /media` → `[{ key, name, contentType, sizeBytes, createdAt, url }]` (url firmada corta)
-- `POST /media/upload` multipart campo `file` → 201 `{ key, name, contentType, sizeBytes, url }`. Máx 50 MB, formatos: pdf,txt,png,jpg,jpeg,webp,mp4,webm,mp3,m4a,ogg,wav; validar tipo real (magic bytes).
+- `POST /media/upload` multipart campo `file` → 201 `{ key, name, contentType, sizeBytes, url }`. Máx 50 MB, formatos: pdf,docx,txt,png,jpg,jpeg,webp,mp4,mp3,m4a,wav (webm y ogg ya NO); validar tipo real (magic bytes).
+  - **docx** se convierte a HTML en el servidor (mammoth): se guarda solo el HTML, `contentType: "text/html"`, `name` conserva `Guia.docx`, key `.html`. Entrada <= 25 MB, HTML <= 10 MB. Mismo comportamiento con `upload-url` + `confirm` (la key devuelta por confirm termina en `.html`).
+  - Otros Office (doc, ppt, pptx, xls, xlsx, odt, ods, odp, rtf) -> 400 `UNSUPPORTED_FILE`: "Por ahora solo se aceptan Word (.docx). Guarda el archivo como PDF y súbelo de nuevo."
+- `POST /media/link` (PROFESOR) `{ url (http/https, <=2000), name? (<=200) }` -> 201 `{ key, name, contentType: "text/uri-list", sizeBytes, url }`. `name` por defecto = hostname. El objeto guardado (`.url`) contiene la URL en texto UTF-8; el cliente descarga `url` y lee la URL. Protocolos distintos de http/https -> 400 `VALIDATION_ERROR`.
+- contentType de material: application/pdf, text/html (docx), text/plain, image/*, video/mp4, audio/*, text/uri-list (enlace).
 
 ## Asignaciones / intentos
 - `POST /assignments` `{ activityId, classroomId, dueDate(ISO), allowLate? }` → 201 (crea snapshot)

@@ -6,6 +6,10 @@ export interface StorageService {
   getSignedUrl(key: string, ttlSec: number): Promise<string>;
   /** URL prefirmada de subida (PUT directo al almacenamiento). */
   createUploadUrl(key: string, contentType: string, ttlSec: number): Promise<{ url: string; headers: Record<string, string> }>;
+  /** Guarda un objeto pequeño ya en memoria (HTML convertido, enlaces .url). */
+  putBuffer(key: string, data: Buffer, contentType: string): Promise<void>;
+  /** Lee el objeto completo (solo para archivos acotados, p. ej. docx <= 25 MB). */
+  readAll(key: string): Promise<Buffer>;
   head(key: string): Promise<{ size: number } | null>;
   readHead(key: string, bytes: number): Promise<Buffer>;
   delete(key: string): Promise<void>;

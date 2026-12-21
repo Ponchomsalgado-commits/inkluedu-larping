@@ -33,3 +33,4 @@ Sin Docker: `cd backend && npm i && npx prisma migrate deploy && npm run start:d
 
 ## Puertos (compose)
 API `3100`, Postgres `5433`, SeaweedFS S3 `8333`, configurables con `API_PORT`, `DB_PORT`, `S3_PORT` en `.env`. Proxy de la web (Vite): `/api -> http://localhost:3100` (`web/vite.config.js`, `server.proxy`, un solo `target`); móvil: base URL `http://10.0.2.2:3100/api/v1` (emulador) o `http://<IP-LAN>:3100/api/v1` (dispositivo).
+11. **Material: docx y enlaces.** `.docx` se convierte a HTML con `mammoth` al subirlo (el original no se guarda; `text/html`, key `.html`, conversión serializada en memoria). Se quitan webm y ogg; otros Office se rechazan con `UNSUPPORTED_FILE`. Nuevo `POST /media/link` guarda un objeto `.url` (`text/uri-list`).

@@ -1,19 +1,19 @@
 /** Detección del tipo real por magic bytes (no se confía en extensión ni en Content-Type del cliente). */
-export type DetectedKind = 'pdf' | 'png' | 'jpeg' | 'webp' | 'wav' | 'mp4' | 'webm' | 'mp3' | 'ogg' | 'txt';
+export type DetectedKind = 'pdf' | 'png' | 'jpeg' | 'webp' | 'wav' | 'mp4' | 'mp3' | 'txt' | 'zip';
 
 /** extensión permitida -> tipos reales aceptados + Content-Type que se guarda. */
 export const ALLOWED: Record<string, { kinds: DetectedKind[]; contentType: string }> = {
   pdf: { kinds: ['pdf'], contentType: 'application/pdf' },
+  // docx: se convierte a HTML al subirlo (ver docx.ts); el contentType final es text/html.
+  docx: { kinds: ['zip'], contentType: 'text/html' },
   txt: { kinds: ['txt'], contentType: 'text/plain' },
   png: { kinds: ['png'], contentType: 'image/png' },
   jpg: { kinds: ['jpeg'], contentType: 'image/jpeg' },
   jpeg: { kinds: ['jpeg'], contentType: 'image/jpeg' },
   webp: { kinds: ['webp'], contentType: 'image/webp' },
   mp4: { kinds: ['mp4'], contentType: 'video/mp4' },
-  webm: { kinds: ['webm'], contentType: 'video/webm' },
   mp3: { kinds: ['mp3'], contentType: 'audio/mpeg' },
   m4a: { kinds: ['mp4'], contentType: 'audio/mp4' },
-  ogg: { kinds: ['ogg'], contentType: 'audio/ogg' },
   wav: { kinds: ['wav'], contentType: 'audio/wav' },
 };
 
@@ -29,8 +29,7 @@ export function detectKind(buf: Buffer): DetectedKind | null {
     if (f === 'WAVE') return 'wav';
   }
   if (buf.length >= 12 && ascii(buf, 4, 8) === 'ftyp') return 'mp4';
-  if (buf.length >= 4 && buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3) return 'webm';
-  if (buf.length >= 4 && ascii(buf, 0, 4) === 'OggS') return 'ogg';
+  if (buf.length >= 4 && buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04) return 'zip';
   if (buf.length >= 3 && ascii(buf, 0, 3) === 'ID3') return 'mp3';
   if (buf.length >= 2 && buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0) return 'mp3';
   if (esTextoPlano(buf)) return 'txt';
@@ -53,6 +52,16 @@ export function esTextoPlano(buf: Buffer): boolean {
   return false;
 }
 
+/** Otros formatos de Office/OpenDocument: no se aceptan (solo .docx). */
+export const OFFICE_NO_SOPORTADO = ['doc', 'ppt', 'pptx', 'xls', 'xlsx', 'odt', 'ods', 'odp', 'rtf'];
+export const MSG_OFFICE = 'Por ahora solo se aceptan Word (.docx). Guarda el archivo como PDF y súbelo de nuevo.';
+
+/** Content-Type de los objetos que genera el backend (no están en ALLOWED por extensión de subida). */
+export const CONTENT_TYPE_POR_EXT: Record<string, string> = {
+  html: 'text/html; charset=utf-8',
+  url: 'text/uri-list; charset=utf-8',
+};
+
 export const extensionDe = (name: string) => {
   const i = name.lastIndexOf('.');
   return i < 0 ? '' : name.slice(i + 1).toLowerCase();
@@ -62,6 +71,7 @@ export const extensionDe = (name: string) => {
 export function resolverTipo(name: string, head: Buffer): { ext: string; contentType: string } | { error: string } {
   const ext = extensionDe(name);
   const rule = ALLOWED[ext];
+  if (OFFICE_NO_SOPORTADO.includes(ext)) return { error: MSG_OFFICE };
   if (!rule) return { error: `Formato no permitido (.${ext || 'sin extensión'})` };
   const kind = detectKind(head);
   if (!kind || !rule.kinds.includes(kind)) return { error: 'El contenido del archivo no coincide con su extensión' };

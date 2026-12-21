@@ -63,9 +63,40 @@ describe('Media (e2e)', () => {
     expect(r.body.contentType).toBe('audio/mp4');
     const mp3 = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(30)]);
     expect((await upload(t, mp3, 'a.mp3')).status).toBe(201);
-    expect((await upload(t, Buffer.concat([Buffer.from('OggS'), Buffer.alloc(30)]), 'a.ogg')).status).toBe(201);
-    expect((await upload(t, Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(30)]), 'a.webm')).status).toBe(201);
+    expect((await upload(t, Buffer.concat([Buffer.from('OggS'), Buffer.alloc(30)]), 'a.ogg')).status).toBe(400);
+    expect((await upload(t, Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(30)]), 'a.webm')).status).toBe(400);
+    const office = await upload(t, Buffer.concat([Buffer.from([0x50, 0x4b, 3, 4]), Buffer.alloc(30)]), 'hoja.xlsx');
+    expect(office.status).toBe(400);
+    expect(office.body.code).toBe('UNSUPPORTED_FILE');
     // JPEG: cubierto en el unit test de file-type (el antivirus local bloquea JPEG sintéticos sobre HTTP loopback).
+  });
+
+  it('docx se convierte a HTML (text/html, key .html); zip inválido -> 400; enlaces', async () => {
+    const t = await registrar(ctx, 'PROFESOR');
+    const JSZip = require('jszip');
+    const z = new JSZip();
+    z.file('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+    z.file('_rels/.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+    z.file('word/document.xml', '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Hola</w:t></w:r></w:p></w:body></w:document>');
+    const docx = await z.generateAsync({ type: 'nodebuffer' });
+    const r = await upload(t, docx, 'Guia.docx');
+    expect(r.status).toBe(201);
+    expect(r.body).toMatchObject({ name: 'Guia.docx', contentType: 'text/html' });
+    expect(r.body.key).toMatch(/\.html$/);
+    const f = await ctx.http().get(r.body.url.replace('http://localhost:3000', ''));
+    expect(f.headers['content-type']).toContain('text/html');
+    expect(f.text).toContain('<p>Hola</p>');
+    const malo = await upload(t, Buffer.concat([Buffer.from([0x50, 0x4b, 3, 4]), Buffer.alloc(40, 1)]), 'roto.docx');
+    expect(malo.status).toBe(400);
+    expect(malo.body.code).toBe('UNSUPPORTED_FILE');
+
+    const l = await ctx.http().post('/api/v1/media/link').set(t.auth).send({ url: 'https://example.com/clase' });
+    expect(l.status).toBe(201);
+    expect(l.body).toMatchObject({ name: 'example.com', contentType: 'text/uri-list' });
+    expect(l.body.key).toMatch(/\.url$/);
+    for (const url of ['javascript:alert(1)', 'file:///etc/passwd', 'data:text/html,x', 'ftp://x.com']) {
+      expect((await ctx.http().post('/api/v1/media/link').set(t.auth).send({ url })).status).toBe(400);
+    }
   });
 
   it('[M-24] límite de 50 MB -> 413 problem+json y no queda basura en el directorio temporal', async () => {

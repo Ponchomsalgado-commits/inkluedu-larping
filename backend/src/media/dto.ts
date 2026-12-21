@@ -31,6 +31,13 @@ export class UploadUrlResponseDto {
   expiresIn: number;
 }
 
+export class CreateLinkDto {
+  /** URL http/https del enlace (máx. 2000 caracteres). */
+  @IsString() @MinLength(1) @MaxLength(2000) url: string;
+  /** Nombre a mostrar (por defecto, el hostname). */
+  @IsOptional() @IsString() @MaxLength(200) name?: string;
+}
+
 export class ConfirmDto {
   @IsOptional() @IsString() @MaxLength(200) name?: string;
 }

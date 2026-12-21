@@ -64,6 +64,16 @@ export class S3StorageService implements StorageService {
     );
   }
 
+  async putBuffer(key: string, data: Buffer, contentType: string) {
+    await this.ensureBucket();
+    await this.client.send(new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: data, ContentType: contentType, ContentLength: data.length }));
+  }
+
+  async readAll(key: string) {
+    const r = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+    return Buffer.from(await r.Body!.transformToByteArray());
+  }
+
   getSignedUrl(key: string, ttlSec: number) {
     return getSignedUrl(this.signer, new GetObjectCommand({ Bucket: this.bucket, Key: key }), { expiresIn: ttlSec });
   }

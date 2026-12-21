@@ -72,6 +72,15 @@ export class LocalStorageService implements StorageService {
     return { url: this.urlFor('PUT', key, ttlSec), headers: {} };
   }
 
+  async putBuffer(key: string, data: Buffer, _contentType: string) {
+    await fs.mkdir(this.dir, { recursive: true });
+    await fs.writeFile(this.pathOf(key), data);
+  }
+
+  async readAll(key: string) {
+    return fs.readFile(this.pathOf(key));
+  }
+
   openRead(key: string) {
     return createReadStream(this.pathOf(key));
   }

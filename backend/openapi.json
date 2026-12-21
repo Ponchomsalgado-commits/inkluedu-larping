@@ -1063,6 +1063,42 @@
         ]
       }
     },
+    "/media/link": {
+      "post": {
+        "operationId": "mediaLink",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "media"
+        ]
+      }
+    },
     "/media/upload-url": {
       "post": {
         "operationId": "mediaUploadUrl",
@@ -2567,6 +2603,10 @@
         "properties": {}
       },
       "UploadResponseDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateLinkDto": {
         "type": "object",
         "properties": {}
       },
