@@ -90,17 +90,24 @@ if (-not (Test-Path .env)) {
   Set-Content .env $e -Encoding utf8
   Write-Host 'Creado .env con secretos aleatorios.'
 }
-docker compose up -d --build
+# -V: si la API se recrea, renueva su volumen anonimo /app/node_modules (si no, conserva dependencias viejas, p.ej. sin mammoth).
+# Los datos (pg_data, storage_data) son volumenes con nombre: -V no los toca.
+docker compose up -d --build -V
+if ($LASTEXITCODE -ne 0) {
+  throw 'docker compose up --build fallo (suele ser la red hacia Docker Hub: "TLS handshake timeout"). Corre de nuevo npm start; si persiste: docker compose build api'
+}
 $pApi = Leer-Env 'API_PORT' 3100
 Write-Host "Esperando a la API en el puerto $pApi ..."
 $ok = $false
 1..60 | ForEach-Object {
   if (-not $ok) {
-    try { if ((Invoke-RestMethod "http://localhost:$pApi/api/v1/health" -TimeoutSec 3).status -eq 'ok') { $ok = $true } } catch { Start-Sleep 3 }
+    try { if ((Invoke-RestMethod "http://localhost:$pApi/api/v1/health" -TimeoutSec 3).status -eq 'ok') { $ok = $true } } catch { }
+    if (-not $ok) { Start-Sleep 3 }
   }
 }
 if (-not $ok) { throw 'La API no respondio. Revisa: docker compose logs api' }
 docker compose exec -T api npm run seed
+if ($LASTEXITCODE -ne 0) { Write-Host 'AVISO: el seed fallo; puede que falten los usuarios de prueba. Revisa: docker compose logs api' -ForegroundColor Yellow }
 
 $procesos = @()
 
@@ -124,13 +131,13 @@ if ($Movil -eq 'ninguno') {
   Write-Host 'La movil ya responde en 5175; se reutiliza.'
 } else {
   switch ($Movil) {
-    'chrome'   { $api = 'http://localhost:3100'; $dispositivo = '-d chrome --web-port 5175' }
-    'emulador' { $api = 'http://10.0.2.2:3100'; $dispositivo = '' }
+    'chrome'   { $api = "http://localhost:$pApi"; $dispositivo = '-d chrome --web-port 5175' }
+    'emulador' { $api = "http://10.0.2.2:$pApi"; $dispositivo = '' }
     'telefono' {
       $ip = (Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' } |
         Select-Object -First 1).IPv4Address.IPAddress
       if (-not $ip) { throw 'No pude detectar la IP del PC. Usa: flutter run --dart-define=API_URL=http://TU_IP:3100' }
-      $api = "http://${ip}:3100"; $dispositivo = ''
+      $api = "http://${ip}:$pApi"; $dispositivo = ''
       Write-Host "Telefono: usa la IP $ip. Si no conecta, abre el puerto 3100 en el Firewall de Windows (ver SETUP.md)." -ForegroundColor Yellow
     }
   }
@@ -143,8 +150,24 @@ if ($Movil -eq 'ninguno') {
 # Registro de lo lanzado (para que -Apagar solo cierre esto)
 @{ pids = $procesos; movil = $Movil; inicio = (Get-Date).ToString('s') } | ConvertTo-Json | Set-Content $archivoPid -Encoding utf8
 
+# Esperar a que web y movil (Chrome) abran de verdad; antes se decia "LISTO" sin comprobarlo.
+function Esperar-Puerto([int]$p, [int]$seg) {
+  $fin = (Get-Date).AddSeconds($seg)
+  while ((Get-Date) -lt $fin) { if (Puerto-Abierto $p) { return $true }; Start-Sleep 3 }
+  return $false
+}
+$fallos = @()
+Write-Host "`n  Esperando a que web y movil abran (el primer arranque de Flutter tarda 1-3 min)..." -ForegroundColor DarkGray
+if (-not (Esperar-Puerto 5174 120)) { $fallos += 'Web profesor (5174): no abrio. Mira la ventana "InkluEdu web".' }
+if ($Movil -eq 'chrome' -and -not (Esperar-Puerto 5175 240)) { $fallos += 'Movil (5175): no abrio. Mira la ventana "InkluEdu movil"; ahi esta el error de flutter.' }
+
 $base = "http://localhost:$pApi"
-Write-Host "`n  ==================== INKLUEDU LISTO ====================" -ForegroundColor Green
+if ($fallos.Count -eq 0) {
+  Write-Host "`n  ==================== INKLUEDU LISTO ====================" -ForegroundColor Green
+} else {
+  Write-Host "`n  ============ INKLUEDU PRENDIO CON PROBLEMAS ============" -ForegroundColor Yellow
+  $fallos | ForEach-Object { Write-Host "  ! $_" -ForegroundColor Yellow }
+}
 
 Write-Host "`n  SERVICIOS" -ForegroundColor Cyan
 Fila 'Web profesor' 'http://localhost:5174'
