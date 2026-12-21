@@ -84,9 +84,7 @@ class _VisorHtmlState extends State<VisorHtml> {
       final t = widget.obtenerHtml != null
           ? await widget.obtenerHtml!()
           : utf8.decode(
-              await (await Servicios.I.material.descargar(
-                widget.item,
-              )).readAsBytes(),
+              await Servicios.I.material.bytes(widget.item),
               allowMalformed: true,
             );
       if (mounted) setState(() => _html = t);

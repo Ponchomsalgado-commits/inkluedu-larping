@@ -389,8 +389,8 @@ class _TextoViewState extends State<_TextoView> {
 
   Future<void> _cargar() async {
     try {
-      final f = await Servicios.I.material.descargar(widget.item);
-      final t = utf8.decode(await f.readAsBytes(), allowMalformed: true);
+      final b = await Servicios.I.material.bytes(widget.item);
+      final t = utf8.decode(b, allowMalformed: true);
       if (mounted) setState(() => _texto = t);
     } catch (_) {
       if (mounted) {

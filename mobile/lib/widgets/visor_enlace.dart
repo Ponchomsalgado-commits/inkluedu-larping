@@ -50,9 +50,7 @@ class _VisorEnlaceState extends State<VisorEnlace> {
       final t = widget.obtenerTexto != null
           ? await widget.obtenerTexto!()
           : utf8.decode(
-              await (await Servicios.I.material.descargar(
-                widget.item,
-              )).readAsBytes(),
+              await Servicios.I.material.bytes(widget.item),
               allowMalformed: true,
             );
       final u = urlWebSegura(t);
