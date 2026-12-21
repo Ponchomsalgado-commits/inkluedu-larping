@@ -20,6 +20,16 @@ const enDias = (dias, hora = 18) => {
   return aInputLocal(d);
 };
 
+/** Atajos de fecha límite: [días desde hoy, texto]. Siempre a las 18:00. */
+export const ATAJOS_FECHA = [
+  [1, 'Mañana'],
+  [2, 'Pasado mañana'],
+  [3, 'En 3 días'],
+  [7, 'En 1 semana'],
+  [14, 'En 2 semanas'],
+  [21, 'En 3 semanas'],
+];
+
 export const resumenSalones = (n) => `${n} ${n === 1 ? 'salón' : 'salones'}`;
 
 /**
@@ -148,8 +158,12 @@ export default function AsignarActividad({ actividadesIniciales = [], salonFijo 
           <input type="datetime-local" value={dueDate} onChange={(e) => setDueDate(e.target.value)} required />
         </label>
         <div className="filtros" role="group" aria-label="Atajos de fecha">
-          <button type="button" className="btn btn-sec btn-chico" onClick={() => setDueDate(enDias(1))}>Mañana</button>
-          <button type="button" className="btn btn-sec btn-chico" onClick={() => setDueDate(enDias(7))}>En una semana</button>
+          {ATAJOS_FECHA.map(([dias, texto]) => {
+            const valor = enDias(dias);
+            return (
+              <button key={dias} type="button" className="btn btn-sec btn-chico" aria-pressed={dueDate === valor} onClick={() => setDueDate(valor)}>{texto}</button>
+            );
+          })}
         </div>
         <label className="radio-linea">
           <input type="checkbox" checked={allowLate} onChange={(e) => setAllowLate(e.target.checked)} />

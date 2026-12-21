@@ -52,6 +52,19 @@ describe('AsignarActividad', () => {
     expect(bulk).not.toHaveBeenCalled();
   });
 
+  it('ofrece atajos de fecha de mañana a 3 semanas', async () => {
+    const u = userEvent.setup();
+    renderConApp(<AsignarActividad actividadesIniciales={['a1']} />);
+    const grupo = await screen.findByRole('group', { name: 'Atajos de fecha' });
+    const textos = [...grupo.querySelectorAll('button')].map((b) => b.textContent);
+    expect(textos).toEqual(['Mañana', 'Pasado mañana', 'En 3 días', 'En 1 semana', 'En 2 semanas', 'En 3 semanas']);
+    await u.click(screen.getByRole('button', { name: 'En 2 semanas' }));
+    const esperado = manana();
+    esperado.setDate(esperado.getDate() + 13);
+    expect(new Date(screen.getByLabelText('Entrega hasta').value).getTime()).toBe(esperado.getTime());
+    expect(screen.getByRole('button', { name: 'En 2 semanas' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('publica una actividad preseleccionada en los salones elegidos con POST bulk', async () => {
     const u = userEvent.setup();
     const onTerminado = vi.fn();
@@ -97,7 +110,7 @@ describe('AsignarActividad', () => {
     expect(salon).toBeDisabled();
     expect(screen.queryByRole('checkbox', { name: /Grupo 3A/ })).not.toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: /^Sumas/ }));
-    await u.click(screen.getByRole('button', { name: 'En una semana' }));
+    await u.click(screen.getByRole('button', { name: 'En 1 semana' }));
     await u.click(screen.getByRole('button', { name: 'Publicar' }));
     await waitFor(() => expect(bulk).toHaveBeenCalledWith(expect.objectContaining({ activityId: 'a1', classroomIds: ['c2'] })));
   });
