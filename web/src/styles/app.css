@@ -69,7 +69,7 @@
 main { max-width: 1120px; margin: 0 auto; padding: var(--esp-xl) var(--esp-xl) 4rem; }
 main:focus { outline: none; }
 /* Páginas con tablas o muchas tarjetas: aprovechan más ancho de pantalla (derecha e izquierda). */
-main:has(.pagina-ancha) { max-width: 1480px; padding-left: clamp(var(--esp-l), 3vw, var(--esp-xxl)); padding-right: clamp(var(--esp-l), 3vw, var(--esp-xxl)); }
+main:has(.pagina-ancha) { width: 100%; box-sizing: border-box; max-width: 1480px; padding-left: clamp(var(--esp-l), 3vw, var(--esp-xxl)); padding-right: clamp(var(--esp-l), 3vw, var(--esp-xxl)); }
 .pagina > * + section, .pagina > section + section { margin-top: var(--esp-xxl); }
 .pagina-estrecha { max-width: 30rem; }
 .titulo-fila { display: flex; gap: var(--esp-l); align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: var(--esp-l); }
