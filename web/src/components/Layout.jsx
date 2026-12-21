@@ -50,35 +50,38 @@ export function MenuUsuario({ usuario, onSalir }) {
         </span>
       </summary>
       <div className="mu-panel">
-        <h2>Lectura</h2>
-        <p className="ayuda" id="ml-tam">Tamaño de letra</p>
-        <div className="grupo" role="group" aria-labelledby="ml-tam">
-          {TAMANOS.map((t) => (
-            <button key={t} type="button" className="btn btn-sec btn-chico" aria-pressed={prefs.tamano === t} onClick={() => cambiar({ tamano: t })}>
-              {t}%
-            </button>
-          ))}
-        </div>
-        <div className="grupo">
-          <button type="button" className="btn btn-sec btn-chico" aria-pressed={prefs.contraste} onClick={() => cambiar({ contraste: !prefs.contraste })}>
+        <h2 className="mu-titulo">Ajustes</h2>
+        <section className="mu-seccion" aria-labelledby="ml-lectura">
+          <h3 id="ml-lectura">Lectura</h3>
+          <p className="mu-etiqueta" id="ml-tam">Tamaño de letra</p>
+          <div className="mu-segmentos" role="group" aria-labelledby="ml-tam">
+            {TAMANOS.map((t) => (
+              <button key={t} type="button" aria-pressed={prefs.tamano === t} onClick={() => cambiar({ tamano: t })}>
+                {t}%
+              </button>
+            ))}
+          </div>
+          <button type="button" className="mu-interruptor" aria-pressed={prefs.contraste} onClick={() => cambiar({ contraste: !prefs.contraste })}>
             Alto contraste
+            <span className="mu-switch" aria-hidden="true" />
           </button>
-        </div>
-        <h2>Apariencia</h2>
-        <div className="grupo">
-          <button type="button" className="btn btn-sec btn-chico" aria-pressed={prefs.tema === 'oscuro'} onClick={() => cambiar({ tema: prefs.tema === 'oscuro' ? 'claro' : 'oscuro' })}>
+        </section>
+        <section className="mu-seccion" aria-labelledby="ml-apariencia">
+          <h3 id="ml-apariencia">Apariencia</h3>
+          <button type="button" className="mu-interruptor" aria-pressed={prefs.tema === 'oscuro'} onClick={() => cambiar({ tema: prefs.tema === 'oscuro' ? 'claro' : 'oscuro' })}>
             Modo oscuro
+            <span className="mu-switch" aria-hidden="true" />
           </button>
-        </div>
-        <p className="ayuda" id="ml-acento">Color de acento</p>
-        <div className="grupo" role="group" aria-labelledby="ml-acento">
-          {ACENTOS.map((a) => (
-            <button key={a} type="button" className={`btn btn-sec btn-chico acento-${a}`} aria-pressed={prefs.acento === a} onClick={() => cambiar({ acento: a })}>
-              <span className="muestra-acento" aria-hidden="true" />
-              {NOMBRE_ACENTO[a]}
-            </button>
-          ))}
-        </div>
+          <p className="mu-etiqueta" id="ml-acento">Color de acento</p>
+          <div className="mu-acentos" role="group" aria-labelledby="ml-acento">
+            {ACENTOS.map((a) => (
+              <button key={a} type="button" className={`acento-${a}`} aria-pressed={prefs.acento === a} onClick={() => cambiar({ acento: a })}>
+                <span className="muestra-acento" aria-hidden="true" />
+                {NOMBRE_ACENTO[a]}
+              </button>
+            ))}
+          </div>
+        </section>
         {onSalir && (
           <button type="button" className="btn btn-sec mu-salir" onClick={onSalir}>
             Cerrar sesión
