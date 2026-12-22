@@ -18,8 +18,9 @@ import AsignarActividad from './AsignarActividad';
 import PublicarEnSalon from '../PublicarEnSalon';
 
 const lista = [
-  { id: 'a1', title: 'Sumas', template: null, questionCount: 0 },
-  { id: 'a2', title: 'Restas', template: null, questionCount: 0 },
+  { id: 'a1', title: 'Sumas', template: { type: 'seleccionar_objetivo', skin: 'granja', displayName: 'Seleccionar objetivo' }, questionCount: 3 },
+  { id: 'a2', title: 'Restas', template: { type: 'seleccionar_objetivo', skin: 'granja', displayName: 'Seleccionar objetivo' }, questionCount: 3 },
+  { id: 'a3', title: 'Lectura', template: null, questionCount: 0 }, // solo material: sin minijuego
 ];
 const manana = () => { const d = new Date(Date.now() + 864e5); d.setHours(18, 0, 0, 0); return d; };
 
@@ -126,5 +127,52 @@ describe('AsignarActividad', () => {
     await u.click(screen.getByRole('button', { name: 'En 1 semana' }));
     await u.click(screen.getByRole('button', { name: 'Publicar' }));
     await waitFor(() => expect(bulk).toHaveBeenCalledWith(expect.objectContaining({ activityId: 'a1', classroomIds: ['c2'] })));
+  });
+
+  describe('actividades de solo material (sin minijuego)', () => {
+    it('no pide ni permite fecha de entrega y publica con dueDate null', async () => {
+      const u = userEvent.setup();
+      renderConApp(<AsignarActividad />);
+      await u.click(await screen.findByRole('button', { name: /^Lectura/ }));
+      await u.click(screen.getByRole('checkbox', { name: /Grupo 3A/ }));
+
+      expect(screen.queryByLabelText('Entrega hasta')).not.toBeInTheDocument();
+      expect(screen.queryByRole('switch', { name: 'Fecha de entrega obligatoria' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Mañana' })).not.toBeInTheDocument();
+      expect(screen.getByRole('note')).toHaveTextContent('solo material didáctico');
+
+      await u.click(screen.getByRole('button', { name: 'Publicar' }));
+      await waitFor(() => expect(bulk).toHaveBeenCalledTimes(1));
+      expect(bulk).toHaveBeenCalledWith(expect.objectContaining({ activityId: 'a3', classroomIds: ['c1'], dueDate: null }));
+      expect(screen.queryByText('Elige la fecha límite.')).not.toBeInTheDocument();
+    });
+
+    it('al mezclar con una con minijuego: la fecha se pide y solo se aplica a la del minijuego', async () => {
+      const u = userEvent.setup();
+      renderConApp(<AsignarActividad />);
+      await u.click(await screen.findByRole('button', { name: /^Sumas/ }));
+      await u.click(screen.getByRole('button', { name: /^Lectura/ }));
+      await u.click(screen.getByRole('checkbox', { name: /Grupo 3A/ }));
+
+      expect(screen.getByLabelText('Entrega hasta')).toBeInTheDocument();
+      expect(screen.getByRole('note')).toHaveTextContent('1 de las actividades elegidas es solo material didáctico');
+
+      await u.click(screen.getByRole('button', { name: 'Mañana' }));
+      await u.click(screen.getByRole('button', { name: 'Publicar 2 actividades' }));
+      await waitFor(() => expect(bulk).toHaveBeenCalledTimes(2));
+      const porActividad = Object.fromEntries(bulk.mock.calls.map(([p]) => [p.activityId, p.dueDate]));
+      expect(porActividad.a1).toEqual(expect.any(String)); // con minijuego: lleva la fecha
+      expect(porActividad.a3).toBeNull(); // solo material: sin fecha
+    });
+
+    it('si quitas la actividad de solo material, vuelve a pedirse la fecha', async () => {
+      const u = userEvent.setup();
+      renderConApp(<AsignarActividad actividadesIniciales={['a3']} />);
+      await screen.findByRole('button', { name: /^Lectura/ });
+      await waitFor(() => expect(screen.queryByLabelText('Entrega hasta')).not.toBeInTheDocument());
+      await u.click(screen.getByRole('button', { name: /^Lectura/ })); // la deselecciona
+      await u.click(screen.getByRole('button', { name: /^Sumas/ }));
+      expect(screen.getByLabelText('Entrega hasta')).toBeInTheDocument();
+    });
   });
 });

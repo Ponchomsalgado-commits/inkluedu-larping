@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import SelectorActividades from './SelectorActividades';
-import { useSalonesAsignables } from './consultas';
+import { useActividades, useSalonesAsignables } from './consultas';
 import { Cargando, ErrorEstado } from '../Estados';
 import { publicarEnVarios } from '../../services/assignmentService';
 import { mensajeDeError } from '../shared/errorHandler';
@@ -30,6 +30,9 @@ export const ATAJOS_FECHA = [
   [21, 'En 3 semanas'],
 ];
 
+/** Una actividad tiene minijuego si lleva plantilla; sin ella es solo material didáctico (no se entrega). */
+export const tieneMinijuego = (a) => Boolean(a?.template);
+
 export const resumenSalones = (n) => `${n} ${n === 1 ? 'salón' : 'salones'}`;
 
 /**
@@ -41,6 +44,7 @@ export const resumenSalones = (n) => `${n} ${n === 1 ? 'salón' : 'salones'}`;
 export default function AsignarActividad({ actividadesIniciales = [], salonFijo = null, onTerminado, onCancelar }) {
   const qc = useQueryClient();
   const salones = useSalonesAsignables();
+  const catalogo = useActividades(false);
   const [actividades, setActividades] = useState(actividadesIniciales);
   const [elegidos, setElegidos] = useState(salonFijo ? [salonFijo] : []);
   const [dueDate, setDueDate] = useState('');
@@ -50,9 +54,10 @@ export default function AsignarActividad({ actividadesIniciales = [], salonFijo 
   const [resultado, setResultado] = useState(null);
 
   const publicar = useMutation({
-    mutationFn: async ({ ids, salonesIds, fecha, tarde }) => {
+    mutationFn: async ({ ids, salonesIds, fecha, tarde, sinFecha }) => {
       // Una petición por actividad (el contrato es por actividad); cada una es todo o nada.
-      const res = await Promise.allSettled(ids.map((activityId) => publicarEnVarios({ activityId, classroomIds: salonesIds, dueDate: fecha, allowLate: tarde })));
+      // Las de solo material no llevan fecha de entrega (no hay nada que entregar).
+      const res = await Promise.allSettled(ids.map((activityId) => publicarEnVarios({ activityId, classroomIds: salonesIds, dueDate: sinFecha.has(activityId) ? null : fecha, allowLate: tarde })));
       return res.map((r, i) => ({ activityId: ids[i], ok: r.status === 'fulfilled', error: r.status === 'rejected' ? mensajeDeError(r.reason) : null }));
     },
     onSettled: (_d, _e, vars) => {
@@ -66,20 +71,28 @@ export default function AsignarActividad({ actividadesIniciales = [], salonFijo 
   const lista = salones.data || [];
   const todos = lista.length > 0 && elegidos.length === lista.length;
 
+  // ¿Alguna de las elegidas tiene minijuego? Solo entonces tiene sentido pedir fecha de entrega.
+  const catalogoListo = Boolean(catalogo.data);
+  const soloMaterialIds = new Set((catalogo.data || []).filter((a) => !tieneMinijuego(a)).map((a) => a.id));
+  const sinFecha = new Set(actividades.filter((id) => soloMaterialIds.has(id)));
+  const hayElegidas = actividades.length > 0 && catalogoListo;
+  const todasSoloMaterial = hayElegidas && sinFecha.size === actividades.length;
+  const algunaSoloMaterial = sinFecha.size > 0 && !todasSoloMaterial;
+
   const enviar = (e) => {
     e.preventDefault();
     const fallos = [];
     if (!actividades.length) fallos.push('Elige al menos una actividad.');
     if (!elegidos.length) fallos.push('Elige al menos un salón.');
     if (elegidos.length > MAX_SALONES) fallos.push(`Puedes publicar en un máximo de ${MAX_SALONES} salones a la vez.`);
-    if (conFecha) {
+    if (conFecha && !todasSoloMaterial) {
       if (!dueDate) fallos.push('Elige la fecha límite.');
       else if (new Date(dueDate) <= new Date()) fallos.push('La fecha límite ya pasó. Elige una fecha futura.');
     }
     setErrores(fallos);
     if (fallos.length) return;
     publicar.mutate(
-      { ids: actividades, salonesIds: elegidos, fecha: conFecha ? new Date(dueDate).toISOString() : null, tarde: allowLate },
+      { ids: actividades, salonesIds: elegidos, fecha: conFecha && !todasSoloMaterial ? new Date(dueDate).toISOString() : null, tarde: allowLate, sinFecha },
       { onSuccess: (r) => setResultado(r) },
     );
   };
@@ -156,31 +169,45 @@ export default function AsignarActividad({ actividadesIniciales = [], salonFijo 
 
       <section aria-labelledby="as-fecha" className="ac-paso">
         <h3 id="as-fecha" className="h3"><span className="ac-num" aria-hidden="true">3</span> Fecha límite</h3>
-        <label className="interruptor">
-          <input type="checkbox" role="switch" checked={conFecha} onChange={(e) => setConFecha(e.target.checked)} />
-          <span className="interruptor-pista" aria-hidden="true" />
-          <span>Fecha de entrega obligatoria</span>
-        </label>
-        {!conFecha ? (
-          <p className="ayuda">Sin fecha límite: tus alumnos pueden hacerla cuando quieran y nunca aparece como atrasada.</p>
+        {todasSoloMaterial ? (
+          <p className="ayuda" role="note">
+            {actividades.length === 1 ? 'Esta actividad es solo material didáctico' : 'Estas actividades son solo material didáctico'}: no hay minijuego que entregar, así que no lleva fecha límite.
+            Tus alumnos la verán en cuanto la publiques.
+          </p>
         ) : (
           <>
-            <label className="campo">
-              <span>Entrega hasta</span>
-              <input type="datetime-local" value={dueDate} onChange={(e) => setDueDate(e.target.value)} required />
+            <label className="interruptor">
+              <input type="checkbox" role="switch" checked={conFecha} onChange={(e) => setConFecha(e.target.checked)} />
+              <span className="interruptor-pista" aria-hidden="true" />
+              <span>Fecha de entrega obligatoria</span>
             </label>
-            <div className="filtros" role="group" aria-label="Atajos de fecha">
-              {ATAJOS_FECHA.map(([dias, texto]) => {
-                const valor = enDias(dias);
-                return (
-                  <button key={dias} type="button" className="btn btn-sec btn-chico" aria-pressed={dueDate === valor} onClick={() => setDueDate(valor)}>{texto}</button>
-                );
-              })}
-            </div>
-            <label className="radio-linea">
-              <input type="checkbox" checked={allowLate} onChange={(e) => setAllowLate(e.target.checked)} />
-              Permitir entregas tardías (se marcan como tarde)
-            </label>
+            {algunaSoloMaterial && (
+              <p className="ayuda" role="note">
+                {sinFecha.size === 1 ? '1 de las actividades elegidas es solo material didáctico' : `${sinFecha.size} de las actividades elegidas son solo material didáctico`} y se publicará sin fecha límite: no hay nada que entregar.
+              </p>
+            )}
+            {!conFecha ? (
+              <p className="ayuda">Sin fecha límite: tus alumnos pueden hacerla cuando quieran y nunca aparece como atrasada.</p>
+            ) : (
+              <>
+                <label className="campo">
+                  <span>Entrega hasta</span>
+                  <input type="datetime-local" value={dueDate} onChange={(e) => setDueDate(e.target.value)} required />
+                </label>
+                <div className="filtros" role="group" aria-label="Atajos de fecha">
+                  {ATAJOS_FECHA.map(([dias, texto]) => {
+                    const valor = enDias(dias);
+                    return (
+                      <button key={dias} type="button" className="btn btn-sec btn-chico" aria-pressed={dueDate === valor} onClick={() => setDueDate(valor)}>{texto}</button>
+                    );
+                  })}
+                </div>
+                <label className="radio-linea">
+                  <input type="checkbox" checked={allowLate} onChange={(e) => setAllowLate(e.target.checked)} />
+                  Permitir entregas tardías (se marcan como tarde)
+                </label>
+              </>
+            )}
           </>
         )}
       </section>

@@ -3040,6 +3040,10 @@
           "classroomName": {
             "type": "string"
           },
+          "templateType": {
+            "type": "string",
+            "nullable": true
+          },
           "dueDate": {
             "type": "string",
             "nullable": true
@@ -3073,6 +3077,7 @@
           "title",
           "classroomId",
           "classroomName",
+          "templateType",
           "dueDate",
           "allowLate",
           "instructions",

@@ -9,6 +9,7 @@ import { formatearTamano, tipoDeMaterial } from './shared/materialUtils';
 
 /** Estado inicial del formulario a partir del detalle que devuelve el servidor. */
 const desdeDetalle = (d) => ({
+  soloMaterial: !d.templateType, // sin minijuego no hay nada que entregar: no lleva fecha
   conFecha: Boolean(d.dueDate),
   dueDate: d.dueDate ? aInputLocal(new Date(d.dueDate)) : '',
   allowLate: d.allowLate,
@@ -38,8 +39,8 @@ function Formulario({ detalle, onGuardado, onCancelar }) {
   const enviar = (e) => {
     e.preventDefault();
     const fallos = [];
-    const due = f.conFecha && f.dueDate ? new Date(f.dueDate) : null;
-    if (f.conFecha && !f.dueDate) fallos.push('Elige la nueva fecha límite.');
+    const due = !f.soloMaterial && f.conFecha && f.dueDate ? new Date(f.dueDate) : null;
+    if (!f.soloMaterial && f.conFecha && !f.dueDate) fallos.push('Elige la nueva fecha límite.');
     // Solo se exige fecha futura si el profesor la cambió (conservar una ya vencida es válido).
     const original = detalle.dueDate ? aInputLocal(new Date(detalle.dueDate)) : '';
     if (due && f.dueDate !== original && due <= new Date()) fallos.push('La fecha límite ya pasó. Elige una fecha futura.');
@@ -57,32 +58,36 @@ function Formulario({ detalle, onGuardado, onCancelar }) {
     <form onSubmit={enviar} className="editar-asignacion" noValidate>
       <p className="ayuda">Salón: <strong>{detalle.classroomName}</strong>. Al guardar, tus alumnos verán un aviso de que hubo cambios. Las preguntas del minijuego no cambian.</p>
 
-      <fieldset className="ea-bloque">
-        <legend className="h3">Fecha y hora de entrega</legend>
-        <label className="interruptor">
-          <input type="checkbox" role="switch" checked={f.conFecha} onChange={(e) => cambiar({ conFecha: e.target.checked })} />
-          <span className="interruptor-pista" aria-hidden="true" />
-          <span>Fecha de entrega obligatoria</span>
-        </label>
-        {f.conFecha && (
-          <>
-            <label className="campo">
-              <span>Entrega hasta</span>
-              <input type="datetime-local" value={f.dueDate} onChange={(e) => cambiar({ dueDate: e.target.value })} required />
-            </label>
-            <div className="filtros" role="group" aria-label="Atajos de fecha">
-              {ATAJOS_FECHA.map(([dias, texto]) => {
-                const valor = enDias(dias);
-                return <button key={dias} type="button" className="btn btn-sec btn-chico" aria-pressed={f.dueDate === valor} onClick={() => cambiar({ dueDate: valor })}>{texto}</button>;
-              })}
-            </div>
-            <label className="radio-linea">
-              <input type="checkbox" checked={f.allowLate} onChange={(e) => cambiar({ allowLate: e.target.checked })} />
-              Permitir entregas tardías (se marcan como tarde)
-            </label>
-          </>
-        )}
-      </fieldset>
+      {f.soloMaterial ? (
+        <p className="ayuda" role="note">Esta actividad es solo material didáctico: no hay minijuego que entregar, así que no lleva fecha límite.</p>
+      ) : (
+        <fieldset className="ea-bloque">
+          <legend className="h3">Fecha y hora de entrega</legend>
+          <label className="interruptor">
+            <input type="checkbox" role="switch" checked={f.conFecha} onChange={(e) => cambiar({ conFecha: e.target.checked })} />
+            <span className="interruptor-pista" aria-hidden="true" />
+            <span>Fecha de entrega obligatoria</span>
+          </label>
+          {f.conFecha && (
+            <>
+              <label className="campo">
+                <span>Entrega hasta</span>
+                <input type="datetime-local" value={f.dueDate} onChange={(e) => cambiar({ dueDate: e.target.value })} required />
+              </label>
+              <div className="filtros" role="group" aria-label="Atajos de fecha">
+                {ATAJOS_FECHA.map(([dias, texto]) => {
+                  const valor = enDias(dias);
+                  return <button key={dias} type="button" className="btn btn-sec btn-chico" aria-pressed={f.dueDate === valor} onClick={() => cambiar({ dueDate: valor })}>{texto}</button>;
+                })}
+              </div>
+              <label className="radio-linea">
+                <input type="checkbox" checked={f.allowLate} onChange={(e) => cambiar({ allowLate: e.target.checked })} />
+                Permitir entregas tardías (se marcan como tarde)
+              </label>
+            </>
+          )}
+        </fieldset>
+      )}
 
       <fieldset className="ea-bloque">
         <legend className="h3">Material didáctico</legend>

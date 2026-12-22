@@ -58,7 +58,7 @@ describe('Asignaciones e intentos (e2e)', () => {
       expect(antes.body[0].editedAt).toBeNull();
       const det = await ctx.http().get(`/api/v1/assignments/${e.asg.id}`).set(e.teacher.auth);
       expect(det.status).toBe(200);
-      expect(det.body).toMatchObject({ id: e.asg.id, classroomId: e.salon.id, mediaKeys: [], media: [], editedAt: null });
+      expect(det.body).toMatchObject({ id: e.asg.id, classroomId: e.salon.id, templateType: 'seleccionar_objetivo', mediaKeys: [], media: [], editedAt: null });
 
       const up = await subir(e.teacher, 'nueva.pdf');
       const nueva = new Date(Date.now() + 3 * 86400000);

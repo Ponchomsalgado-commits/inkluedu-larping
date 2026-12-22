@@ -109,6 +109,8 @@ export class AssignmentDetailDto {
   title: string;
   classroomId: string;
   classroomName: string;
+  /** Tipo de minijuego; `null` = actividad solo de material (no se entrega, no lleva fecha límite). */
+  templateType: string | null;
   dueDate: string | null;
   allowLate: boolean;
   instructions: string | null;

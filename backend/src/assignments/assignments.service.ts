@@ -140,6 +140,7 @@ export class AssignmentsService {
       title: a.title,
       classroomId: a.classroomId,
       classroomName: a.classroom.name,
+      templateType: a.templateType ?? null,
       dueDate: a.dueDate?.toISOString() ?? null,
       allowLate: a.allowLate,
       instructions: a.instructions,

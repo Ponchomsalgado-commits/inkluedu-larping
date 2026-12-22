@@ -10,7 +10,7 @@ vi.mock('../services/mediaService', () => media);
 import EditarAsignacion from './EditarAsignacion';
 
 const detalle = {
-  id: 'as1', title: 'Sumas', classroomId: 'c1', classroomName: 'Grupo 3A',
+  id: 'as1', title: 'Sumas', classroomId: 'c1', classroomName: 'Grupo 3A', templateType: 'seleccionar_objetivo',
   dueDate: '2030-01-15T18:00:00.000Z', allowLate: true, instructions: 'Lee antes',
   mediaKeys: ['k1'], media: [{ key: 'k1', name: 'guia.pdf', contentType: 'application/pdf', url: 'u' }], editedAt: null,
 };
@@ -70,5 +70,18 @@ describe('EditarAsignacion', () => {
     await u.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     expect(screen.getByRole('alert')).toHaveTextContent('La fecha límite ya pasó');
     expect(asg.editarAsignacion).not.toHaveBeenCalled();
+  });
+
+  it('una actividad de solo material no muestra fecha y al guardar limpia la que tuviera', async () => {
+    asg.obtenerAsignacion.mockResolvedValue({ ...detalle, templateType: null });
+    const u = userEvent.setup();
+    renderConApp(<EditarAsignacion id="as1" onGuardado={vi.fn()} onCancelar={vi.fn()} />);
+    await screen.findByLabelText('Instrucciones para tus alumnos');
+    expect(screen.queryByLabelText('Entrega hasta')).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Fecha de entrega obligatoria' })).not.toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent('solo material didáctico');
+    await u.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(asg.editarAsignacion).toHaveBeenCalled());
+    expect(asg.editarAsignacion.mock.calls[0][1].dueDate).toBeNull();
   });
 });
