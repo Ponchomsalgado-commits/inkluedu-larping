@@ -7,6 +7,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { BulkAssignmentDto, CreateAssignmentDto, UpdateAssignmentDto } from './dto/assignment.dto';
 import { stripCorrecta } from './strip';
 
+/** Una actividad solo de material no tiene minijuego: no hay nada que entregar, así que no admite fecha límite. */
+const sinFechaSinMinijuego = () =>
+  badRequest('Una actividad solo de material (sin minijuego) no lleva fecha de entrega', [{ field: '/dueDate', message: 'No aplica a actividades sin minijuego' }], 'DUE_DATE_NOT_ALLOWED');
+
 @Injectable()
 export class AssignmentsService {
   constructor(
@@ -58,6 +62,7 @@ export class AssignmentsService {
     // Sin fecha (null u omitida): la entrega no es obligatoria en una fecha y nunca queda atrasada.
     const dueDate = dueDateIso ? new Date(dueDateIso) : null;
     if (dueDate && Number.isNaN(dueDate.getTime())) throw badRequest('Fecha límite inválida', [{ field: '/dueDate', message: 'Fecha inválida' }]);
+    if (dueDate && !template) throw sinFechaSinMinijuego();
     // Se conserva el orden pedido por el cliente.
     return this.prisma.$transaction(
       ids.map((classroomId) =>
@@ -165,6 +170,7 @@ export class AssignmentsService {
     if (dto.dueDate !== undefined) {
       const due = dto.dueDate ? new Date(dto.dueDate) : null;
       if (due && Number.isNaN(due.getTime())) throw badRequest('Fecha límite inválida', [{ field: '/dueDate', message: 'Fecha inválida' }]);
+      if (due && !a.templateType) throw sinFechaSinMinijuego();
       data.dueDate = due;
     }
     if (dto.allowLate !== undefined) data.allowLate = dto.allowLate;

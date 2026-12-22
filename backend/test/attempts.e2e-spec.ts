@@ -110,6 +110,42 @@ describe('Asignaciones e intentos (e2e)', () => {
   });
 
   describe('[#20] entrega sin fecha', () => {
+    it('actividad solo de material: rechaza dueDate (crear, bulk y editar) y acepta sin fecha', async () => {
+      const t = await registrar(ctx, 'PROFESOR');
+      const salon = await crearSalon(ctx, t);
+      const up = await ctx.http().post('/api/v1/media/upload').set(t.auth).attach('file', Buffer.from('texto'), 'n.txt');
+      const act = await ctx.http().post('/api/v1/activities').set(t.auth).send({ title: 'Solo lectura', mediaKeys: [up.body.key] });
+      const fecha = new Date(Date.now() + 3 * 86400000).toISOString();
+
+      const uno = await ctx.http().post('/api/v1/assignments').set(t.auth).send({ activityId: act.body.id, classroomId: salon.id, dueDate: fecha });
+      expect(uno.status).toBe(400);
+      expect(uno.body.code).toBe('DUE_DATE_NOT_ALLOWED');
+      expect(uno.body.errors).toEqual([{ field: '/dueDate', message: expect.any(String) }]);
+      const varios = await ctx.http().post('/api/v1/assignments/bulk').set(t.auth).send({ activityId: act.body.id, classroomIds: [salon.id], dueDate: fecha });
+      expect(varios.status).toBe(400);
+      expect(varios.body.code).toBe('DUE_DATE_NOT_ALLOWED');
+      // Todo o nada: la que falló no creó nada.
+      expect((await ctx.http().get('/api/v1/assignments').set(t.auth)).body).toEqual([]);
+
+      const ok = await ctx.http().post('/api/v1/assignments').set(t.auth).send({ activityId: act.body.id, classroomId: salon.id });
+      expect(ok.status).toBe(201);
+      expect(ok.body.dueDate).toBeNull();
+      const edit = await ctx.http().patch(`/api/v1/assignments/${ok.body.id}`).set(t.auth).send({ dueDate: fecha });
+      expect(edit.status).toBe(400);
+      expect(edit.body.code).toBe('DUE_DATE_NOT_ALLOWED');
+      const limpia = await ctx.http().patch(`/api/v1/assignments/${ok.body.id}`).set(t.auth).send({ dueDate: null, instructions: 'x' });
+      expect(limpia.status).toBe(200);
+      expect(limpia.body).toMatchObject({ dueDate: null, templateType: null });
+    });
+
+    it('con minijuego la fecha sigue permitida al crear y al editar', async () => {
+      const e = await escenario(ctx);
+      const nueva = new Date(Date.now() + 5 * 86400000).toISOString();
+      const r = await ctx.http().patch(`/api/v1/assignments/${e.asg.id}`).set(e.teacher.auth).send({ dueDate: nueva });
+      expect(r.status).toBe(200);
+      expect(r.body.dueDate).toBe(nueva);
+    });
+
     it('dueDate null u omitida publica sin fecha: nunca atrasada ni tarde, y va al final de la bandeja', async () => {
       const t = await registrar(ctx, 'PROFESOR');
       const s = await registrar(ctx, 'ESTUDIANTE');
@@ -219,7 +255,10 @@ describe('Asignaciones e intentos (e2e)', () => {
       await unirse(ctx, s, salon.joinCode);
       const up = await ctx.http().post('/api/v1/media/upload').set(t.auth).attach('file', Buffer.from('texto plano'), 'n.txt');
       const act = await ctx.http().post('/api/v1/activities').set(t.auth).send({ title: 'Solo lectura', mediaKeys: [up.body.key] });
-      const asg = await publicar(ctx, t, act.body.id, salon.id);
+      // Sin minijuego no hay fecha de entrega: se publica con dueDate null.
+      const pub = await ctx.http().post('/api/v1/assignments').set(t.auth).send({ activityId: act.body.id, classroomId: salon.id, dueDate: null });
+      expect(pub.status).toBe(201);
+      const asg = pub.body;
       const p = await play(s, asg.id);
       expect(p.body.contentSnapshot).toBeNull();
       expect(p.body.templateType).toBeNull();
