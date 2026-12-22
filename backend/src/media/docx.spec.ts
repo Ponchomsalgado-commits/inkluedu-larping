@@ -1,5 +1,5 @@
 import JSZip from 'jszip';
-import { convertDocxToHtml, sanitizeHtml, tamanoDescomprimido } from './docx';
+import { convertDocxToHtml, decodificarEntidades, descomprimeDentroDelLimite, sanitizeHtml, tamanoDescomprimido } from './docx';
 
 async function docxMinimo(texto: string, extra = '') {
   const z = new JSZip();
@@ -30,7 +30,44 @@ describe('convertDocxToHtml', () => {
   });
 });
 
+/** Cambia a 1 byte el tamaño descomprimido declarado en el directorio central (la bomba «miente»). */
+function falsificarTamanos(zip: Buffer): Buffer {
+  const b = Buffer.from(zip);
+  let eocd = b.length - 22;
+  while (b.readUInt32LE(eocd) !== 0x06054b50) eocd--;
+  const n = b.readUInt16LE(eocd + 10);
+  let p = b.readUInt32LE(eocd + 16);
+  for (let i = 0; i < n; i++) {
+    b.writeUInt32LE(1, p + 24);
+    p += 46 + b.readUInt16LE(p + 28) + b.readUInt16LE(p + 30) + b.readUInt16LE(p + 32);
+  }
+  return b;
+}
+
 describe('zip bomb', () => {
+  it('rechaza una bomba cuyo directorio declara tamaños falsos (se mide al descomprimir)', async () => {
+    const z = new JSZip();
+    z.file('word/relleno.bin', Buffer.alloc(101 * 1024 * 1024));
+    const bomba = falsificarTamanos(await z.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }));
+    expect(tamanoDescomprimido(bomba)).toBeLessThan(1000); // el chequeo declarado se deja engañar...
+    expect(await descomprimeDentroDelLimite(bomba)).toBe(false); // ...el real no
+    await expect(convertDocxToHtml(bomba)).rejects.toMatchObject({ code: 'UNSUPPORTED_FILE' });
+  }, 60000);
+  it('descomprimeDentroDelLimite respeta el tope y acepta lo normal', async () => {
+    const z = new JSZip();
+    z.file('a.bin', Buffer.alloc(2 * 1024 * 1024));
+    const zip = await z.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+    expect(await descomprimeDentroDelLimite(zip, 1024 * 1024)).toBe(false);
+    expect(await descomprimeDentroDelLimite(zip, 3 * 1024 * 1024)).toBe(true);
+    expect(await descomprimeDentroDelLimite(await docxMinimo('hola'))).toBe(true);
+    expect(await descomprimeDentroDelLimite(Buffer.from('no es un zip'))).toBe(false);
+  });
+  it('un docx con entradas sin comprimir (stored) también cuenta', async () => {
+    const z = new JSZip();
+    z.file('a.bin', Buffer.alloc(2 * 1024 * 1024), { compression: 'STORE' });
+    const zip = await z.generateAsync({ type: 'nodebuffer' });
+    expect(await descomprimeDentroDelLimite(zip, 1024 * 1024)).toBe(false);
+  });
   it('rechaza un docx que descomprime a más de 100 MB', async () => {
     const z = new JSZip();
     z.file('word/relleno.bin', Buffer.alloc(101 * 1024 * 1024));
@@ -68,5 +105,33 @@ describe('sanitizeHtml', () => {
   it('neutraliza href/src sin comillas', () => {
     const out = sanitizeHtml('<a href=javascript:alert(1)>x</a><img src=x onerror=alert(1)>');
     expect(out).not.toMatch(/javascript:|onerror/i);
+  });
+
+  it('no se deja engañar por entidades HTML en el esquema (&#x61;, &#106;, &colon;, &Tab;, doble codificación)', () => {
+    const casos = [
+      '<a href="jav&#x61;script:alert(1)">x</a>',
+      '<a href="&#106;avascript:alert(1)">x</a>',
+      '<a href="javascript&colon;alert(1)">x</a>',
+      '<a href="java&Tab;script:alert(1)">x</a>',
+      '<a href="java&NewLine;script:alert(1)">x</a>',
+      '<a href="&amp;#106;avascript:alert(1)">x</a>',
+      '<a href=" \u0001javascript:alert(1)">x</a>',
+      '<a href="&#0000106avascript:alert(1)">x</a>',
+      '<img src="data&colon;text/html;base64,PHNjcmlwdD4=">',
+    ];
+    for (const c of casos) expect(sanitizeHtml(c)).toMatch(/(href|src)=""/);
+  });
+
+  it('deja intactos los enlaces legítimos con entidades (p. ej. & en la consulta)', () => {
+    const t = '<a href="https://ok.com/?a=1&amp;b=2">ok</a>';
+    expect(sanitizeHtml(t)).toBe(t);
+  });
+});
+
+describe('decodificarEntidades', () => {
+  it('decodifica numéricas, hexadecimales y nombradas', () => {
+    expect(decodificarEntidades('&#106;&#x61;v&colon;')).toBe('jav:');
+    expect(decodificarEntidades('&amp;#106;')).toBe('j');
+    expect(decodificarEntidades('texto &desconocida; igual')).toBe('texto &desconocida; igual');
   });
 });
