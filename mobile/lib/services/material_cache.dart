@@ -62,10 +62,12 @@ class MaterialCache {
       return Future.error(UnsupportedError('Sin carpeta local en web: usa bytes() o la URL'));
     }
     final k = _nombre(m);
-    return _enCurso[k] ??= _descargar(
-      m,
-      progreso,
-    ).whenComplete(() => _enCurso.remove(k));
+    // Ojo: el callback de whenComplete NO debe devolver el valor de remove():
+    // devolvería este mismo Future y whenComplete se esperaría a sí mismo
+    // (la descarga termina pero la llamada nunca vuelve).
+    return _enCurso[k] ??= _descargar(m, progreso).whenComplete(() {
+      _enCurso.remove(k);
+    });
   }
 
   Future<File> _descargar(
