@@ -32,10 +32,33 @@
 .mu-texto strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mu-texto small { color: var(--texto-suave); }
 .mu-panel { position: absolute; left: 0; bottom: calc(100% + var(--esp-s)); z-index: 30; width: min(20rem, 90vw); max-height: 80vh; overflow-y: auto; padding: var(--esp-l); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-md); box-shadow: var(--sombra-media); }
-.mu-panel h2 { font-size: var(--tam-cuerpo); margin: var(--esp-s) 0; }
-.mu-panel h2:not(:first-child) { margin-top: var(--esp-l); }
-.mu-panel .grupo { display: flex; flex-wrap: wrap; gap: var(--esp-s); margin: var(--esp-s) 0; }
-.mu-salir { width: 100%; margin-top: var(--esp-l); }
+/* En la barra lateral el panel flota (fixed) a la derecha de la barra: así no lo recorta el overflow de la barra. */
+.barra-lateral .mu-panel { position: fixed; left: calc(var(--bl-ancho) + var(--esp-s)); bottom: var(--esp-l); width: min(21rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); }
+.mu-titulo { font-size: var(--tam-grande); margin: 0 0 var(--esp-s); }
+.mu-seccion { display: grid; gap: var(--esp-s); padding: var(--esp-m) 0; border-top: 1px solid var(--borde); }
+.mu-seccion h3 { margin: 0; font-size: var(--tam-chico); text-transform: uppercase; letter-spacing: .06em; color: var(--texto-suave); }
+.mu-etiqueta { margin: var(--esp-xs) 0 0; color: var(--texto-suave); font-size: var(--tam-chico); }
+.mu-panel button { font: inherit; color: var(--texto); cursor: pointer; }
+/* Tamaño de letra: control segmentado de 3 opciones */
+.mu-segmentos { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--borde); border-radius: var(--radio-pill); overflow: hidden; }
+.mu-segmentos button { min-height: 2.5rem; border: 0; background: transparent; font-weight: 700; }
+.mu-segmentos button + button { border-left: 1px solid var(--borde); }
+.mu-segmentos button:hover { background: var(--superficie-suave); }
+.mu-segmentos button[aria-pressed='true'] { background: var(--primario); color: var(--primario-texto); }
+/* Alto contraste / Modo oscuro: fila con interruptor */
+.mu-interruptor { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-m); width: 100%; min-height: 2.75rem; padding: 0 var(--esp-s); border: 0; border-radius: var(--radio-sm); background: transparent; font-weight: 700; text-align: left; }
+.mu-interruptor:hover { background: var(--superficie-suave); }
+.mu-switch { position: relative; flex: none; width: 2.5rem; height: 1.4rem; border-radius: var(--radio-pill); background: var(--texto-suave); transition: background var(--mov-rapido) var(--curva); }
+.mu-switch::after { content: ''; position: absolute; top: .2rem; left: .2rem; width: 1rem; height: 1rem; border-radius: 50%; background: var(--superficie); transition: transform var(--mov-rapido) var(--curva); }
+.mu-interruptor[aria-pressed='true'] .mu-switch { background: var(--primario); }
+.mu-interruptor[aria-pressed='true'] .mu-switch::after { transform: translateX(1.1rem); }
+/* Color de acento: 4 muestras en fila */
+.mu-acentos { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--esp-xs); }
+.mu-acentos button { display: flex; flex-direction: column; align-items: center; gap: var(--esp-xs); padding: var(--esp-s) var(--esp-xs); border: 2px solid transparent; border-radius: var(--radio-sm); background: transparent; font-size: var(--tam-chico); }
+.mu-acentos button:hover { background: var(--superficie-suave); }
+.mu-acentos button[aria-pressed='true'] { border-color: var(--primario); background: var(--primario-suave); font-weight: 700; }
+.mu-acentos .muestra-acento { width: 1.5rem; height: 1.5rem; border: 0; }
+.mu-salir { width: 100%; margin-top: var(--esp-xs); }
 [data-contraste='alto'] .mu-panel { border-width: 2px; }
 .muestra-acento { width: .9rem; height: .9rem; border-radius: 50%; border: 2px solid currentColor; background: var(--m, var(--primario)); }
 .acento-azul { --m: #3D4FB8; } .acento-verde { --m: #1F7A5A; } .acento-morado { --m: #6D3FB8; } .acento-naranja { --m: #B4510B; }
@@ -50,7 +73,7 @@
   .bl-toggle[aria-expanded='true'] .icono { transform: rotate(-90deg); }
   .bl-cuerpo { display: none; overflow-y: auto; padding-bottom: var(--esp-l); }
   .barra-lateral[data-oculta='false'] .bl-cuerpo { display: flex; }
-  .mu-panel { position: static; width: 100%; margin-top: var(--esp-s); max-height: none; box-shadow: none; }
+  .barra-lateral .mu-panel { position: static; width: 100%; margin-top: var(--esp-s); max-height: none; box-shadow: none; }
 }
 
 /* ---------- Cabecera pública (sin sesión) ---------- */
