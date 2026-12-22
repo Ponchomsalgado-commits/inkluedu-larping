@@ -47,3 +47,37 @@ jobs:
         with:
           node-version: 22
       - run: node design/generar-tokens.mjs --check
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  movil:
+    # No verificado aún en CI: pdfrx compila un hook nativo (pdfium) al probar. En Windows local falla sin
+    # Visual Studio. Mientras no se confirme que pasa en ubuntu, no bloquea el merge (continue-on-error).
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.7
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test
