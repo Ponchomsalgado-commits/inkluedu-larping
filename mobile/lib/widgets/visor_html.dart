@@ -1,9 +1,11 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:html/parser.dart' as html_parser;
 
+import '../core/html_bloques.dart';
 import '../models/asignacion.dart';
 import '../services/servicios.dart';
 import 'estados.dart';
@@ -63,6 +65,9 @@ class VisorHtml extends StatefulWidget {
 
 class _VisorHtmlState extends State<VisorHtml> {
   String? _html;
+
+  /// El documento partido en bloques: la lista solo construye los que se ven.
+  List<String> _bloques = const [];
   String? _error;
   bool _leyendo = false;
 
@@ -87,7 +92,16 @@ class _VisorHtmlState extends State<VisorHtml> {
               await Servicios.I.material.bytes(widget.item),
               allowMalformed: true,
             );
-      if (mounted) setState(() => _html = t);
+      // Documentos grandes: partir fuera del hilo de la interfaz (parsear 9 MB lo congelaría).
+      final bloques = t.length > 200000
+          ? await compute(dividirHtmlEnBloques, t)
+          : dividirHtmlEnBloques(t);
+      if (mounted) {
+        setState(() {
+          _html = t;
+          _bloques = bloques;
+        });
+      }
     } catch (_) {
       if (mounted) {
         setState(
@@ -150,16 +164,24 @@ class _VisorHtmlState extends State<VisorHtml> {
           ),
         ),
         Expanded(
-          child: SingleChildScrollView(
+          child: ListView.builder(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: HtmlWidget(
-              _html!,
-              factoryBuilder: () => _FabricaSegura(anchoPx),
-              onTapUrl: (_) async => true, // enlaces internos: no hacer nada
-              textStyle: TextStyle(
-                fontSize: s.letra.toDouble(),
-                height: s.espaciado ? 1.7 : 1.4,
-                letterSpacing: s.espaciado ? 1.0 : 0,
+            itemCount: _bloques.length,
+            itemBuilder: (_, i) => Padding(
+              // Cada bloque pierde su margen de borde: se devuelve aquí (1 em) para que
+              // la separación entre párrafos sea la misma en los cortes entre bloques.
+              padding: EdgeInsets.only(bottom: s.letra.toDouble()),
+              child: HtmlWidget(
+                _bloques[i],
+                key: ValueKey(i),
+                factoryBuilder: () => _FabricaSegura(anchoPx),
+                buildAsync: false, // bloques chicos: sin parpadeos de carga entre ellos
+                onTapUrl: (_) async => true, // enlaces internos: no hacer nada
+                textStyle: TextStyle(
+                  fontSize: s.letra.toDouble(),
+                  height: s.espaciado ? 1.7 : 1.4,
+                  letterSpacing: s.espaciado ? 1.0 : 0,
+                ),
               ),
             ),
           ),
