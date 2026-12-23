@@ -114,8 +114,13 @@ input[type='search']:focus-visible { border-color: var(--primario); outline-offs
 .ac-plantilla:has(input:focus-visible) { outline: 3px solid var(--foco); outline-offset: 3px; }
 .ac-plantilla-icono { font-size: 1.8rem; }
 .ac-barra-editor { align-items: center; }
+/* Barra de acciones fija al borde inferior, a la derecha de la barra lateral. */
+.ac-editor { padding-bottom: 5.5rem; }
+.ac-barra-fija { position: fixed; left: var(--bl-ancho, 0); right: 0; bottom: 0; z-index: 20; background: var(--fondo); border-top: 1px solid var(--borde); transition: left var(--mov-rapido) var(--curva); }
+.ac-barra-fija .acciones { box-sizing: border-box; width: min(1120px, 100%); margin: 0 auto; padding: var(--esp-m) var(--esp-xl); }
 
 @media (max-width: 900px) {
+  .ac-barra-fija .acciones { padding-inline: var(--esp-l); }
   .ac-editor-grid { grid-template-columns: 1fr; }
   .ac-editor-vivo { position: static; }
 }
