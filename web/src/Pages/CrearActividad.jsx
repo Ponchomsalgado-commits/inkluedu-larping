@@ -212,12 +212,15 @@ function Formulario({ plantillas, actividad, plantillaId, volver }) {
         </aside>
       </div>
 
-      <div className="acciones barra-acciones ac-barra-editor">
-        <button className="btn" type="submit" disabled={guardado.isPending}>{guardado.isPending ? 'Guardando…' : 'Guardar actividad'}</button>
-        <button type="button" className="btn btn-sec" disabled={indice === 0} onClick={() => setPaso(PASOS[indice - 1][0])}>Atrás</button>
-        <button type="button" className="btn btn-sec" disabled={indice === PASOS.length - 1} onClick={() => setPaso(PASOS[indice + 1][0])}>Siguiente</button>
-        <button type="button" className="btn btn-sec" onClick={() => setPrevia(true)}>Vista previa</button>
-        <button type="button" className="btn btn-sec" onClick={() => navigate(volver)}>Cancelar</button>
+      {/* Barra fija abajo: siempre visible, haya o no contenido. */}
+      <div className="ac-barra-fija">
+        <div className="acciones ac-barra-editor">
+          <button className="btn" type="submit" disabled={guardado.isPending}>{guardado.isPending ? 'Guardando…' : 'Guardar actividad'}</button>
+          <button type="button" className="btn btn-sec" disabled={indice === 0} onClick={() => setPaso(PASOS[indice - 1][0])}>Atrás</button>
+          <button type="button" className="btn btn-sec" disabled={indice === PASOS.length - 1} onClick={() => setPaso(PASOS[indice + 1][0])}>Siguiente</button>
+          <button type="button" className="btn btn-sec" onClick={() => setPrevia(true)}>Vista previa</button>
+          <button type="button" className="btn btn-sec" onClick={() => navigate(volver)}>Cancelar</button>
+        </div>
       </div>
 
       <VistaPreviaActividad abierto={previa} vista={vistaBorrador} titulo={title || 'Vista previa'} onCerrar={() => setPrevia(false)} />

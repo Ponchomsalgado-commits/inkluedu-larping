@@ -4,7 +4,6 @@ import LienzoActividad from '../LienzoActividad';
 import { Cargando, ErrorEstado, Vacio } from '../Estados';
 import { tipoDeMaterial, urlSegura } from '../shared/materialUtils';
 import { useActividad, usePlantillas } from './consultas';
-import VisorDesplazable from './VisorDesplazable';
 
 /** Descarga el texto de una URL firmada (docx convertido o enlace). */
 function useTexto(url) {
@@ -57,7 +56,7 @@ export function VistaMaterial({ item }) {
  * Cuerpo de la vista previa a partir de datos ya cargados:
  * `vista` = { titulo, contenido, skin, settings, instrucciones, media? }. No guarda nada.
  */
-export function CuerpoPrevia({ vista, onSalir }) {
+export function CuerpoPrevia({ vista }) {
   if (!vista) return null;
   const tieneJuego = Boolean(vista.contenido?.preguntas?.length);
   const media = vista.media || [];
@@ -73,11 +72,9 @@ export function CuerpoPrevia({ vista, onSalir }) {
       {media.length > 0 && (
         <section aria-label="Material de la actividad" className="ac-previa-material">
           <h3>Material</h3>
-          <VisorDesplazable etiqueta="Material de la actividad" onSalir={onSalir} textoSalir="← Salir de la vista previa">
-            <ul className="ac-lista-limpia">
-              {media.map((m) => <li key={m.key}><p className="nombre-archivo">{m.name}</p><VistaMaterial item={m} /></li>)}
-            </ul>
-          </VisorDesplazable>
+          <ul className="ac-lista-limpia">
+            {media.map((m) => <li key={m.key}><p className="nombre-archivo">{m.name}</p><VistaMaterial item={m} /></li>)}
+          </ul>
         </section>
       )}
     </div>
@@ -112,7 +109,7 @@ export default function VistaPreviaActividad({ id, vista: vistaDirecta, abierto,
     <Dialogo abierto={abierto} titulo={titulo || 'Vista del alumno'} onCerrar={onCerrar}>
       <div className="ac-ancho">
         <p className="ayuda">Así la verá el alumno. Nada de lo que respondas aquí se guarda.</p>
-        {!vistaDirecta && carga.cargando ? <Cargando texto="Cargando vista previa…" /> : !vistaDirecta && carga.error ? <ErrorEstado error={carga.error} onReintentar={carga.reintentar} /> : <CuerpoPrevia vista={vista} onSalir={onCerrar} />}
+        {!vistaDirecta && carga.cargando ? <Cargando texto="Cargando vista previa…" /> : !vistaDirecta && carga.error ? <ErrorEstado error={carga.error} onReintentar={carga.reintentar} /> : <CuerpoPrevia vista={vista} />}
         <div className="acciones">
           <button type="button" className="btn" onClick={onCerrar} autoFocus>Cerrar</button>
           {acciones}
