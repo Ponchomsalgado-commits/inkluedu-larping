@@ -37,6 +37,13 @@ class AccesibilidadScreen extends StatelessWidget {
             alTocar: () => irA(context, const TamanoLetraScreen()),
           ),
           FilaMenu(
+            key: const ValueKey('menu_zoom'),
+            icono: Icons.zoom_in,
+            etiqueta: 'Tamaño de la app',
+            valor: '${(a.zoomApp * 100).round()} %',
+            alTocar: () => irA(context, const TamanoAppScreen()),
+          ),
+          FilaMenu(
             key: const ValueKey('menu_fuente'),
             icono: Icons.text_fields,
             etiqueta: 'Fuente',
@@ -115,6 +122,44 @@ class TamanoLetraScreen extends StatelessWidget {
                   : (v == 1.15 ? 'Grande' : 'Más grande'),
               elegida: a.escalaTexto == v,
               alElegir: () => a.ponerEscala(v),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Menú «Tamaño de la app»: 50 / 67 / 100 / 150 / 200 % (letra, iconos y todo).
+class TamanoAppScreen extends StatelessWidget {
+  const TamanoAppScreen({super.key});
+
+  static String _detalle(double v) => switch (v) {
+    0.5 => 'Muy pequeño: cabe mucho más en pantalla.',
+    0.67 => 'Pequeño.',
+    1.0 => 'Normal.',
+    1.5 => 'Grande.',
+    _ => 'Muy grande: todo se ve el doble.',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final a = Servicios.I.ajustes;
+    return ListenableBuilder(
+      listenable: a,
+      builder: (context, _) => PantallaYo(
+        titulo: 'Tamaño de la app',
+        intro:
+            'Cambia el tamaño de todo: letras, iconos y botones. Siempre puedes volver aquí.',
+        hijos: [
+          const VistaPrevia(),
+          const SizedBox(height: Tokens.espL),
+          for (final v in AjustesController.zoomesApp)
+            OpcionTile(
+              key: ValueKey('zoom_${(v * 100).round()}'),
+              etiqueta: '${(v * 100).round()} %',
+              detalle: _detalle(v),
+              elegida: a.zoomApp == v,
+              alElegir: () => a.ponerZoomApp(v),
             ),
         ],
       ),

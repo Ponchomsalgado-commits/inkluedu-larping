@@ -12,6 +12,8 @@ class AjustesController extends ChangeNotifier {
     final c = _caja;
     if (c != null) {
       escalaTexto = (c.get('escalaTexto', defaultValue: 1.0) as num).toDouble();
+      final z = (c.get('zoomApp', defaultValue: 1.0) as num).toDouble();
+      zoomApp = zoomesApp.contains(z) ? z : 1.0;
       altoContraste = c.get('altoContraste', defaultValue: false) as bool;
       movimientoReducido =
           c.get('movimientoReducido', defaultValue: false) as bool;
@@ -37,6 +39,13 @@ class AjustesController extends ChangeNotifier {
 
   /// 1.0 / 1.15 / 1.3 (igual que la web).
   double escalaTexto = 1.0;
+
+  /// Tamaño de TODA la app (letra, iconos, botones y espacios), como el zoom del
+  /// navegador. Uno de [zoomesApp]; 1.0 = 100 %.
+  double zoomApp = 1.0;
+
+  /// Zooms disponibles: 50, 67, 100, 150 y 200 %.
+  static const List<double> zoomesApp = [0.5, 0.67, 1.0, 1.5, 2.0];
   bool altoContraste = false;
   bool movimientoReducido = false;
   double velocidadVoz = 0.45;
@@ -76,6 +85,12 @@ class AjustesController extends ChangeNotifier {
   Future<void> ponerEscala(double v) {
     escalaTexto = v;
     return _guardar('escalaTexto', v);
+  }
+
+  Future<void> ponerZoomApp(double v) {
+    if (!zoomesApp.contains(v)) return Future.value();
+    zoomApp = v;
+    return _guardar('zoomApp', v);
   }
 
   Future<void> ponerContraste(bool v) {

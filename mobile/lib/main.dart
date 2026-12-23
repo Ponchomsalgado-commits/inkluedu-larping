@@ -10,6 +10,7 @@ import 'services/avisos/controlador_avisos.dart';
 import 'services/avisos/recordatorios.dart';
 import 'services/efectos.dart';
 import 'widgets/capa_avisos.dart';
+import 'widgets/zoom_app.dart';
 import 'services/servicios.dart';
 import 'theme/app_theme.dart';
 
@@ -91,22 +92,27 @@ class InkluEduApp extends StatelessWidget {
                 disableAnimations:
                     mq.disableAnimations || ajustes.movimientoReducido,
               ),
-              // Click suave solo en toques (no al desplazar). Ver Efectos.
-              child: CapaAvisos(
-                controlador: Servicios.I.avisos,
-                abrirLogros: () => navegadorKey.currentState?.push(
-                  MaterialPageRoute(builder: (_) => const MisBadgesScreen()),
+              // Tamaño de toda la app (Accesibilidad → Tamaño de la app).
+              child: ZoomApp(
+                zoom: ajustes.zoomApp,
+                // Click suave solo en toques (no al desplazar). Ver Efectos.
+                child: CapaAvisos(
+                  controlador: Servicios.I.avisos,
+                  abrirLogros: () => navegadorKey.currentState?.push(
+                    MaterialPageRoute(builder: (_) => const MisBadgesScreen()),
+                  ),
+                  abrirActividad: (r) {
+                    final u = Servicios.I.auth.usuario.value;
+                    if (u == null) return;
+                    navegadorKey.currentState?.push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            AsignacionScreen(resumen: r, usuario: u),
+                      ),
+                    );
+                  },
+                  child: _SonidoToque(child: child!),
                 ),
-                abrirActividad: (r) {
-                  final u = Servicios.I.auth.usuario.value;
-                  if (u == null) return;
-                  navegadorKey.currentState?.push(
-                    MaterialPageRoute(
-                      builder: (_) => AsignacionScreen(resumen: r, usuario: u),
-                    ),
-                  );
-                },
-                child: _SonidoToque(child: child!),
               ),
             );
           },
