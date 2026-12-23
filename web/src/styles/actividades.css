@@ -76,18 +76,6 @@ input[type='search']:focus-visible { border-color: var(--primario); outline-offs
 .ac-previa-inline { border: 1px solid var(--borde); border-radius: var(--radio-md); padding: var(--esp-l); }
 .ac-previa-barra { display: flex; flex-wrap: wrap; gap: var(--esp-s); justify-content: space-between; margin-bottom: var(--esp-m); }
 .ac-previa-material { margin-top: var(--esp-l); }
-/* Visor con botones de desplazamiento */
-.visor-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-s); margin-bottom: var(--esp-s); }
-.visor-barra[hidden] { display: none; }
-.visor-flechas { display: flex; gap: var(--esp-xs); margin-left: auto; }
-.visor-flechas .btn { min-width: 2.75rem; }
-.visor-zona { max-height: 60vh; overflow: auto; border: 1px solid var(--borde); border-radius: var(--radio-md); padding: var(--esp-s); background: var(--superficie-suave); }
-.visor-zona img.vista-media { max-width: none; max-height: none; display: block; }
-.vista-documento { width: 100%; }
-/* Fondo blanco fijo (excepción a los tokens): un TXT se pinta en negro y debe leerse también en tema oscuro. */
-.vista-documento-marco { display: block; width: 100%; height: 55vh; border: 1px solid var(--borde); border-radius: var(--radio-sm); background: #fff; }
-.vista-documento .ayuda { margin: var(--esp-xs) 0 0; }
-.visor-zona:focus-visible { outline: 3px solid var(--primario); outline-offset: 2px; }
 .ac-salones { border-radius: var(--radio-md); }
 .ac-salon { padding: var(--esp-xs) var(--esp-s); border-radius: var(--radio-sm); }
 .ac-salon:hover { background: var(--superficie-suave); }

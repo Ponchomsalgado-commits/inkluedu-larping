@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import SubirMaterial from '../SubirMaterial';
 import { Cargando, ErrorEstado, Vacio } from '../Estados';
 import { VistaMaterial } from './VistaPreviaActividad';
-import VisorDesplazable from './VisorDesplazable';
 import { claves, useMaterial } from './consultas';
 import { ICONO_TIPO, formatearTamano, tipoDeMaterial } from '../shared/materialUtils';
 import { borrarMaterial, renombrarMaterial } from '../../services/mediaService';
@@ -60,9 +59,8 @@ export default function MiMaterial() {
     return (
       <div className="ac-ancho">
         <h3 className="nombre-archivo">{vista.name}</h3>
-        <VisorDesplazable onSalir={() => setVista(null)} enfocarSalir textoSalir="← Volver a mi material" etiqueta={`Vista previa de ${vista.name}`}>
-          <VistaMaterial item={vista} />
-        </VisorDesplazable>
+        <VistaMaterial item={vista} />
+        <div className="acciones"><button type="button" className="btn btn-sec" autoFocus onClick={() => setVista(null)}>← Volver a mi material</button></div>
       </div>
     );
   }
