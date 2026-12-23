@@ -4,7 +4,7 @@ import { AuthUser, CurrentUser, Roles } from '../common/decorators';
 import { AssignmentsService } from './assignments.service';
 import {
   AssignmentCreatedDto, AssignmentDetailDto, AssignmentMeDto, AssignmentTeacherDto, BulkAssignmentDto, BulkAssignmentItemDto, CreateAssignmentDto,
-  MaterialViewedDto, PlayDto, UpdateAssignmentDto,
+  MaterialViewedDto, PlayDto, PracticeDto, UpdateAssignmentDto,
 } from './dto/assignment.dto';
 
 @ApiTags('assignments')
@@ -69,5 +69,13 @@ export class AssignmentsController {
   @HttpCode(204)
   async materialViewed(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: MaterialViewedDto) {
     await this.assignments.materialViewed(id, u.id, dto.key);
+  }
+
+  /** Mejor resultado en modo práctica (para la insignia «Superándote»). Solo tras entregar la actividad real. */
+  @Roles('ESTUDIANTE')
+  @Post(':id/practice')
+  @HttpCode(204)
+  async practice(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: PracticeDto) {
+    await this.assignments.savePractice(id, u.id, dto.respuestas);
   }
 }

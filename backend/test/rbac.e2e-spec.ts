@@ -41,6 +41,8 @@ describe('Roles y acceso cruzado (e2e)', () => {
       await ctx.http().post('/api/v1/attempts').set(prof.auth).send({}),
       await ctx.http().post('/api/v1/classrooms/join').set(prof.auth).send({ joinCode: 'ABC234' }),
       await ctx.http().get('/api/v1/students/me/badges').set(prof.auth),
+      await ctx.http().get('/api/v1/students/me/badges/all').set(prof.auth),
+      await ctx.http().post(`/api/v1/assignments/${id}/practice`).set(prof.auth).send({ respuestas: [{ preguntaId: 'q1', opcionId: 1 }] }),
     ]) {
       expect(r.status).toBe(403);
     }

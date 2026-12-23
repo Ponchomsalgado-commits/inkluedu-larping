@@ -22,6 +22,8 @@ npm start
 Crea `.env` con secretos aleatorios, levanta API + Postgres + SeaweedFS, carga los datos de demostración e instala la web. Si PowerShell bloquea el script:
 `npm start`
 
+Correo de recuperación ("olvidé mi contraseña"): sin configurar nada, el backend imprime en su consola el correo con el código de 6 dígitos (`docker compose logs -f api`). Para enviar correos reales con **Brevo**: en su panel ve a «SMTP y API», copia el login SMTP y genera una clave SMTP; verifica un remitente en «Remitentes y dominios». Define `MAIL_HOST=smtp-relay.brevo.com`, `MAIL_PORT=587`, `MAIL_USER` (el login SMTP), `MAIL_PASS` (la clave SMTP) y `MAIL_FROM` (el remitente verificado) en `.env` y reinicia la API. En general (cualquier proveedor SMTP) define `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASS` y `MAIL_FROM` en `.env` (ver `.env.example`) y reinicia la API.
+
 Comprueba la API: abre http://localhost:3100/api/v1/health → debe decir `"status":"ok"`.
 
 ## 3. Probar la web (profesor)
@@ -72,7 +74,7 @@ cd mobile  ; flutter analyze ; flutter test
 
 ## 6. Fotos y banners de perfil de los alumnos
 Los alumnos eligen su foto y su banner **solo de un catálogo que sube el desarrollador**; no pueden subir imágenes propias.
-- Copia las imágenes en `backend/assets/perfil/avatares/avatar-01.png … avatar-20.png` y `backend/assets/perfil/banners/banner-01.png … banner-10.png`. Detalles de formato en `backend/assets/perfil/LEEME.md`.
+- Copia las imágenes en `backend/assets/perfil/avatares/avatar-01.png … avatar-34.png` y `backend/assets/perfil/banners/banner-01.png … banner-09.png`. Detalles de formato en `backend/assets/perfil/LEEME.md`.
 - Los espacios sin imagen aparecen **en blanco y no se pueden elegir**. Al copiar un archivo aparece solo, sin reiniciar nada (en desarrollo `backend/` ya está montado en el contenedor).
 - Probar: abre la app como alumno → pestaña «Yo» → elige foto y banner. En la web, entra como profesor → Grupos → Ver alumnos: se ve la foto elegida.
 - Con Docker en producción: monta un volumen de solo lectura en `/app/assets/perfil` (ver `LEEME.md`).

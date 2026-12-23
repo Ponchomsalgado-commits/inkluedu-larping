@@ -66,7 +66,7 @@ void main() {
   }
 
   test('UserDto -> Usuario', () {
-    campos('UserDto', {'id', 'email', 'name', 'lastName', 'role', 'avatarId', 'bannerId', 'showcase'});
+    campos('UserDto', {'id', 'email', 'name', 'lastName', 'role', 'avatarId', 'bannerId', 'showcase', 'recoveryEmail', 'recoveryEmailVerified'});
     final u = Usuario.fromJson(objeto('UserDto'));
     expect(u.role, isNotEmpty);
     expect(u.avatarId, isNotNull);
@@ -77,7 +77,7 @@ void main() {
   test('CatalogDto / CatalogItemDto -> Catalogo; MemberDto trae avatarId', () {
     campos('CatalogItemDto', {'id', 'kind', 'label', 'available', 'version'});
     campos('CatalogDto', {'avatars', 'banners'});
-    campos('MemberDto', {'studentId', 'name', 'avatarId', 'joinedAt'}, opcionales: {'studentId', 'name', 'lastName', 'joinedAt'});
+    campos('MemberDto', {'studentId', 'name', 'avatarId', 'joinedAt'}, opcionales: {'studentId', 'name', 'lastName', 'email', 'joinedAt'}); // email: solo lo lee la web (profesor)
     final c = Catalogo.fromJson(objeto('CatalogDto'));
     expect(c.avatars.single.id, isNotEmpty);
     expect(c.banners, isNotEmpty);
@@ -133,18 +133,33 @@ void main() {
     expect(Salon.fromJson(objeto('ClassroomMineDto')).name, isNotEmpty);
   });
 
+  test('ClassmateProfileDto -> PerfilCompanero', () {
+    campos('ClassmateProfileDto',
+        {'studentId', 'name', 'lastInitial', 'avatarId', 'bannerId', 'showcase', 'sharedClassrooms'});
+    // El perfil nunca debe declarar correo ni notas.
+    final claves = props('ClassmateProfileDto').keys;
+    expect(claves, isNot(contains('email')));
+    expect(claves, isNot(contains('lastName')));
+    final p = PerfilCompanero.fromJson(objeto('ClassmateProfileDto'));
+    expect(p.name, isNotEmpty);
+    expect(p.showcase, isNotEmpty);
+    expect(p.sharedClassrooms, 1);
+  });
+
   test('StudentBadgeDto -> BadgeAlumno', () {
     // OJO: en openapi.json actual StudentBadgeDto no declara propiedades (falta
     // @ApiProperty en el backend). Se valida contra CONTRATO-API.md mientras tanto.
     if (props('StudentBadgeDto').isNotEmpty) {
-      campos('StudentBadgeDto', {'code', 'name', 'description', 'awardedAt', 'streakCount'});
+      campos('StudentBadgeDto', {'code', 'name', 'description', 'awardedAt', 'streakCount', 'level', 'maxLevel'});
     }
     final b = BadgeAlumno.fromJson({
       'code': 'PRIMER_PASO',
       'name': 'Primer paso',
       'description': 'd',
       'awardedAt': '2026-12-05T10:00:00.000Z',
-      'streakCount': 1
+      'streakCount': 1,
+      'level': 1,
+      'maxLevel': 1
     });
     expect(b.code, 'PRIMER_PASO');
   });
@@ -153,17 +168,24 @@ void main() {
     expect(props('EnviarIntentoDto').keys.toSet(), {'id', 'assignmentId', 'respuestas'});
     expect(props('RespuestaDto').keys.toSet(), {'preguntaId', 'opcionId', 'responseMs'});
     expect(props('MaterialViewedDto').keys.toSet(), {'key'});
+    expect(props('PracticeDto').keys.toSet(), {'respuestas'});
     expect(props('LoginDto').keys.toSet(), {'email', 'password'});
     expect(props('RegistroDto').keys.toSet(), {'email', 'password', 'name', 'lastName', 'role'});
     expect(props('RefreshDto').keys.toSet(), {'refreshToken'});
     expect(props('JoinDto').keys.toSet(), {'joinCode'});
+    expect(props('SetRecoveryEmailDto').keys.toSet(), {'email', 'currentPassword'});
+    expect(props('VerifyRecoveryEmailDto').keys.toSet(), {'code'});
+    expect(props('ForgotPasswordDto').keys.toSet(), {'email'});
+    expect(props('ResetPasswordDto').keys.toSet(), {'email', 'code', 'newPassword'});
+    campos('RecoveryEmailStatusDto', {'recoveryEmail', 'recoveryEmailVerified'});
   });
 
   test('el spec declara las rutas que usa el móvil', () {
     final paths = (spec['paths'] as Map).keys.toSet();
     for (final r in [
       '/auth/login', '/auth/registro', '/auth/refrescar', '/auth/logout',
-      '/assignments/me', '/assignments/{id}/play', '/assignments/{id}/material-viewed',
+      '/auth/recovery-email', '/auth/recovery-email/verify', '/auth/forgot', '/auth/reset',
+      '/assignments/me', '/assignments/{id}/play', '/assignments/{id}/material-viewed', '/assignments/{id}/practice', '/students/me/badges/all',
       '/attempts', '/classrooms/mine', '/classrooms/join', '/students/me/badges',
       '/profile/catalog', '/profile/me', '/profile/assets/{id}'
     ]) {

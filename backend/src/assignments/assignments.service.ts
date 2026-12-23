@@ -1,10 +1,14 @@
 import { Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { Prisma } from '@prisma/client';
 import { badRequest, conflict, notFound } from '../common/app-exception';
+import { BADGES_EVALUATE } from '../badges/events';
 import { ActivitiesService } from '../activities/activities.service';
 import { ClassroomsService } from '../classrooms/classrooms.service';
 import { MediaService } from '../media/media.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { BulkAssignmentDto, CreateAssignmentDto, UpdateAssignmentDto } from './dto/assignment.dto';
+import { calificar, Pregunta, RespuestaIn } from '../attempts/scoring';
 import { stripCorrecta } from './strip';
 
 /** Una actividad solo de material no tiene minijuego: no hay nada que entregar, así que no admite fecha límite. */
@@ -18,6 +22,7 @@ export class AssignmentsService {
     private readonly activities: ActivitiesService,
     private readonly classrooms: ClassroomsService,
     private readonly media: MediaService,
+    private readonly events: EventEmitter2,
   ) {}
 
   /** Publica: valida dueño de actividad y salón, y congela el contenido (snapshot inmutable). */
@@ -234,5 +239,33 @@ export class AssignmentsService {
       update: {},
       create: { assignmentId, studentId, mediaKey: key },
     });
+    this.events.emit(BADGES_EVALUATE, { studentId });
+  }
+
+  /**
+   * Guarda el mejor resultado del alumno en modo práctica (solo para la insignia «Superándote»).
+   * Solo si ya entregó la actividad real (409): antes de eso la práctica no existe. Un resultado
+   * peor que el guardado no lo reemplaza. No lo ve el profesor ni entra al tablero.
+   */
+  async savePractice(assignmentId: string, studentId: string, respuestas: RespuestaIn[]) {
+    const a = await this.findForStudentOrFail(assignmentId, studentId);
+    const entregada = await this.prisma.attempt.findUnique({
+      where: { assignmentId_studentId: { assignmentId, studentId } },
+      select: { id: true },
+    });
+    if (!entregada) throw conflict('Primero entrega la actividad para poder practicarla', 'PRACTICE_NOT_AVAILABLE');
+    // El móvil no conoce las respuestas correctas (el snapshot que recibe no las trae): califica el servidor.
+    const preguntas = ((a.contentSnapshot as { preguntas?: Pregunta[] } | null)?.preguntas ?? []) as Pregunta[];
+    if (preguntas.length === 0) throw badRequest('Esta asignación no tiene minijuego que practicar');
+    const { score, total } = calificar(preguntas, respuestas);
+    // Una sola sentencia: dos prácticas simultáneas no pueden dejar un resultado peor que el mejor
+    // (se compara por fracción, sin dividir). Devuelve 1 si insertó o mejoró, 0 si no cambió nada.
+    const cambios = await this.prisma.$executeRaw(Prisma.sql`
+      INSERT INTO practice_results (assignment_id, student_id, score, total)
+      VALUES (${assignmentId}::uuid, ${studentId}::uuid, ${score}, ${total})
+      ON CONFLICT (assignment_id, student_id) DO UPDATE
+        SET score = EXCLUDED.score, total = EXCLUDED.total, updated_at = now()
+        WHERE EXCLUDED.score * practice_results.total > practice_results.score * EXCLUDED.total`);
+    if (cambios > 0) this.events.emit(BADGES_EVALUATE, { studentId });
   }
 }

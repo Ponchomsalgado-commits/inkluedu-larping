@@ -10,6 +10,16 @@ export interface PublicUser {
   avatarId: string | null;
   bannerId: string | null;
   showcase: string[];
+  /** Enmascarado y solo del propio usuario: toPublic nunca se usa para mostrar a otras personas. */
+  recoveryEmail: string | null;
+  recoveryEmailVerified: boolean;
+}
+
+/** `maria.lopez@gmail.com` -> `ma***@gmail.com`. */
+export function maskEmail(email: string): string {
+  const at = email.lastIndexOf('@');
+  if (at < 1) return '***';
+  return `${email.slice(0, Math.min(2, at))}***${email.slice(at)}`;
 }
 
 @Injectable()
@@ -41,6 +51,8 @@ export class UsersService {
     avatarId?: string | null;
     bannerId?: string | null;
     showcase?: string[];
+    recoveryEmail?: string | null;
+    recoveryEmailVerifiedAt?: Date | null;
   }): PublicUser {
     return {
       id: u.id,
@@ -51,6 +63,8 @@ export class UsersService {
       avatarId: u.avatarId ?? null,
       bannerId: u.bannerId ?? null,
       showcase: u.showcase ?? [],
+      recoveryEmail: u.recoveryEmail ? maskEmail(u.recoveryEmail) : null,
+      recoveryEmailVerified: !!u.recoveryEmail && !!u.recoveryEmailVerifiedAt,
     };
   }
 }

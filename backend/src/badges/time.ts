@@ -17,3 +17,20 @@ export function diaMexico(d: Date): number {
 export function semanaMexico(d: Date): number {
   return Math.floor((diaMexico(d) + 3) / 7);
 }
+
+/** Hora local (0-23) en America/Mexico_City. */
+const fmtHora = new Intl.DateTimeFormat('en-GB', { timeZone: TZ_MEXICO, hour: '2-digit', hourCycle: 'h23' });
+export function horaMexico(d: Date): number {
+  return Number(fmtHora.format(d));
+}
+
+/** Día de la semana local: 0 = domingo ... 6 = sábado (1970-01-01 fue jueves). */
+export function diaSemanaMexico(d: Date): number {
+  return (diaMexico(d) + 4) % 7;
+}
+
+/** Mes (1-12) y día del mes locales. */
+export function mesDiaMexico(d: Date): { mes: number; dia: number } {
+  const [, m, day] = fechaMexico(d).split('-').map(Number);
+  return { mes: m, dia: day };
+}

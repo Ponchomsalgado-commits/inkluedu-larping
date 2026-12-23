@@ -24,9 +24,16 @@ model User {
   bannerId     String?  @map("banner_id") @db.VarChar(40)
   // Códigos de insignias ya ganadas que el alumno elige presumir (máx. 3).
   showcase     String[] @default([])
+  // Primera vez que cambió su contraseña (insignia «Contraseña renovada»); null = nunca.
+  passwordChangedAt DateTime? @map("password_changed_at") @db.Timestamptz(6)
+  // Correo de recuperación (privado: solo lo ve su dueño, jamás profesores ni compañeros).
+  // Solo sirve para "olvidé mi contraseña" cuando recoveryEmailVerifiedAt no es null.
+  recoveryEmail           String?   @map("recovery_email") @db.VarChar(254)
+  recoveryEmailVerifiedAt DateTime? @map("recovery_email_verified_at") @db.Timestamptz(6)
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   refreshTokens  RefreshToken[]
+  emailCodes     EmailCode[]
   classrooms     Classroom[]
   memberships    ClassroomMember[]
   activities     TeacherActivity[]
@@ -34,11 +41,32 @@ model User {
   attempts       Attempt[]
   badges         StudentBadge[]
   materialViews  AssignmentMaterialView[]
+  practices      PracticeResult[]
   guardianGrants GuardianGrant[]          @relation("guardian")
   studentGrants  GuardianGrant[]          @relation("student")
   grantedBy      GuardianGrant[]          @relation("grantedBy")
 
   @@map("users")
+}
+
+/// Códigos de 6 dígitos enviados por correo (verificar correo de recuperación / restablecer contraseña).
+/// Nunca se guarda el código en claro: solo su HMAC.
+model EmailCode {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  purpose   String    @db.VarChar(20) // CHECK IN ('VERIFY_RECOVERY','RESET_PASSWORD')
+  // Correo al que se envió; un código de verificación solo vale mientras siga siendo el de la cuenta.
+  email     String    @db.VarChar(254)
+  codeHash  String    @map("code_hash") @db.VarChar(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  attempts  Int       @default(0) @db.SmallInt
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, createdAt])
+  @@map("email_codes")
 }
 
 model RefreshToken {
@@ -62,6 +90,8 @@ model Classroom {
   type      String   @db.VarChar(10) // CHECK IN ('GRUPO','INDIVIDUAL')
   joinCode  String   @unique @map("join_code") @db.VarChar(8)
   active    Boolean  @default(true)
+  /// El profesor decide si los alumnos del salón ven su correo (apagado por defecto).
+  showTeacherEmail Boolean @default(false) @map("show_teacher_email")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   teacher     User              @relation(fields: [teacherId], references: [id])
@@ -164,6 +194,7 @@ model Assignment {
   classroom     Classroom                @relation(fields: [classroomId], references: [id])
   attempts      Attempt[]
   materialViews AssignmentMaterialView[]
+  practices     PracticeResult[]
 
   @@index([classroomId, dueDate], map: "idx_assignments_classroom")
   @@index([activityId], map: "idx_assignments_activity")
@@ -207,6 +238,8 @@ model Badge {
   name        String @db.VarChar(80)
   description String
   criteria    String
+  // Umbral de cada nivel (ascendente). Una insignia de un solo nivel tiene un único umbral.
+  thresholds  Int[]  @default([1])
 
   students StudentBadge[]
 
@@ -217,6 +250,8 @@ model StudentBadge {
   studentId   String   @map("student_id") @db.Uuid
   badgeId     String   @map("badge_id") @db.Uuid
   streakCount Int      @default(1) @map("streak_count")
+  // Nivel alcanzado (1..n). Nunca baja una vez ganado.
+  level       Int      @default(1) @db.SmallInt
   awardedAt   DateTime @default(now()) @map("awarded_at") @db.Timestamptz(6)
 
   student User  @relation(fields: [studentId], references: [id], onDelete: Cascade)
@@ -224,6 +259,22 @@ model StudentBadge {
 
   @@id([studentId, badgeId])
   @@map("student_badges")
+}
+
+// Mejor resultado del alumno en modo práctica (solo para la insignia «Superándote»). Invisible
+// para el profesor y fuera del tablero. Solo se acepta si el alumno ya entregó la actividad.
+model PracticeResult {
+  assignmentId String   @map("assignment_id") @db.Uuid
+  studentId    String   @map("student_id") @db.Uuid
+  score        Int
+  total        Int
+  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student    User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@id([assignmentId, studentId])
+  @@map("practice_results")
 }
 
 // DESVIACION (ver DESVIACIONES.md): evidencia para la regla EXPLORADOR.

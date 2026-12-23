@@ -211,6 +211,29 @@ class ColaEnvios extends ChangeNotifier {
     return r;
   }
 
+  /// Modo práctica: manda las respuestas para que el servidor guarde su mejor resultado (insignia
+  /// «Superándote»). «Mejor esfuerzo»: sin cola ni reintentos, no guarda nada en disco, nunca lanza
+  /// y no bloquea al alumno; si falla (sin red, aún no entrega, etc.) simplemente no cuenta.
+  Future<void> enviarPractica(
+    String assignmentId,
+    Map<String, int> respuestas,
+  ) async {
+    if (respuestas.isEmpty) return;
+    try {
+      await _dio.post(
+        '/api/v1/assignments/$assignmentId/practice',
+        data: {
+          'respuestas': [
+            for (final r in respuestas.entries)
+              {'preguntaId': r.key, 'opcionId': r.value},
+          ],
+        },
+      );
+    } catch (_) {
+      // Silenciado a propósito: la práctica nunca muestra errores.
+    }
+  }
+
   Future<ResultadoEnvio> _enviar(EnvioPendiente e) async {
     try {
       final res = await _dio.post(

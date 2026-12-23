@@ -44,7 +44,9 @@ Future<Uint8List> capturarPng(GlobalKey llave, {double pixelRatio = 3}) async {
 }
 
 /// Texto que acompaña a la imagen al compartir.
-String textoCompartir(Logro l) => 'Gané la insignia «${l.name}» en InkluEdu.';
+String textoCompartir(Logro l) => l.tieneNiveles
+    ? 'Gané la insignia «${l.name}», nivel ${l.nivelMostrado}, en InkluEdu.'
+    : 'Gané la insignia «${l.name}» en InkluEdu.';
 
 /// Tarjeta bonita de un logro (4:5). Colores del tema claro con el acento elegido,
 /// para que se lea igual en cualquier teléfono. Solo lleva el nombre que el alumno decide compartir.
@@ -105,7 +107,7 @@ class TarjetaLogro extends StatelessWidget {
                     peso: FontWeight.w700,
                   ).copyWith(letterSpacing: 1.5),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
@@ -115,11 +117,13 @@ class TarjetaLogro extends StatelessWidget {
                   child: MedallaLogro(
                     code: logro.code,
                     ganada: true,
-                    tamano: 100,
+                    tamano: 92,
                     paleta: p,
+                    nivel: logro.nivelMostrado,
+                    maxNivel: logro.maxLevel,
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
                 Text(
                   logro.name,
                   textAlign: TextAlign.center,
@@ -127,6 +131,13 @@ class TarjetaLogro extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: e(base.headlineMedium, tam: 26, peso: FontWeight.w700),
                 ),
+                if (logro.tieneNiveles) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Nivel ${logro.nivelMostrado} · ${nombreNivel(logro.nivelMostrado)}',
+                    style: e(base.titleMedium, c: p.primario, tam: 17, peso: FontWeight.w700),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Text(
                   logro.description,

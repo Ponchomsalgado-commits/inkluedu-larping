@@ -99,9 +99,9 @@ String catalogoJson({Set<String> disponibles = const {}}) {
 }
 
 /// Detalle de salón de muestra (`GET /classrooms/:id/overview`).
-String overviewSalonJson({String type = 'GRUPO', bool conCompaneros = true}) => '''
+String overviewSalonJson({String type = 'GRUPO', bool conCompaneros = true, String? correoProfe}) => '''
 {"id":"c1","name":"Lectura 3A","type":"$type",
- "teacher":{"name":"Marta","lastName":"Rivas Soto"},
+ "teacher":{"name":"Marta","lastName":"Rivas Soto"${correoProfe == null ? '' : ',"email":"$correoProfe"'}},
  "assignments":[
   {"id":"a1","title":"Cuento del bosque","dueDate":"2030-05-10T12:00:00.000Z","estado":"pendiente","hasMaterial":true},
   {"id":"a2","title":"Sumas divertidas","dueDate":"2030-05-12T12:00:00.000Z","estado":"completada","hasMaterial":false}],

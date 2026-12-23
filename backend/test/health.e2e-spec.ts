@@ -24,8 +24,8 @@ describe('Health y OpenAPI (e2e)', () => {
         '/classrooms/{id}/badges-summary', '/templates', '/activities', '/activities/{id}',
         '/activities/{id}/archive', '/media', '/media/upload', '/assignments', '/assignments/me',
         '/assignments/{id}/play', '/attempts', '/students/me/badges', '/health',
-        '/auth/password', '/classrooms/{id}/overview', '/classrooms/{id}/membership', '/students/me/badges/all',
-        '/activities/{id}/unarchive', '/activities/{id}/duplicate', '/assignments/bulk',
+        '/auth/password', '/classrooms/{id}/overview', '/classrooms/{id}/classmates/{studentId}', '/classrooms/{id}/membership', '/students/me/badges/all',
+        '/activities/{id}/unarchive', '/activities/{id}/duplicate', '/assignments/bulk', '/assignments/{id}/practice',
       ]) {
         expect(paths).toContain(p);
       }

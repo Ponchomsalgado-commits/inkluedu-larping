@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { BadgesService } from '../src/badges/badges.service';
-import { POSITIVE_BADGE_CODES } from '../src/templates/seed-schemas';
+import { POSITIVE_BADGE_CODES, SEED_BADGES } from '../src/catalog/badge-catalog';
 import {
   crearActividad, crearSalon, createTestApp, escenario, esperar, publicar, registrar, resetDb, respuestasCorrectas, TestCtx, unirse,
 } from './helpers';
@@ -20,40 +20,52 @@ describe('Badges (e2e)', () => {
   const mias = (s: { auth: object }) => ctx.http().get('/api/v1/students/me/badges').set(s.auth as any);
 
   it('catálogo: solo badges positivas del contrato', async () => {
-    const codes = (await ctx.prisma.badge.findMany()).map((b) => b.code).sort();
-    expect(codes).toEqual(['CONSTANCIA', 'EXPLORADOR', 'PRIMER_PASO', 'RACHA_SEMANAL']);
-    expect(codes.every((c) => POSITIVE_BADGE_CODES.includes(c))).toBe(true);
+    const rows = await ctx.prisma.badge.findMany();
+    const codes = rows.map((b) => b.code).sort();
+    expect(codes).toEqual([...POSITIVE_BADGE_CODES].sort());
+    // los umbrales guardados son los del catálogo (el seed los sincroniza)
+    for (const b of rows) expect(b.thresholds).toEqual(SEED_BADGES.find((s) => s.code === b.code)!.thresholds);
   });
 
   it('tras el primer intento (asíncrono) se otorga PRIMER_PASO y CONSTANCIA (mismo día), con la forma del contrato', async () => {
     const e = await escenario(ctx);
-    expect((await mias(e.student)).body).toEqual([]);
+    // Al unirse al salón ya tiene BIENVENIDO; todavía no hay ninguna de entregas.
+    expect((await mias(e.student)).body.map((x: any) => x.code)).toEqual(['BIENVENIDO']);
     expect((await enviar(e.student, e.asg.id)).status).toBe(201);
     const lista = await esperar(async () => {
       const r = (await mias(e.student)).body;
-      return r.length >= 2 ? r : false;
+      return r.some((b: any) => b.code === 'CONSTANCIA') ? r : false;
     });
-    expect(lista.map((b: any) => b.code).sort()).toEqual(['CONSTANCIA', 'PRIMER_PASO']);
-    expect(Object.keys(lista[0]).sort()).toEqual(['awardedAt', 'code', 'description', 'name', 'streakCount']);
+    const codes = lista.map((b: any) => b.code);
+    // Además de estas dos puede caer alguna que depende de la hora o el día en que corre la prueba.
+    expect(codes).toEqual(expect.arrayContaining(['CONSTANCIA', 'PRIMER_PASO', 'BIENVENIDO']));
+    expect(Object.keys(lista[0]).sort()).toEqual(['awardedAt', 'code', 'description', 'level', 'maxLevel', 'name', 'streakCount']);
+    expect(lista.find((b: any) => b.code === 'PRIMER_PASO')).toMatchObject({ level: 1, maxLevel: 1 });
+    // Ningún texto deja marcadores de plantilla sin rellenar ({n}, {singular|plural}).
+    for (const b of lista) expect(`${b.name} ${b.description}`).not.toMatch(/[{}]/);
     expect(lista.find((b: any) => b.code === 'PRIMER_PASO').streakCount).toBe(1);
   });
 
   it('una nota baja (0 aciertos) también recibe PRIMER_PASO: no hay badges negativas ni dependen del puntaje', async () => {
     const e = await escenario(ctx);
     await enviar(e.student, e.asg.id, 0);
-    const lista = await esperar(async () => ((await mias(e.student)).body.length ? (await mias(e.student)).body : false));
+    const lista = await esperar(async () => {
+      const r = (await mias(e.student)).body;
+      return r.some((x: any) => x.code === 'PRIMER_PASO') ? r : false;
+    });
     expect(lista.map((b: any) => b.code)).toContain('PRIMER_PASO');
   });
 
   it('un fallo en las reglas NUNCA afecta la respuesta al alumno', async () => {
     const e = await escenario(ctx);
     const original = badges.rules;
-    badges.rules = [{ code: 'PRIMER_PASO', updatesStreak: false, evaluate: () => { throw new Error('boom'); } }];
+    badges.rules = [{ code: 'PRIMER_PASO', thresholds: [1], value: () => { throw new Error('boom'); } }];
     try {
       const r = await enviar(e.student, e.asg.id);
       expect(r.status).toBe(201);
       await badges.whenIdle();
-      expect(await ctx.prisma.studentBadge.count()).toBe(0);
+      // BIENVENIDO ya se había ganado al unirse; la regla rota no otorga nada nuevo.
+      expect(await ctx.prisma.studentBadge.count({ where: { badge: { code: { not: 'BIENVENIDO' } } } })).toBe(0);
     } finally {
       badges.rules = original;
     }
@@ -62,7 +74,7 @@ describe('Badges (e2e)', () => {
   it('una regla nueva se registra en la lista sin tocar el código de intentos', async () => {
     const e = await escenario(ctx);
     const original = badges.rules;
-    badges.rules = [...original, { code: 'EXPLORADOR', updatesStreak: false, evaluate: () => ({ earned: true }) }];
+    badges.rules = [...original, { code: 'EXPLORADOR', thresholds: [1], value: () => 1 }];
     try {
       await enviar(e.student, e.asg.id);
       await badges.whenIdle();
@@ -80,7 +92,7 @@ describe('Badges (e2e)', () => {
       data: { id: randomUUID(), assignmentId: e.asg.id, studentId: e.student.id, score: 3, total: 3, submittedAt: new Date('2026-12-06T01:00:00Z') },
     });
     expect(att.id).toBeDefined();
-    await badges.evaluarReglas(e.student.id, e.asg.id);
+    await badges.evaluarReglas(e.student.id);
     const codes = (await mias(e.student)).body.map((b: any) => b.code);
     expect(codes).toContain('CONSTANCIA'); // en UTC serían días distintos
   });
@@ -91,8 +103,10 @@ describe('Badges (e2e)', () => {
     await ctx.prisma.attempt.create({
       data: { id: randomUUID(), assignmentId: e.asg.id, studentId: e.student.id, score: 3, total: 3, submittedAt: new Date('2026-12-06T07:00:00Z') }, // 6-dic 01:00 México
     });
-    await badges.evaluarReglas(e.student.id, e.asg.id);
-    expect((await mias(e.student)).body.map((b: any) => b.code)).toEqual(['PRIMER_PASO']);
+    await badges.evaluarReglas(e.student.id);
+    const codes = (await mias(e.student)).body.map((b: any) => b.code);
+    expect(codes).toContain('PRIMER_PASO');
+    expect(codes).not.toContain('CONSTANCIA');
   });
 
   it('RACHA_SEMANAL: actividades en semanas consecutivas y streakCount se actualiza', async () => {
@@ -105,7 +119,7 @@ describe('Badges (e2e)', () => {
     const fechas = ['2026-11-18T18:00:00Z', '2026-11-25T18:00:00Z', '2026-12-02T18:00:00Z']; // 3 miércoles seguidos
     for (let i = 0; i < 3; i++) {
       await ctx.prisma.attempt.create({ data: { id: randomUUID(), assignmentId: asgs[i].id, studentId: s.id, score: 3, total: 3, submittedAt: new Date(fechas[i]) } });
-      await badges.evaluarReglas(s.id, asgs[i].id);
+      await badges.evaluarReglas(s.id);
     }
     const racha = (await mias(s)).body.find((b: any) => b.code === 'RACHA_SEMANAL');
     expect(racha).toBeDefined();
@@ -152,12 +166,13 @@ describe('Badges (e2e)', () => {
     await badges.whenIdle();
     const res = await ctx.http().get(`/api/v1/classrooms/${e.salon.id}/badges-summary`).set(e.teacher.auth);
     expect(res.status).toBe(200);
-    expect(res.body).toEqual([
-      { code: 'CONSTANCIA', name: 'Constancia', count: 2 },
-      { code: 'EXPLORADOR', name: 'Explorador', count: 0 },
-      { code: 'PRIMER_PASO', name: 'Primer paso', count: 2 },
-      { code: 'RACHA_SEMANAL', name: 'Racha semanal', count: 0 },
-    ]);
+    expect(res.body.map((x: any) => x.code)).toEqual([...POSITIVE_BADGE_CODES].sort());
+    for (const x of res.body) expect(Object.keys(x).sort()).toEqual(['code', 'count', 'name']);
+    const cuenta = (code: string) => res.body.find((x: any) => x.code === code).count;
+    expect(cuenta('CONSTANCIA')).toBe(2);
+    expect(cuenta('PRIMER_PASO')).toBe(2);
+    expect(cuenta('EXPLORADOR')).toBe(0);
+    expect(cuenta('RACHA_SEMANAL')).toBe(0);
     expect(JSON.stringify(res.body)).not.toContain(e.student.id);
   });
 });

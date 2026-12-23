@@ -132,10 +132,19 @@ void main() {
     expect(find.byKey(const ValueKey('volver_practica')), findsOneWidget);
     expect(find.byKey(const ValueKey('volver_bandeja')), findsNothing);
     expect(find.text('Modo práctica · no cambia tu calificación'), findsOneWidget);
-    expect(api.peticiones.length, antes); // ni un solo request
+    // Solo sale la práctica (mejor esfuerzo): un POST /practice con las respuestas, y nada más.
+    final nuevas = api.peticiones.skip(antes).toList();
+    expect(nuevas, hasLength(1));
+    expect(nuevas.single.method, 'POST');
+    expect(nuevas.single.path, endsWith('/assignments/a1/practice'));
+    expect((nuevas.single.data as Map)['respuestas'], [
+      {'preguntaId': 'q1', 'opcionId': 1},
+    ]);
+    expect(find.textContaining('Solo se guarda tu mejor resultado'), findsOneWidget);
     expect(s.cola.envioTerminado('u1', 'a1'), isNull);
     expect(s.cola.pendientesDe('u1'), isEmpty);
 
+    await t.ensureVisible(find.text('Practicar otra vez')); // el aviso más largo empuja el botón
     await t.tap(find.text('Practicar otra vez'));
     await t.pumpAndSettle();
     expect(find.text('Pregunta 1 de 1'), findsOneWidget);
@@ -144,7 +153,43 @@ void main() {
     await t.pageBack();
     await t.pumpAndSettle();
     expect(find.byKey(const ValueKey('practicar_minijuego')), findsOneWidget);
-    expect(api.peticiones.where((r) => r.method == 'POST'), isEmpty);
+    // Ningún intento calificado: solo POST /practice, nunca /attempts.
+    expect(api.peticiones.where((r) => r.method == 'POST' && r.path.endsWith('/attempts')), isEmpty);
+  });
+
+  testWidgets('Practicar sin red: la práctica no rompe nada ni muestra error al alumno', (t) async {
+    var red = true;
+    final api = AdaptadorFalso((o) async {
+      if (o.path.endsWith('/practice')) return red ? json(204, '') : errorRed();
+      if (o.path.endsWith('/play')) return json(200, playJson(conIntento: true));
+      return json(200, '[]');
+    });
+    final s = montarServicios(api, usuario: _ana);
+    await t.pumpWidget(_pantalla());
+    await t.pumpAndSettle();
+    red = false;
+    await t.ensureVisible(find.byKey(const ValueKey('practicar_minijuego')));
+    await t.tap(find.byKey(const ValueKey('practicar_minijuego')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('opcion_1')));
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('siguiente')));
+    await t.pumpAndSettle();
+    expect(find.text('¡Buen trabajo practicando!'), findsOneWidget);
+    expect(find.byKey(const ValueKey('volver_practica')), findsOneWidget);
+    expect(t.takeException(), isNull);
+    expect(s.cola.pendientesDe('u1'), isEmpty); // sin cola offline
+    expect(api.peticiones.where((r) => r.path.endsWith('/practice')), hasLength(1));
+  });
+
+  test('ColaEnvios.enviarPractica no lanza aunque el servidor responda 409 o 500', () async {
+    for (final codigo in [409, 500, 400]) {
+      final api = AdaptadorFalso((o) async => json(codigo, '{"code":"X"}'));
+      final s = montarServicios(api, usuario: _ana);
+      await s.cola.enviarPractica('a1', {'q1': 1});
+      await s.cola.enviarPractica('a1', {}); // vacía: ni siquiera sale
+      expect(api.peticiones.where((r) => r.path.endsWith('/practice')), hasLength(1));
+    }
   });
 
   test('ColaEnvios: tras enviar queda marca «enviado» (no pendiente) y no se duplica', () async {

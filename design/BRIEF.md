@@ -27,7 +27,7 @@ Alumnos con TDAH (móvil) y sus profesores (web). Cada decisión reduce carga co
 11. **Privacidad**: no mostrar correos de alumnos en la web del profesor; sin fuentes ni scripts de terceros.
 
 ## Fotos y banners de perfil (alumno)
-- El alumno elige entre **20 fotos y 10 banners** del catálogo del servidor (`GET /api/v1/profile/catalog`).
+- El alumno elige entre **34 fotos y 9 banners** del catálogo del servidor (`GET /api/v1/profile/catalog`).
   **Nunca sube imágenes**; solo el desarrollador las añade en `backend/assets/perfil/` (ver su `LEEME.md`).
 - Espacios sin imagen (`available: false`) se muestran **en blanco** (círculo/rectángulo suave con borde discontinuo y el número),
   no se pueden elegir y se anuncian como "Espacio vacío".

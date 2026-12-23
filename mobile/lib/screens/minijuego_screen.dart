@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../minijuego/estilo_lectura.dart';
@@ -12,6 +14,7 @@ import '../widgets/juego/camino_aventura.dart';
 import '../widgets/juego/celebracion_final.dart';
 import '../widgets/juego/tema_juego.dart';
 import 'minijuego/mecanicas.dart';
+import '../services/avisos/controlador_avisos.dart';
 
 /// Minijuego sobre el snapshot real. Guarda cada respuesta localmente (se retoma
 /// tras una interrupción), mide response_ms por pregunta y nunca castiga.
@@ -32,15 +35,16 @@ class MinijuegoScreen extends StatefulWidget {
   final Voz voz;
   final double velocidadVoz;
 
-  /// Modo práctica: no escribe en la cola, no manda nada al servidor, no guarda
-  /// progreso y no cambia la calificación.
+  /// Modo práctica: no escribe en la cola ni guarda progreso y no cambia la calificación.
+  /// Al terminar manda sus respuestas al servidor en modo «mejor esfuerzo» (solo se guarda el mejor
+  /// resultado, para las insignias).
   final bool practica;
 
   @override
   State<MinijuegoScreen> createState() => _MinijuegoScreenState();
 }
 
-class _MinijuegoScreenState extends State<MinijuegoScreen> {
+class _MinijuegoScreenState extends State<MinijuegoScreen> with SinAvisos<MinijuegoScreen> {
   late EnvioPendiente _envio;
   bool _yaCalificada =
       false; // ya hay entrega para nota: no se puede jugar de nuevo
@@ -153,6 +157,15 @@ class _MinijuegoScreenState extends State<MinijuegoScreen> {
     if (_terminado) return; // doble toque
     await widget.voz.detener();
     if (widget.practica) {
+      // Mejor esfuerzo: sin esperar y sin errores visibles (solo cuenta si ya entregaste la actividad).
+      if (_envio.respuestas.length == _preguntas.length) {
+        unawaited(
+          widget.cola.enviarPractica(
+            widget.play.id,
+            Map<String, int>.from(_envio.respuestas),
+          ),
+        );
+      }
       if (mounted) setState(() => _terminado = true);
       return;
     }
@@ -216,7 +229,7 @@ class _MinijuegoScreenState extends State<MinijuegoScreen> {
                   child: MensajeVista(
                     icono: Icons.fitness_center,
                     titulo: '¡Buen trabajo practicando!',
-                    mensaje: 'Esta práctica no cambió tu calificación ni se envió a nadie.',
+                    mensaje: 'Tu profe no la ve. Solo se guarda tu mejor resultado para tus insignias.',
                     accion: 'Practicar otra vez',
                     alAccion: _practicarOtraVez,
                   ),

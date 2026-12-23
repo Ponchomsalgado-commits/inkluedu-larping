@@ -130,6 +130,126 @@
         ]
       }
     },
+    "/auth/recovery-email": {
+      "put": {
+        "operationId": "authSetRecoveryEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetRecoveryEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryEmailStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/recovery-email/verify": {
+      "post": {
+        "operationId": "authVerifyRecoveryEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRecoveryEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryEmailStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/forgot": {
+      "post": {
+        "operationId": "authForgot",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/reset": {
+      "post": {
+        "operationId": "authReset",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/auth/logout": {
       "post": {
         "operationId": "authLogout",
@@ -460,6 +580,51 @@
         ]
       }
     },
+    "/classrooms/{id}": {
+      "patch": {
+        "operationId": "classroomsUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateClassroomDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassroomMineDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "classrooms"
+        ]
+      }
+    },
     "/classrooms/{id}/members": {
       "get": {
         "operationId": "classroomsMembers",
@@ -640,6 +805,49 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OverviewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "classrooms"
+        ]
+      }
+    },
+    "/classrooms/{id}/classmates/{studentId}": {
+      "get": {
+        "operationId": "classroomsClassmate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassmateProfileDto"
                 }
               }
             }
@@ -1609,6 +1817,44 @@
         ]
       }
     },
+    "/assignments/{id}/practice": {
+      "post": {
+        "operationId": "assignmentsPractice",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "assignments"
+        ]
+      }
+    },
     "/attempts": {
       "post": {
         "operationId": "attemptsEnviar",
@@ -1905,6 +2151,13 @@
             "items": {
               "type": "string"
             }
+          },
+          "recoveryEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "recoveryEmailVerified": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -1915,7 +2168,9 @@
           "role",
           "avatarId",
           "bannerId",
-          "showcase"
+          "showcase",
+          "recoveryEmail",
+          "recoveryEmailVerified"
         ]
       },
       "AuthResponseDto": {
@@ -1999,6 +2254,90 @@
         },
         "required": [
           "currentPassword",
+          "newPassword"
+        ]
+      },
+      "SetRecoveryEmailDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "format": "email"
+          },
+          "currentPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 72
+          }
+        },
+        "required": [
+          "email",
+          "currentPassword"
+        ]
+      },
+      "RecoveryEmailStatusDto": {
+        "type": "object",
+        "properties": {
+          "recoveryEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "recoveryEmailVerified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "recoveryEmail",
+          "recoveryEmailVerified"
+        ]
+      },
+      "VerifyRecoveryEmailDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "ForgotPasswordDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "format": "email"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "ResetPasswordDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "format": "email"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72
+          }
+        },
+        "required": [
+          "email",
+          "code",
           "newPassword"
         ]
       },
@@ -2155,6 +2494,9 @@
           "joinCode": {
             "type": "string"
           },
+          "showTeacherEmail": {
+            "type": "boolean"
+          },
           "memberCount": {
             "type": "number"
           },
@@ -2203,6 +2545,14 @@
           "type"
         ]
       },
+      "UpdateClassroomDto": {
+        "type": "object",
+        "properties": {
+          "showTeacherEmail": {
+            "type": "boolean"
+          }
+        }
+      },
       "MemberDto": {
         "type": "object",
         "properties": {
@@ -2216,6 +2566,9 @@
             "type": "string",
             "nullable": true
           },
+          "email": {
+            "type": "string"
+          },
           "avatarId": {
             "type": "string",
             "nullable": true
@@ -2228,6 +2581,7 @@
           "studentId",
           "name",
           "lastName",
+          "email",
           "avatarId",
           "joinedAt"
         ]
@@ -2267,6 +2621,9 @@
           "lastName": {
             "type": "string",
             "nullable": true
+          },
+          "email": {
+            "type": "string"
           }
         },
         "required": [
@@ -2315,11 +2672,19 @@
           },
           "name": {
             "type": "string"
+          },
+          "level": {
+            "type": "number"
+          },
+          "maxLevel": {
+            "type": "number"
           }
         },
         "required": [
           "code",
-          "name"
+          "name",
+          "level",
+          "maxLevel"
         ]
       },
       "OverviewClassmateDto": {
@@ -2393,6 +2758,47 @@
           "teacher",
           "assignments",
           "classmates"
+        ]
+      },
+      "ClassmateProfileDto": {
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "lastInitial": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarId": {
+            "type": "string",
+            "nullable": true
+          },
+          "bannerId": {
+            "type": "string",
+            "nullable": true
+          },
+          "showcase": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverviewBadgeDto"
+            }
+          },
+          "sharedClassrooms": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "studentId",
+          "name",
+          "lastInitial",
+          "avatarId",
+          "bannerId",
+          "showcase",
+          "sharedClassrooms"
         ]
       },
       "ProgressAssignmentDto": {
@@ -3229,6 +3635,22 @@
         "required": [
           "preguntaId",
           "opcionId"
+        ]
+      },
+      "PracticeDto": {
+        "type": "object",
+        "properties": {
+          "respuestas": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RespuestaDto"
+            }
+          }
+        },
+        "required": [
+          "respuestas"
         ]
       },
       "EnviarIntentoDto": {

@@ -20,6 +20,16 @@ export interface AppConfig {
   profileAssetsDir: string;
   avatarSlots: number;
   bannerSlots: number;
+  /** Correo saliente (SMTP). Sin `host` se usa el transporte de consola/memoria (nunca en producción). */
+  mail: {
+    host?: string;
+    port: number;
+    user?: string;
+    pass?: string;
+    from: string;
+    /** TLS implícito (puerto 465). Con false se usa STARTTLS si el servidor lo ofrece. */
+    secure: boolean;
+  };
   s3: {
     endpoint?: string;
     publicEndpoint?: string;
@@ -62,8 +72,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     publicBaseUrl: (env.PUBLIC_BASE_URL ?? `http://localhost:${num(env.PORT, 3000)}`).replace(/\/$/, ''),
     signedUrlTtlSec: num(env.SIGNED_URL_TTL_SEC, 600),
     profileAssetsDir: env.PERFIL_ASSETS_DIR || './assets/perfil',
-    avatarSlots: Math.min(99, Math.max(0, num(env.PERFIL_AVATARES, 20))),
-    bannerSlots: Math.min(99, Math.max(0, num(env.PERFIL_BANNERS, 10))),
+    avatarSlots: Math.min(99, Math.max(0, num(env.PERFIL_AVATARES, 34))),
+    bannerSlots: Math.min(99, Math.max(0, num(env.PERFIL_BANNERS, 9))),
+    mail: {
+      host: env.MAIL_HOST || undefined,
+      port: num(env.MAIL_PORT, 587),
+      user: env.MAIL_USER || undefined,
+      pass: env.MAIL_PASS || undefined,
+      from: env.MAIL_FROM || 'Inkluedu <no-responder@inkluedu.local>',
+      secure: env.MAIL_SECURE ? env.MAIL_SECURE === 'true' : num(env.MAIL_PORT, 587) === 465,
+    },
     s3: {
       endpoint: env.S3_ENDPOINT || undefined,
       publicEndpoint: env.S3_PUBLIC_ENDPOINT || undefined,

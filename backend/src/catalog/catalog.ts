@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
-import { SCHEMA_PREGUNTAS, SEED_BADGES, SEED_TEMPLATES } from '../templates/seed-schemas';
+import { SCHEMA_PREGUNTAS, SEED_TEMPLATES } from '../templates/seed-schemas';
+import { SEED_BADGES } from './badge-catalog';
 
 /** Upsert idempotente del catálogo fijo (plantillas y badges). */
 export async function seedCatalog(prisma: PrismaClient) {
@@ -11,6 +12,6 @@ export async function seedCatalog(prisma: PrismaClient) {
     });
   }
   for (const b of SEED_BADGES) {
-    await prisma.badge.upsert({ where: { code: b.code }, update: { name: b.name, description: b.description, criteria: b.criteria }, create: b });
+    await prisma.badge.upsert({ where: { code: b.code }, update: { name: b.name, description: b.description, criteria: b.criteria, thresholds: b.thresholds }, create: b });
   }
 }

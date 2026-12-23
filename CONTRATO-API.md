@@ -14,15 +14,15 @@ Prefijo `/api/v1`. Puerto del backend: `3100` en el host (compose; configurable 
 
 ## Salones
 - `POST /classrooms` `{ name, type }` → 201 `{ id, name, type, joinCode, active, createdAt }`
-- `GET /classrooms/mine` → `[{ id, name, type, joinCode?(solo profesor), memberCount, createdAt }]`
-- `GET /classrooms/:id/members` → `[{ studentId, name, avatarId, joinedAt }]` (sin email)
+- `GET /classrooms/mine` → `[{ id, name, type, joinCode?(solo profesor), showTeacherEmail?(solo profesor), memberCount, createdAt }]`
+- `GET /classrooms/:id/members` → `[{ studentId, name, avatarId, joinedAt }]` (desde la ronda 4 incluye `email`, ver «Correos»)
 - `POST /classrooms/join` `{ joinCode }` → 200 `{ id, name, type }`
 - `POST /classrooms/:id/regenerate-code` → `{ joinCode }`
 - `DELETE /classrooms/:id/members/:studentId` → 204
 - `GET /classrooms/:id/progress` → `{ assignments:[{id,title,dueDate}], students:[{studentId,name,avatarId}], cells:[{studentId,assignmentId,estado:"completado"|"atrasado"|"pendiente",score,total,late,submittedAt}] }`
 
 ## Perfil: fotos y banners (solo catálogo; los alumnos no suben imágenes)
-Las imágenes las añade únicamente el desarrollador en `backend/assets/perfil/` (ver su `LEEME.md`); la API no tiene ninguna ruta de subida de imágenes de perfil. Hay 20 espacios de foto (`avatar-01`…`avatar-20`) y 10 de banner (`banner-01`…`banner-10`); cantidades configurables con `PERFIL_AVATARES` / `PERFIL_BANNERS`.
+Las imágenes las añade únicamente el desarrollador en `backend/assets/perfil/` (ver su `LEEME.md`); la API no tiene ninguna ruta de subida de imágenes de perfil. Hay 34 espacios de foto (`avatar-01`…`avatar-34`) y 9 de banner (`banner-01`…`banner-09`); cantidades configurables con `PERFIL_AVATARES` / `PERFIL_BANNERS`.
 - `GET /profile/catalog` (cualquier rol autenticado) → `{ avatars:[{ id, kind:"AVATAR", label, available, version }], banners:[…kind:"BANNER"] }`. `available:false` = espacio vacío (se muestra en blanco y no se puede elegir); `version` = mtime en segundos (úsalo como `?v=` para evitar caché).
 - `GET /profile/me` → `{ id, email, name, role, avatarId, bannerId }`
 - `PUT /profile/me` (solo ESTUDIANTE) `{ avatarId?, bannerId? }` → 200 con el usuario. Campo omitido = sin cambio; `null` = quitar. Id inexistente, vacío, de otro tipo o con forma inválida → 400 (`PROFILE_ITEM_UNAVAILABLE` si el id es válido pero el espacio no tiene imagen). Profesor → 403.
@@ -52,13 +52,13 @@ Las imágenes las añade únicamente el desarrollador en `backend/assets/perfil/
 - `GET /assignments/me` → `[{ id, title, classroomId, classroomName, dueDate, estado:"pendiente"|"completada"|"atrasada", templateType, templateSkin, hasMaterial }]` ordenado por dueDate
 - `GET /assignments/:id/play` → `{ id, title, dueDate, templateType, templateSkin, contentSnapshot (SIN correcta), media:[{key,name,contentType,url}], instructions, settings, attempt: null | {score,total,late} }`
 - `POST /attempts` `{ id(uuid v4), assignmentId, respuestas:[{preguntaId, opcionId, responseMs?}] }` → 201 `{ score, total, late, detalle:[{questionId,isCorrect}] }` (reenvío idempotente devuelve lo mismo; 201 siempre acepto)
-- `GET /students/me/badges` → `[{ code, name, description, awardedAt, streakCount }]`
+- `GET /students/me/badges` → `[{ code, name, description, awardedAt, streakCount, level, maxLevel }]` (`level` 1..`maxLevel`: el nivel alcanzado; `description` ya viene con el umbral de ese nivel, sin `{n}`)
 - `GET /classrooms/:id/badges-summary` → `[{ code, name, count }]`
 - `GET /health` → `{ status, db, storage }`
 
 ## Datos semilla
 - Plantillas: `seleccionar_objetivo/rana_nenufar`, `seleccionar_objetivo/mariposa_flor`, `opcion_multiple/rana_nenufar` (schema 3.5, 3–10 preguntas).
-- Badges: `PRIMER_PASO`, `CONSTANCIA`, `RACHA_SEMANAL`, `EXPLORADOR`.
+- Badges: el catálogo completo (36 insignias, con umbrales por nivel) está en `backend/src/catalog/badge-catalog.ts`; `GET /students/me/badges/all` lo devuelve.
 - Seed sintético: 1 profesor `profe@demo.test` / `Demo12345`, 2 alumnos `alumno1@demo.test`, `alumno2@demo.test` (misma contraseña), 1 salón, 2 actividades, 1 asignación.
 
 ## Cambios (backend v1, segunda ronda)
@@ -85,12 +85,26 @@ Todo lo de esta sección lo implementa el backend (carril B) y lo consumen web y
 ### Cuenta
 - `POST /auth/password` (cualquier rol autenticado) `{ currentPassword, newPassword(min 8) }` → 200 `{ accessToken, refreshToken }`. Contraseña actual incorrecta → 400 `{ code: "WRONG_PASSWORD" }` (nunca 401, para no disparar el refresh de los clientes). Revoca TODOS los refresh tokens del usuario y devuelve un par nuevo.
 
+### Correo de recuperación y "olvidé mi contraseña" (ticket A)
+Privacidad: el correo de recuperación es **solo de su dueño**. Nunca aparece en `members`, `overview`, `progress` ni en ninguna vista de profesores o compañeros; ni siquiera el profesor de la persona lo ve.
+- `UserDto` (registro, login, `GET/PUT /profile/me`) gana `recoveryEmail: string | null` (**enmascarado**, p. ej. `ma***@gmail.com`) y `recoveryEmailVerified: boolean`.
+- `PUT /auth/recovery-email` (autenticado, cualquier rol) `{ email, currentPassword }` → 200 `{ recoveryEmail (enmascarado), recoveryEmailVerified: false }`. Guarda el correo (se normaliza: sin espacios, minúsculas), lo deja **sin verificar** y envía un código de 6 dígitos. Repetir la llamada reenvía (invalida el código anterior). **Exige la contraseña actual**: incorrecta → 400 `WRONG_PASSWORD` (no se guarda ni se envía nada; así una sesión robada no puede apropiarse de la cuenta). 400 si el formato es inválido, pasa de 254 caracteres (`VALIDATION_ERROR`) o es igual al correo de acceso (`RECOVERY_SAME_AS_LOGIN`). 503 `MAIL_UNAVAILABLE` si el proveedor de correo falla (no queda código guardado: se puede reintentar). 429 si pidió más de 5 códigos en una hora.
+- `POST /auth/recovery-email/verify` (autenticado) `{ code }` (6 dígitos) → 200 `{ recoveryEmail, recoveryEmailVerified: true }`. Código incorrecto, vencido, usado, agotado o de otro correo → 400 `INVALID_CODE` (no distingue la causa).
+- `POST /auth/forgot` (público) `{ email }` (el correo **con el que entra a la app**) → **siempre 204**, exista o no la cuenta y tenga o no correo de recuperación verificado (sin enumeración de usuarios). Si procede, el código llega al correo de recuperación. El envío se hace en segundo plano, así que el tiempo de respuesta es el mismo en todos los casos.
+- `POST /auth/reset` (público) `{ email, code, newPassword(8–72) }` → 204. `email` es el de acceso. Revoca TODOS los refresh tokens y **no inicia sesión**: el cliente vuelve al login. Cualquier fallo del código → 400 `INVALID_CODE`.
+- Códigos: 6 dígitos, vigencia 15 min, máx. 5 intentos (después se invalida), uno solo vigente por usuario y propósito, guardados solo como HMAC y comparados en tiempo constante. Un código de verificación no sirve para restablecer ni en otra cuenta. Si el correo de recuperación cambia, los códigos pendientes dejan de valer.
+- Límites: `forgot`, `reset`, `PUT recovery-email` y `verify` tienen un límite por IP de la mitad de `THROTTLE_LIMIT` (429 `TOO_MANY_REQUESTS`); además, máx. 5 códigos por hora por cuenta (en `forgot` se ignora en silencio para no revelar nada).
+- Varias cuentas pueden compartir el mismo correo de recuperación (p. ej. el de una familia): `forgot` parte siempre del correo de acceso.
+
 ### Salones, vista del alumno
-- `GET /classrooms/:id/overview` (ESTUDIANTE miembro del salón; si no, 404) → `{ id, name, type, teacher:{ name, lastName }, assignments:[{ id, title, dueDate, estado:"pendiente"|"completada"|"atrasada", hasMaterial }], classmates:[{ studentId, name, lastInitial, avatarId, isMe, showcase:[{ code, name }] }] }`. Nunca expone correos ni calificaciones. `lastInitial` es la inicial del primer apellido ("G.") o `null`. `assignments` ordenado por `dueDate` ascendente. Una tutoría INDIVIDUAL devuelve `classmates: []`.
+- `GET /classrooms/:id/overview` (ESTUDIANTE miembro del salón; si no, 404) → `{ id, name, type, teacher:{ name, lastName }, assignments:[{ id, title, dueDate, estado:"pendiente"|"completada"|"atrasada", hasMaterial }], classmates:[{ studentId, name, lastInitial, avatarId, isMe, showcase:[{ code, name, level, maxLevel }] }] }`. Nunca expone correos ni calificaciones. `lastInitial` es la inicial del primer apellido ("G.") o `null`. `assignments` ordenado por `dueDate` ascendente. Una tutoría INDIVIDUAL devuelve `classmates: []`.
+- `GET /classrooms/:id/classmates/:studentId` (ESTUDIANTE miembro del salón; el compañero también debe ser miembro de ese salón; en cualquier otro caso, o en tutoría INDIVIDUAL, 404) → `{ studentId, name, lastInitial, avatarId, bannerId, showcase:[{ code, name, level, maxLevel }], sharedClassrooms }`. `level` es el nivel que tiene el compañero en esa insignia y `maxLevel` sus niveles totales (1 = no mejorable); una insignia de la vitrina que ya no existe o que el compañero no ha ganado no se incluye. Perfil que el móvil muestra en una hoja al tocar a un compañero. `sharedClassrooms` es el número de salones **activos** en los que ambos son miembros (incluye el actual). Igual que `overview`: nunca correo, apellido completo ni calificaciones. Profesor → 403; ids que no son UUID → 400.
 - `DELETE /classrooms/:id/membership` (ESTUDIANTE) → 204. Borra solo la pertenencia; los intentos (`attempts`) se conservan para el profesor. No miembro → 404. Idempotente no: segunda vez → 404.
 
 ### Logros
-- `GET /students/me/badges/all` (ESTUDIANTE) → `[{ code, name, description, howTo, earned, awardedAt, streakCount }]` con TODAS las insignias del catálogo (ganadas o no). `howTo` = frase corta de cómo se gana ("Completa tu primera actividad"). Las ya existentes `GET /students/me/badges` (solo ganadas) no cambian.
+- `GET /students/me/badges/all` (ESTUDIANTE) → `[{ code, name, description, howTo, earned, awardedAt, streakCount, level, maxLevel, nextTarget }]` con TODAS las insignias del catálogo (ganadas o no), en el orden oficial. `howTo` = frase corta de cómo se gana, ya con el umbral del siguiente nivel. `level` = nivel alcanzado (0 si aún no la gana); `maxLevel` = número de niveles (1 = se gana una sola vez); `nextTarget` = umbral del siguiente nivel o `null` en el nivel máximo. `streakCount` es el contador actual del alumno (para la barra «streakCount / nextTarget»); puede ser menor que el umbral ya superado si la racha se rompió, pero **el nivel nunca baja**. Las ya existentes `GET /students/me/badges` (solo ganadas) añaden `level` y `maxLevel`. Clientes viejos ignoran los campos nuevos; un cliente nuevo ante un backend viejo trata `level` ausente como 1 si `earned`, y `maxLevel` ausente como 1.
+- **Evaluación de insignias.** Las reglas son funciones puras del historial completo del alumno (entregas, respuestas, material abierto, prácticas, salones, perfil). Se reevalúan, de forma asíncrona y sin afectar la respuesta, al enviar un intento y con el evento interno `badges.evaluate` (unirse a un salón, `PUT /profile/me`, cambiar contraseña, `material-viewed`, guardar práctica). Es idempotente; evaluaciones simultáneas del mismo alumno se funden y el nivel solo sube (`GREATEST`).
+- `POST /assignments/:id/practice` `{ respuestas:[{ preguntaId, opcionId }] }` (mismas reglas que `POST /attempts`: 1..50 respuestas, una por pregunta, todas contestadas) (ESTUDIANTE miembro) → 204. El servidor califica contra el snapshot (el móvil no conoce las respuestas correctas) y guarda el **mejor** resultado del alumno en modo práctica para esa actividad (solo alimenta la insignia «Superándote»). Cuerpo inválido, incompleto o con ids desconocidos → 400. Solo si el alumno ya entregó la actividad real; si no, 409 `PRACTICE_NOT_AVAILABLE`. Un resultado peor o igual al guardado responde 204 sin cambiar nada. No crea intentos ni respuestas, no cambia la calificación y el profesor no lo ve (no aparece en `progress` ni en `members`). Profesor → 403; no miembro o asignación inexistente → 404. El móvil lo envía en modo «mejor esfuerzo» (sin cola offline; si falla, simplemente no cuenta).
 - `PUT /profile/me` acepta además `showcase: string[]` (máx. 3 códigos de insignias YA ganadas, sin repetir; si no, 400 `PROFILE_ITEM_UNAVAILABLE`). `GET /profile/me` y `user` devuelven `showcase: string[]` (puede ser `[]`).
 
 ### Actividades (web del profesor)
@@ -101,7 +115,13 @@ Todo lo de esta sección lo implementa el backend (carril B) y lo consumen web y
 - Previsualizar: lo hace el cliente con `contentJson` (sin endpoint).
 
 ### Reglas que NO cambian
-Un solo intento calificado por alumno y asignación. El «modo práctica» del móvil es local: no envía nada ni cambia la calificación.
+Un solo intento calificado por alumno y asignación. El «modo práctica» del móvil nunca cambia la calificación ni la ve el profesor; solo su mejor resultado (tras haber entregado) se envía con `POST /assignments/:id/practice` para la insignia «Superándote».
 
 ### Rutas de la web (acordadas)
 `/` Inicio · `/actividades` biblioteca (crear/editar/borrar/vista previa/asignar) · `/actividades/nueva` · `/actividades/editar?actividad=ID` · `/actividades/previa` · `/grupos` · `/grupos/:id` · `/individual` · `/calendario` · `/salones/crear` · `/salones/tutorias/crear`. `/galeria` y `/editor` redirigen a `/actividades`.
+
+## Correos (ronda 4, ticket D) — excepción deliberada a «minimización de datos: sin correo»
+- `GET /classrooms/:id/members` (PROFESOR dueño) añade `email`: el correo de acceso de cada alumno del salón. Es lo único nuevo; `progress` no lo incluye. El correo de recuperación nunca se expone.
+- `PATCH /classrooms/:id` (solo PROFESOR dueño; salón ajeno o inexistente → 404; alumno → 403) `{ showTeacherEmail?: boolean }` → 200 `{ id, name, type, joinCode, showTeacherEmail, memberCount, createdAt }`. Campos desconocidos se ignoran; un valor no booleano → 400. Vale para salones ya creados.
+- `GET /classrooms/mine` (profesor) incluye `showTeacherEmail` (por defecto `false`).
+- `GET /classrooms/:id/overview` → `teacher:{ name, lastName, email? }`: `email` solo llega si `showTeacherEmail` es `true`; se calcula en cada petición, así que apagar el switch lo oculta de inmediato. Los compañeros (`classmates`) nunca llevan correo.

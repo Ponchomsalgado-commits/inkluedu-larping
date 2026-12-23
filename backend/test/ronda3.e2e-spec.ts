@@ -1,4 +1,5 @@
 import { BadgesService } from '../src/badges/badges.service';
+import { POSITIVE_BADGE_CODES } from '../src/catalog/badge-catalog';
 import {
   Actor, crearActividad, crearSalon, createTestApp, publicar, registrar, resetDb, TestCtx, unirse,
 } from './helpers';
@@ -73,10 +74,11 @@ describe('Ronda 3 (e2e)', () => {
       const url = `${API}/classrooms/${salon.id}/members/${s.id}`;
       const r = await ctx.http().patch(url).set(t.auth).send({ lastName: ' López Ruiz ' });
       expect(r.status).toBe(200);
-      expect(r.body).toEqual({ studentId: s.id, name: 'Ana', lastName: 'López Ruiz', avatarId: null, joinedAt: expect.any(String) });
+      expect(r.body).toEqual({ studentId: s.id, name: 'Ana', lastName: 'López Ruiz', email: s.email, avatarId: null, joinedAt: expect.any(String) });
       const r2 = await ctx.http().patch(url).set(t.auth).send({ name: 'Anita', lastName: 'Soto' });
       expect(r2.body).toMatchObject({ name: 'Anita', lastName: 'Soto' });
-      expect(JSON.stringify(r2.body)).not.toContain('@');
+      expect(r2.body.email).toBe(s.email); // el profesor ve el correo de acceso, nunca otro dato de contacto
+      expect(Object.keys(r2.body).sort()).toEqual(['avatarId', 'email', 'joinedAt', 'lastName', 'name', 'studentId']);
       // El nombre real no cambia: la corrección es solo de este salón.
       expect((await ctx.prisma.user.findUniqueOrThrow({ where: { id: s.id } })).name).toBe('Ana');
     });
@@ -183,7 +185,7 @@ describe('Ronda 3 (e2e)', () => {
       expect(r.body.assignments[0]).toEqual({ id: pasada.id, title: expect.any(String), dueDate: expect.any(String), estado: 'atrasada', hasMaterial: false, editedAt: null });
       expect(r.body.classmates).toEqual([
         { studentId: me.id, name: 'Ana', lastInitial: 'G.', avatarId: null, isMe: true, showcase: [] },
-        { studentId: otro.id, name: 'Luis', lastInitial: 'P.', avatarId: null, isMe: false, showcase: [{ code: 'PRIMER_PASO', name: 'Primer paso' }] },
+        { studentId: otro.id, name: 'Luis', lastInitial: 'P.', avatarId: null, isMe: false, showcase: [{ code: 'PRIMER_PASO', name: 'Primer paso', level: 1, maxLevel: 1 }] },
         { studentId: sin.id, name: 'Sin', lastInitial: null, avatarId: null, isMe: false, showcase: [] },
       ]);
       const txt = JSON.stringify(r.body);
@@ -248,14 +250,20 @@ describe('Ronda 3 (e2e)', () => {
       await ganar(s, ['CONSTANCIA']);
       const r = await ctx.http().get(`${API}/students/me/badges/all`).set(s.auth);
       expect(r.status).toBe(200);
-      expect(r.body.map((b: any) => b.code)).toEqual(['PRIMER_PASO', 'CONSTANCIA', 'RACHA_SEMANAL', 'EXPLORADOR']);
+      expect(r.body.map((b: any) => b.code)).toEqual(POSITIVE_BADGE_CODES);
       for (const b of r.body) {
-        expect(Object.keys(b).sort()).toEqual(['awardedAt', 'code', 'description', 'earned', 'howTo', 'name', 'streakCount']);
+        expect(Object.keys(b).sort()).toEqual([
+          'awardedAt', 'code', 'description', 'earned', 'howTo', 'level', 'maxLevel', 'name', 'nextTarget', 'streakCount',
+        ]);
         expect(b.howTo.length).toBeGreaterThan(5);
+        expect(`${b.description} ${b.howTo}`).not.toMatch(/[{}]/);
       }
-      expect(r.body.map((b: any) => b.earned)).toEqual([false, true, false, false]);
-      expect(r.body[0].awardedAt).toBeNull();
-      expect(r.body[1].awardedAt).toEqual(expect.any(String));
+      expect(r.body.filter((b: any) => b.earned).map((b: any) => b.code)).toEqual(['CONSTANCIA']);
+      const primer = r.body.find((b: any) => b.code === 'PRIMER_PASO');
+      const constancia = r.body.find((b: any) => b.code === 'CONSTANCIA');
+      expect(primer).toMatchObject({ earned: false, awardedAt: null, level: 0, maxLevel: 1, nextTarget: 1 });
+      expect(constancia).toMatchObject({ earned: true, level: 1, maxLevel: 5, nextTarget: 5 });
+      expect(constancia.awardedAt).toEqual(expect.any(String));
       const solo = await ctx.http().get(`${API}/students/me/badges`).set(s.auth);
       expect(solo.body.map((b: any) => b.code)).toEqual(['CONSTANCIA']);
     });

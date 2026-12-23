@@ -1,4 +1,6 @@
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import { RespuestaDto } from '../../attempts/dto/attempt.dto';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsOptional, IsString, IsUUID, MaxLength, ValidateNested } from 'class-validator';
 
 export class CreateAssignmentDto {
   @IsUUID() activityId: string;
@@ -28,6 +30,12 @@ export class UpdateAssignmentDto {
 export class BulkAssignmentItemDto {
   id: string;
   classroomId: string;
+}
+
+/** Respuestas de una práctica: el servidor las califica contra el snapshot (el móvil no conoce las correctas). */
+export class PracticeDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => RespuestaDto)
+  respuestas: RespuestaDto[];
 }
 
 export class MaterialViewedDto {

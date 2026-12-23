@@ -84,7 +84,22 @@ class _HojaLogroState extends State<HojaLogro> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            MedallaLogro(code: l.code, ganada: l.earned, tamano: 112),
+            MedallaLogro(
+              code: l.code,
+              ganada: l.earned,
+              tamano: 112,
+              nivel: l.nivelMostrado,
+              maxNivel: l.maxLevel,
+            ),
+            if (l.earned && l.tieneNiveles) ...[
+              const SizedBox(height: Tokens.espS),
+              Text(
+                'Nivel ${l.nivelMostrado} de ${l.maxLevel} · ${nombreNivel(l.nivelMostrado)}',
+                key: const ValueKey('nivel_logro'),
+                textAlign: TextAlign.center,
+                style: t.textTheme.titleMedium?.copyWith(color: p.primario),
+              ),
+            ],
             const SizedBox(height: Tokens.espL),
             Semantics(
               header: true,
@@ -121,12 +136,24 @@ class _HojaLogroState extends State<HojaLogro> {
                 textAlign: TextAlign.center,
                 style: t.textTheme.bodyMedium,
               ),
-              if (l.streakCount > 1)
+              if (l.streakCount > 1 && !l.tieneNiveles)
                 Text(
                   'Racha: ${l.streakCount}',
                   textAlign: TextAlign.center,
                   style: t.textTheme.bodyMedium,
                 ),
+              if (l.textoProgreso != null) ...[
+                const SizedBox(height: Tokens.espM),
+                _ProgresoNivel(logro: l),
+              ] else if (l.tieneNiveles) ...[
+                const SizedBox(height: Tokens.espS),
+                Text(
+                  '¡Llegaste al nivel máximo!',
+                  key: const ValueKey('nivel_maximo'),
+                  textAlign: TextAlign.center,
+                  style: t.textTheme.bodyMedium,
+                ),
+              ],
               const SizedBox(height: Tokens.espL),
               ValueListenableBuilder<List<String>>(
                 valueListenable: widget.vitrina,
@@ -193,6 +220,40 @@ class _HojaLogroState extends State<HojaLogro> {
                 ),
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Barra «3 de 5» hacia el siguiente nivel. El texto dice lo mismo que la barra.
+class _ProgresoNivel extends StatelessWidget {
+  const _ProgresoNivel({required this.logro});
+  final Logro logro;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final p = AppTheme.paleta(context);
+    final texto =
+        '${logro.textoProgreso} para el nivel ${logro.nivelMostrado + 1}';
+    return Semantics(
+      label: 'Progreso: $texto',
+      child: ExcludeSemantics(
+        child: Column(
+          children: [
+            Text(texto, key: const ValueKey('progreso_nivel'), style: t.textTheme.bodyMedium),
+            const SizedBox(height: Tokens.espXs),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(Tokens.radioPill),
+              child: LinearProgressIndicator(
+                value: logro.progresoSiguiente,
+                minHeight: 8,
+                color: p.primario,
+                backgroundColor: p.superficieSuave,
+              ),
+            ),
           ],
         ),
       ),

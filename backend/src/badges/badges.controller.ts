@@ -10,6 +10,9 @@ export class StudentBadgeDto {
   description: string;
   awardedAt: string;
   streakCount: number;
+  /** Nivel alcanzado (1..maxLevel). */
+  level: number;
+  maxLevel: number;
 }
 export class BadgeCatalogItemDto {
   code: string;
@@ -19,6 +22,11 @@ export class BadgeCatalogItemDto {
   earned: boolean;
   awardedAt: string | null;
   streakCount: number;
+  /** Nivel alcanzado; 0 si todavía no la gana. */
+  level: number;
+  maxLevel: number;
+  /** Umbral del siguiente nivel, o null si ya tiene el máximo. */
+  nextTarget: number | null;
 }
 export class BadgeSummaryDto {
   code: string;
