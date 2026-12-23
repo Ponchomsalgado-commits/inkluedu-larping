@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import '../widgets/avatar_perfil.dart';
 import '../widgets/banner_perfil.dart';
 import 'yo/accesibilidad_screen.dart';
+import 'yo/avisos_screen.dart';
 import 'yo/cuenta_screen.dart';
 import 'yo/personalizacion_screen.dart';
 import 'yo/yo_widgets.dart';
@@ -38,7 +39,9 @@ class PerfilScreen extends StatelessWidget {
           icono: Icons.palette_outlined,
           titulo: 'Personalización',
           resumen: 'Tu foto, banner, color y logros',
-          alTocar: () => irA(context, PersonalizacionScreen(usuario: usuario)),
+          alTocar: () => Servicios.I.seguimiento.alrededor(
+            () => irA(context, PersonalizacionScreen(usuario: usuario)),
+          ),
         ),
         const SizedBox(height: Tokens.espM),
         TarjetaApartado(
@@ -46,7 +49,17 @@ class PerfilScreen extends StatelessWidget {
           icono: Icons.accessibility_new,
           titulo: 'Accesibilidad',
           resumen: 'Letra, fuente, modo oscuro y voz',
-          alTocar: () => irA(context, const AccesibilidadScreen()),
+          alTocar: () => Servicios.I.seguimiento.alrededor(
+            () => irA(context, const AccesibilidadScreen()),
+          ),
+        ),
+        const SizedBox(height: Tokens.espM),
+        TarjetaApartado(
+          key: const ValueKey('apartado_avisos'),
+          icono: Icons.notifications_none,
+          titulo: 'Avisos',
+          resumen: 'Recordatorios y avisos de logros',
+          alTocar: () => irA(context, const AvisosScreen()),
         ),
         const SizedBox(height: Tokens.espM),
         TarjetaApartado(

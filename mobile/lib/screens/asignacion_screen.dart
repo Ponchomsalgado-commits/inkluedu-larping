@@ -11,6 +11,7 @@ import '../widgets/presionable.dart';
 import 'home_screen.dart';
 import 'minijuego_screen.dart';
 import 'reproductor_screen.dart';
+import '../services/avisos/controlador_avisos.dart';
 
 /// Detalle de una asignación: instrucciones, material y minijuego, en cualquier orden.
 class AsignacionScreen extends StatefulWidget {
@@ -26,7 +27,7 @@ class AsignacionScreen extends StatefulWidget {
   State<AsignacionScreen> createState() => _AsignacionScreenState();
 }
 
-class _AsignacionScreenState extends State<AsignacionScreen> {
+class _AsignacionScreenState extends State<AsignacionScreen> with SinAvisos<AsignacionScreen> {
   final _vista = GlobalKey<CargaVistaSeguraState<ConCacheAsignacion>>();
   bool _leyendo = false;
 

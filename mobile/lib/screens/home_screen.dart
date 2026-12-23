@@ -226,7 +226,12 @@ class _BandejaTabState extends State<_BandejaTab> {
         Expanded(
           child: CargaVistaSegura<ConCache<List<AsignacionResumen>>>(
             key: _vista,
-            cargar: () => Servicios.I.asignaciones.bandeja(widget.usuario.id),
+            cargar: () async {
+              final r = await Servicios.I.asignaciones.bandeja(widget.usuario.id);
+              // Reconcilia los recordatorios de 24 h con lo que acaba de cargar.
+              Servicios.I.alCargarBandeja(widget.usuario.id, r.datos);
+              return r;
+            },
             vacioTitulo: 'Todavía no tienes actividades',
             vacioMensaje: 'Cuando tu profesor publique una, aparecerá aquí.',
             builder: (context, r, recargar) {

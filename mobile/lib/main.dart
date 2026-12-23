@@ -2,16 +2,45 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import 'screens/asignacion_screen.dart';
 import 'screens/auth_gate.dart';
+import 'screens/mis_badges_screen.dart';
 import 'services/ajustes_controller.dart';
+import 'services/avisos/controlador_avisos.dart';
+import 'services/avisos/recordatorios.dart';
 import 'services/efectos.dart';
+import 'widgets/capa_avisos.dart';
 import 'services/servicios.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final s = await Servicios.iniciar();
+  _conectarNotificaciones(s);
   runApp(InkluEduApp(ajustes: s.ajustes));
+}
+
+/// Tocar un recordatorio abre la actividad, solo si hay sesión del MISMO usuario.
+void _conectarNotificaciones(Servicios s) {
+  void abrir(String payload) {
+    final r = resolverToque(payload, s.auth.usuario.value?.id);
+    final u = s.auth.usuario.value;
+    if (r == null || u == null) return;
+    final nav = navegadorKey.currentState;
+    if (nav == null) {
+      // Arranque en frío: la interfaz aún no está lista.
+      WidgetsBinding.instance.addPostFrameCallback((_) => abrir(payload));
+      return;
+    }
+    nav.push(
+      MaterialPageRoute(builder: (_) => AsignacionScreen(resumen: r, usuario: u)),
+    );
+  }
+
+  s.recordatorios.alTocar = abrir;
+  final p = s.toquePendiente;
+  s.toquePendiente = null;
+  if (p != null) WidgetsBinding.instance.addPostFrameCallback((_) => abrir(p));
 }
 
 class InkluEduApp extends StatelessWidget {
@@ -63,9 +92,25 @@ class InkluEduApp extends StatelessWidget {
                     mq.disableAnimations || ajustes.movimientoReducido,
               ),
               // Click suave solo en toques (no al desplazar). Ver Efectos.
-              child: _SonidoToque(child: child!),
+              child: CapaAvisos(
+                controlador: Servicios.I.avisos,
+                abrirLogros: () => navegadorKey.currentState?.push(
+                  MaterialPageRoute(builder: (_) => const MisBadgesScreen()),
+                ),
+                abrirActividad: (r) {
+                  final u = Servicios.I.auth.usuario.value;
+                  if (u == null) return;
+                  navegadorKey.currentState?.push(
+                    MaterialPageRoute(
+                      builder: (_) => AsignacionScreen(resumen: r, usuario: u),
+                    ),
+                  );
+                },
+                child: _SonidoToque(child: child!),
+              ),
             );
           },
+          navigatorKey: navegadorKey,
           home: const AuthGate(),
         ),
       ),

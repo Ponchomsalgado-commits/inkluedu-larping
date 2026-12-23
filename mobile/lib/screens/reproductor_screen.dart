@@ -14,6 +14,7 @@ import '../widgets/estados.dart';
 import '../widgets/visor_enlace.dart';
 import '../widgets/visor_html.dart';
 import '../widgets/visor_pdf.dart';
+import '../services/avisos/controlador_avisos.dart';
 
 /// Reproductor del material real. Muestra UN material a la vez: al cambiar de
 /// material el anterior se libera (solo uno suena/lee a la vez, 5.7).
@@ -36,7 +37,7 @@ class ReproductorScreen extends StatefulWidget {
   State<ReproductorScreen> createState() => _ReproductorScreenState();
 }
 
-class _ReproductorScreenState extends State<ReproductorScreen> {
+class _ReproductorScreenState extends State<ReproductorScreen> with SinAvisos<ReproductorScreen> {
   late int _i = widget.inicial;
 
   @override

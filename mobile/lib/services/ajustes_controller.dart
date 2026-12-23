@@ -27,6 +27,9 @@ class AjustesController extends ChangeNotifier {
       espaciadoAmplio = c.get('espaciadoAmplio', defaultValue: false) as bool;
       sonidos = c.get('sonidos', defaultValue: true) as bool;
       Efectos.activos = sonidos;
+      avisoTareaCercana = c.get('avisoTareaCercana', defaultValue: true) as bool;
+      recordatorio24h = c.get('recordatorio24h', defaultValue: true) as bool;
+      avisoInsignia = c.get('avisoInsignia', defaultValue: true) as bool;
     }
   }
 
@@ -49,9 +52,23 @@ class AjustesController extends ChangeNotifier {
   /// Efectos de sonido cortos (click, acierto). Activos por defecto, a volumen bajo.
   bool sonidos = true;
 
+  /// Avisos (ticket E), activos por defecto.
+  /// Aviso suave al salir de Ajustes/Personalización si hay una actividad que vence pronto.
+  bool avisoTareaCercana = true;
+
+  /// Notificación del sistema 24 h antes de la entrega.
+  bool recordatorio24h = true;
+
+  /// Tarjeta «insignia ganada».
+  bool avisoInsignia = true;
+
+  /// Sube con cada cambio guardado (para saber si el alumno cambió algo).
+  int cambios = 0;
+
   Future<void> _guardar(String k, Object v) async {
     // Primero se repinta y luego se guarda: en web Hive escribe en IndexedDB y
     // esperarlo retrasaba el inicio de la animación del tema.
+    cambios++;
     notifyListeners();
     await _caja?.put(k, v);
   }
@@ -100,6 +117,21 @@ class AjustesController extends ChangeNotifier {
     sonidos = v;
     Efectos.activos = v;
     return _guardar('sonidos', v);
+  }
+
+  Future<void> ponerAvisoTareaCercana(bool v) {
+    avisoTareaCercana = v;
+    return _guardar('avisoTareaCercana', v);
+  }
+
+  Future<void> ponerRecordatorio24h(bool v) {
+    recordatorio24h = v;
+    return _guardar('recordatorio24h', v);
+  }
+
+  Future<void> ponerAvisoInsignia(bool v) {
+    avisoInsignia = v;
+    return _guardar('avisoInsignia', v);
   }
 }
 
