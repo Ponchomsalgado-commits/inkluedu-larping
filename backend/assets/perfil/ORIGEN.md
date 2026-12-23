@@ -1,0 +1,49 @@
+# Origen de las imágenes
+
+Avatares: gato.png recortado a 512×512 (busto). Banners: 1500×201.
+
+| Archivo | Original |
+|---|---|
+| avatar-01.png | gato-rayas-llorando |
+| avatar-02.png | gato-rayas-enojado |
+| avatar-03.png | gato-rayas-corazon |
+| avatar-04.png | gato-rayas-lentes |
+| avatar-05.png | gato-rayas-sorprendido |
+| avatar-06.png | gato-rayas-audifonos |
+| avatar-07.png | gato-rayas-triste |
+| avatar-08.png | gato-rayas-mareado |
+| avatar-09.png | gato-rayas-rosa |
+| avatar-10.png | gato-rayas-serio |
+| avatar-11.png | gato-rayas-cansado |
+| avatar-12.png | gato-rayas-babeando |
+| avatar-13.png | gato-rayas-neutral |
+| avatar-14.png | gato-rayas-cejas |
+| avatar-15.png | gato-rayas-sesenta-y-siete |
+| avatar-16.png | gato-rayas-pulgar |
+| avatar-17.png | gato-rayas-letrero-cat |
+| avatar-18.png | gato-blanco-llorando |
+| avatar-19.png | gato-blanco-enojado |
+| avatar-20.png | gato-blanco-corazon |
+| avatar-21.png | gato-blanco-lentes |
+| avatar-22.png | gato-blanco-sorprendido |
+| avatar-23.png | gato-blanco-audifonos |
+| avatar-24.png | gato-blanco-triste |
+| avatar-25.png | gato-blanco-mareado |
+| avatar-26.png | gato-blanco-rosa |
+| avatar-27.png | gato-blanco-serio |
+| avatar-28.png | gato-blanco-cansado |
+| avatar-29.png | gato-blanco-babeando |
+| avatar-30.png | gato-blanco-neutral |
+| avatar-31.png | gato-blanco-cejas |
+| avatar-32.png | gato-blanco-sesenta-y-siete |
+| avatar-33.png | gato-blanco-pulgar |
+| avatar-34.png | gato-blanco-letrero-cat |
+| banner-01.png | banner-amarillo |
+| banner-02.png | banner-morado-lentes |
+| banner-03.png | banner-verde-monos |
+| banner-04.png | banner-rojo-huesos |
+| banner-05.png | banner-blanco-camisetas |
+| banner-06.png | banner-turquesa-pastillas |
+| banner-07.png | banner-azul-mariposas |
+| banner-08.png | banner-naranja-soles |
+| banner-09.png | banner-rosa-pasteles |

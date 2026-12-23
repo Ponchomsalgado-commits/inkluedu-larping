@@ -58,6 +58,9 @@ class AvatarPerfil extends StatelessWidget {
                     imageUrl: urlPerfil(id, version),
                     width: tamano,
                     height: tamano,
+                    // Decodifica al tamaño en pantalla, no los 512 px originales.
+                    memCacheWidth: (tamano * MediaQuery.devicePixelRatioOf(context))
+                        .round(),
                     fit: BoxFit.cover,
                     fadeInDuration: movimientoReducido(context)
                         ? Duration.zero

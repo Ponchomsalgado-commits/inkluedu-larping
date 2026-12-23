@@ -9,8 +9,8 @@ Copia el archivo con el nombre exacto de su espacio:
 
 | Tipo | Carpeta | Nombres válidos | Cantidad por defecto |
 |---|---|---|---|
-| Foto de perfil | `avatares/` | `avatar-01.png` … `avatar-20.png` | 20 (`PERFIL_AVATARES`) |
-| Banner | `banners/` | `banner-01.png` … `banner-10.png` | 10 (`PERFIL_BANNERS`) |
+| Foto de perfil | `avatares/` | `avatar-01.png` … `avatar-34.png` | 34 (`PERFIL_AVATARES`) |
+| Banner | `banners/` | `banner-01.png` … `banner-09.png` | 9 (`PERFIL_BANNERS`) |
 
 - Formatos: `.png`, `.webp`, `.jpg`, `.jpeg` (no SVG, por seguridad).
 - Fotos: cuadradas, mínimo 256×256 px, recomendado 512×512. Banners: 3:1, p. ej. 1200×400.
@@ -28,4 +28,6 @@ En producción la carpeta se incluye en la imagen; para cambiarla sin reconstrui
       - ./mis-perfiles:/app/assets/perfil:ro
 ```
 
-Más espacios: `PERFIL_AVATARES=30` y `PERFIL_BANNERS=15` en `.env`.
+Más espacios: `PERFIL_AVATARES=40` y `PERFIL_BANNERS=15` en `.env`.
+
+Las imágenes actuales (34 gatos y 9 banners) y su archivo original están en `ORIGEN.md`.

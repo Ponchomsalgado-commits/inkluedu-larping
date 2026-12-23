@@ -49,6 +49,12 @@ class BannerPerfil extends StatelessWidget {
               if (id != null)
                 CachedNetworkImage(
                   imageUrl: urlPerfil(id, version),
+                  // Decodifica al ancho de pantalla, no los 1500 px originales.
+                  memCacheWidth:
+                      (MediaQuery.sizeOf(context).width *
+                              MediaQuery.devicePixelRatioOf(context))
+                          .round()
+                          .clamp(1, 1500),
                   fit: BoxFit.cover,
                   fadeInDuration: movimientoReducido(context)
                       ? Duration.zero

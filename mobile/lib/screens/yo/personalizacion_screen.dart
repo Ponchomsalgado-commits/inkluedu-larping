@@ -95,6 +95,44 @@ class _SelectorImagenState extends State<_SelectorImagen> {
 
   void _recargar() => setState(() => _catalogo = Servicios.I.perfil.catalogo());
 
+  /// Las fotos 1–17 son el gato con rayas y las 18–34 el gato blanco.
+  static const _fotosPorGato = 17;
+
+  /// 0 = con rayas, 1 = blanco. Al abrir se muestra el gato de la foto elegida.
+  late int _gato = _indiceElegido() >= _fotosPorGato ? 1 : 0;
+
+  int _indiceElegido() {
+    final id = _elegido;
+    if (id == null) return 0;
+    final n = int.tryParse(RegExp(r'(\d+)$').firstMatch(id)?.group(1) ?? '');
+    return n == null ? 0 : n - 1;
+  }
+
+  List<ItemCatalogo> _fotosVisibles(List<ItemCatalogo> todas) {
+    if (todas.length <= _fotosPorGato) return todas;
+    return _gato == 0
+        ? todas.sublist(0, _fotosPorGato)
+        : todas.sublist(_fotosPorGato);
+  }
+
+  /// Dos botones pegados que parecen uno partido por la mitad.
+  Widget _selectorGato(List<ItemCatalogo> todas) => SizedBox(
+    width: double.infinity,
+    child: SegmentedButton<int>(
+      key: const ValueKey('selector_gato'),
+      showSelectedIcon: false,
+      style: ButtonStyle(
+        minimumSize: const WidgetStatePropertyAll(Size.fromHeight(52)),
+      ),
+      segments: const [
+        ButtonSegment(value: 0, label: Text('Gato con rayas')),
+        ButtonSegment(value: 1, label: Text('Gato blanco')),
+      ],
+      selected: {_gato},
+      onSelectionChanged: (s) => setState(() => _gato = s.first),
+    ),
+  );
+
   /// Elegir = un toque: se aplica al instante y se revierte si falla.
   Future<void> _elegir(ItemCatalogo it) async {
     if (!it.available || it.id == _elegido) return;
@@ -200,10 +238,16 @@ class _SelectorImagenState extends State<_SelectorImagen> {
                   style: t.textTheme.bodyLarge,
                 ),
                 const SizedBox(height: Tokens.espM),
+                if (foto && c.avatars.length > _fotosPorGato) ...[
+                  _selectorGato(c.avatars),
+                  const SizedBox(height: Tokens.espM),
+                ],
                 CuadriculaCatalogo(
+                  // La clave reinicia el scroll/estado al cambiar de gato.
+                  key: ValueKey('rejilla_${foto ? _gato : 'banner'}'),
                   columnas: foto ? 4 : 2,
                   proporcion: foto ? 1 : 2.2,
-                  items: foto ? c.avatars : c.banners,
+                  items: foto ? _fotosVisibles(c.avatars) : c.banners,
                   construir: (it) => CeldaCatalogo(
                     item: it,
                     nombre: foto ? 'Foto' : 'Banner',
