@@ -27,7 +27,7 @@ describe('Salones (e2e)', () => {
     await unirse(ctx, s, salon.joinCode);
     const prof = await ctx.http().get('/api/v1/classrooms/mine').set(t.auth);
     expect(prof.body).toHaveLength(1);
-    expect(prof.body[0]).toEqual({ id: salon.id, name: 'Salón 1', type: 'GRUPO', joinCode: salon.joinCode, memberCount: 1, createdAt: expect.any(String) });
+    expect(prof.body[0]).toEqual({ id: salon.id, name: 'Salón 1', type: 'GRUPO', joinCode: salon.joinCode, showTeacherEmail: false, memberCount: 1, createdAt: expect.any(String) });
     const al = await ctx.http().get('/api/v1/classrooms/mine').set(s.auth);
     expect(al.body).toHaveLength(1);
     expect(al.body[0]).not.toHaveProperty('joinCode');
@@ -77,14 +77,81 @@ describe('Salones (e2e)', () => {
     expect(res.every((r) => r.status === 200)).toBe(true);
   });
 
-  it('members: sin correo, solo studentId/name/lastName/avatarId/joinedAt', async () => {
+  it('members: el profesor ve el correo de acceso del alumno', async () => {
     const t = await registrar(ctx, 'PROFESOR');
     const s = await registrar(ctx, 'ESTUDIANTE', 'Luisa');
     const salon = await crearSalon(ctx, t);
     await unirse(ctx, s, salon.joinCode);
     const res = await ctx.http().get(`/api/v1/classrooms/${salon.id}/members`).set(t.auth);
-    expect(res.body).toEqual([{ studentId: s.id, name: 'Luisa', lastName: 'Apellido Prueba', avatarId: null, joinedAt: expect.any(String) }]);
-    expect(JSON.stringify(res.body)).not.toContain('@');
+    expect(res.body).toEqual([{ studentId: s.id, name: 'Luisa', lastName: 'Apellido Prueba', email: s.email, avatarId: null, joinedAt: expect.any(String) }]);
+  });
+
+  it('members: otro profesor recibe 404 y un alumno 403 (no se filtran correos)', async () => {
+    const t = await registrar(ctx, 'PROFESOR');
+    const s = await registrar(ctx, 'ESTUDIANTE');
+    const salon = await crearSalon(ctx, t);
+    await unirse(ctx, s, salon.joinCode);
+    const otro = await registrar(ctx, 'PROFESOR');
+    expect((await ctx.http().get(`/api/v1/classrooms/${salon.id}/members`).set(otro.auth)).status).toBe(404);
+    expect((await ctx.http().get(`/api/v1/classrooms/${salon.id}/members`).set(s.auth)).status).toBe(403);
+  });
+
+  describe('correo del profesor visible para el alumno (switch por salón)', () => {
+    const overview = (a: { auth: Record<string, string> }, id: string) => ctx.http().get(`/api/v1/classrooms/${id}/overview`).set(a.auth);
+
+    it('apagado por defecto; encender y apagar es inmediato y reversible; compañeros nunca ven correos', async () => {
+      const t = await registrar(ctx, 'PROFESOR');
+      const s = await registrar(ctx, 'ESTUDIANTE');
+      const c = await registrar(ctx, 'ESTUDIANTE');
+      const salon = await crearSalon(ctx, t);
+      await unirse(ctx, s, salon.joinCode);
+      await unirse(ctx, c, salon.joinCode);
+      expect((await overview(s, salon.id)).body.teacher).not.toHaveProperty('email');
+      const on = await ctx.http().patch(`/api/v1/classrooms/${salon.id}`).set(t.auth).send({ showTeacherEmail: true });
+      expect(on.status).toBe(200);
+      expect(on.body.showTeacherEmail).toBe(true);
+      const mine = await ctx.http().get('/api/v1/classrooms/mine').set(t.auth);
+      expect(mine.body[0].showTeacherEmail).toBe(true);
+      const visto = await overview(s, salon.id);
+      expect(visto.body.teacher.email).toBe(t.email);
+      expect(JSON.stringify(visto.body.classmates)).not.toContain('@');
+      const off = await ctx.http().patch(`/api/v1/classrooms/${salon.id}`).set(t.auth).send({ showTeacherEmail: false });
+      expect(off.body.showTeacherEmail).toBe(false);
+      expect((await overview(s, salon.id)).body.teacher).not.toHaveProperty('email');
+    });
+
+    it('el switch es por salón y el alumno nunca ve correos de recuperación', async () => {
+      const t = await registrar(ctx, 'PROFESOR');
+      const s = await registrar(ctx, 'ESTUDIANTE');
+      const a = await crearSalon(ctx, t);
+      const b = await crearSalon(ctx, t);
+      await unirse(ctx, s, a.joinCode);
+      await unirse(ctx, s, b.joinCode);
+      await ctx.http().patch(`/api/v1/classrooms/${a.id}`).set(t.auth).send({ showTeacherEmail: true });
+      expect((await overview(s, a.id)).body.teacher.email).toBe(t.email);
+      expect((await overview(s, b.id)).body.teacher).not.toHaveProperty('email');
+    });
+
+    it('PATCH: otro profesor 404, alumno 403, sin sesión 401, cuerpo inválido 400', async () => {
+      const t = await registrar(ctx, 'PROFESOR');
+      const s = await registrar(ctx, 'ESTUDIANTE');
+      const salon = await crearSalon(ctx, t);
+      await unirse(ctx, s, salon.joinCode);
+      const url = `/api/v1/classrooms/${salon.id}`;
+      expect((await ctx.http().patch(url).set((await registrar(ctx, 'PROFESOR')).auth).send({ showTeacherEmail: true })).status).toBe(404);
+      expect((await ctx.http().patch(url).set(s.auth).send({ showTeacherEmail: true })).status).toBe(403);
+      expect((await ctx.http().patch(url).send({ showTeacherEmail: true })).status).toBe(401);
+      for (const malo of ['si', 'true', 1, 0, null]) {
+        expect((await ctx.http().patch(url).set(t.auth).send({ showTeacherEmail: malo })).status).toBe(400);
+      }
+      expect((await ctx.http().patch('/api/v1/classrooms/no-es-uuid').set(t.auth).send({ showTeacherEmail: true })).status).toBe(400);
+      expect((await overview(s, salon.id)).body.teacher).not.toHaveProperty('email');
+      // cuerpo vacío o con campos ajenos: no cambia nada
+      const vacio = await ctx.http().patch(url).set(t.auth).send({ joinCode: 'XXXXXX' });
+      expect(vacio.status).toBe(200);
+      expect(vacio.body.joinCode).toBe(salon.joinCode);
+      expect(vacio.body.showTeacherEmail).toBe(false);
+    });
   });
 
   it('regenerate-code invalida el código anterior y mantiene la longitud', async () => {

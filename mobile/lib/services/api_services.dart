@@ -95,6 +95,17 @@ class SalonService {
     }
   }
 
+  /// Perfil de un compañero del salón. Sin caché: es una consulta puntual y siempre fresca.
+  Future<PerfilCompanero> perfilCompanero(
+    String salonId,
+    String studentId,
+  ) async {
+    final res = await _api.dio.get(
+      '$apiPrefix/classrooms/$salonId/classmates/$studentId',
+    );
+    return PerfilCompanero.fromJson(Map<String, dynamic>.from(res.data as Map));
+  }
+
   /// Sale del salón (solo borra la pertenencia; las entregas se conservan).
   Future<void> salir(String studentId, String id) async {
     await _api.dio.delete('$apiPrefix/classrooms/$id/membership');

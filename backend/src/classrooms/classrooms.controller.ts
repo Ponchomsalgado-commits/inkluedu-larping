@@ -4,7 +4,7 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 import { AuthUser, CurrentUser, Roles } from '../common/decorators';
 import { ClassroomsService } from './classrooms.service';
 import {
-  ClassroomCreatedDto, ClassroomMineDto, CreateClassroomDto, JoinCodeDto, JoinDto, JoinResponseDto, MemberDto, OverviewDto, ProgressDto, UpdateMemberDto,
+  ClassmateProfileDto, ClassroomCreatedDto, ClassroomMineDto, CreateClassroomDto, JoinCodeDto, UpdateClassroomDto, JoinDto, JoinResponseDto, MemberDto, OverviewDto, ProgressDto, UpdateMemberDto,
 } from './dto/classroom.dto';
 
 @ApiTags('classrooms')
@@ -34,6 +34,13 @@ export class ClassroomsController {
   @ApiOkResponse({ type: JoinResponseDto })
   join(@CurrentUser() u: AuthUser, @Body() dto: JoinDto) {
     return this.classrooms.join(u.id, dto.joinCode);
+  }
+
+  @Roles('PROFESOR')
+  @Patch(':id')
+  @ApiOkResponse({ type: ClassroomMineDto })
+  update(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateClassroomDto) {
+    return this.classrooms.update(u.id, id, dto);
   }
 
   @Roles('PROFESOR')
@@ -79,6 +86,17 @@ export class ClassroomsController {
   @ApiOkResponse({ type: OverviewDto })
   overview(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.classrooms.overview(u.id, id);
+  }
+
+  @Roles('ESTUDIANTE')
+  @Get(':id/classmates/:studentId')
+  @ApiOkResponse({ type: ClassmateProfileDto })
+  classmate(
+    @CurrentUser() u: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+  ) {
+    return this.classrooms.classmateProfile(u.id, id, studentId);
   }
 
   @Roles('ESTUDIANTE')

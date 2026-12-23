@@ -1,11 +1,17 @@
 import { Transform } from 'class-transformer';
-import { IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
 export class CreateClassroomDto {
   @IsString() @MinLength(1) @MaxLength(120) name: string;
   @IsIn(['GRUPO', 'INDIVIDUAL']) type: 'GRUPO' | 'INDIVIDUAL';
+}
+
+export class UpdateClassroomDto {
+  /** Mostrar el correo del profesor a los alumnos de este salón. */
+  // ValidateIf (y no IsOptional): `null` también es un error 400, no solo un valor de otro tipo.
+  @ValidateIf((o: UpdateClassroomDto) => o.showTeacherEmail !== undefined) @IsBoolean() showTeacherEmail?: boolean;
 }
 
 export class JoinDto {
@@ -27,6 +33,8 @@ export class ClassroomMineDto {
   type: string;
   /** Solo para el profesor dueño. */
   joinCode?: string;
+  /** Solo para el profesor dueño. */
+  showTeacherEmail?: boolean;
   memberCount: number;
   createdAt: string;
 }
@@ -40,6 +48,8 @@ export class MemberDto {
   studentId: string;
   name: string;
   lastName: string | null;
+  /** Correo de acceso del alumno; solo lo ve el profesor dueño del salón. */
+  email: string;
   avatarId: string | null;
   joinedAt: string;
 }
@@ -84,6 +94,8 @@ export class ProgressDto {
 export class OverviewTeacherDto {
   name: string;
   lastName: string | null;
+  /** Solo llega si el profesor activó "mostrar mi correo" en este salón. */
+  email?: string;
 }
 export class OverviewAssignmentDto {
   id: string;
@@ -98,6 +110,10 @@ export class OverviewAssignmentDto {
 export class OverviewBadgeDto {
   code: string;
   name: string;
+  /** Nivel que tiene el compañero en esa insignia (1 si no es mejorable). */
+  level: number;
+  /** Niveles totales de la insignia (1 = no mejorable). */
+  maxLevel: number;
 }
 export class OverviewClassmateDto {
   studentId: string;
@@ -115,4 +131,17 @@ export class OverviewDto {
   teacher: OverviewTeacherDto;
   assignments: OverviewAssignmentDto[];
   classmates: OverviewClassmateDto[];
+}
+
+/** Perfil de un compañero del mismo salón. Sin correo, sin apellido completo, sin notas. */
+export class ClassmateProfileDto {
+  studentId: string;
+  name: string;
+  /** Inicial del primer apellido ("G.") o null. */
+  lastInitial: string | null;
+  avatarId: string | null;
+  bannerId: string | null;
+  showcase: OverviewBadgeDto[];
+  /** Salones activos en los que coinciden (incluye el actual). */
+  sharedClassrooms: number;
 }

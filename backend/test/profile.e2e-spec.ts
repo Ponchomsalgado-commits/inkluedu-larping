@@ -107,14 +107,14 @@ describe('Perfil: fotos y banners del catálogo (e2e)', () => {
     expect((await ctx.http().get('/api/v1/profile/assets/avatar-1')).status).toBe(404);
   });
 
-  it('el profesor ve la foto de sus alumnos en miembros y tablero (sin correo)', async () => {
+  it('el profesor ve la foto y el correo de acceso de sus alumnos en miembros, y en el tablero solo la foto', async () => {
     const p = await registrar(ctx, 'PROFESOR');
     const s = await registrar(ctx, 'ESTUDIANTE', 'Ana');
     const salon = await crearSalon(ctx, p);
     await unirse(ctx, s, salon.joinCode);
     await ctx.http().put('/api/v1/profile/me').set(s.auth).send({ avatarId: 'avatar-02' });
     const m = await ctx.http().get(`/api/v1/classrooms/${salon.id}/members`).set(p.auth);
-    expect(m.body[0]).toEqual({ studentId: s.id, name: 'Ana', lastName: 'Apellido Prueba', avatarId: 'avatar-02', joinedAt: expect.any(String) });
+    expect(m.body[0]).toEqual({ studentId: s.id, name: 'Ana', lastName: 'Apellido Prueba', email: s.email, avatarId: 'avatar-02', joinedAt: expect.any(String) });
     const pr = await ctx.http().get(`/api/v1/classrooms/${salon.id}/progress`).set(p.auth);
     expect(pr.body.students[0]).toEqual({ studentId: s.id, name: 'Ana', lastName: 'Apellido Prueba', avatarId: 'avatar-02' });
   });

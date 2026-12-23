@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/api_error.dart';
 import '../models/asignacion.dart';
@@ -8,6 +9,7 @@ import '../services/servicios.dart';
 import '../theme/app_theme.dart';
 import '../widgets/avatar_perfil.dart';
 import '../widgets/carga_vista_segura.dart';
+import '../widgets/hoja_companero.dart';
 import 'asignacion_screen.dart';
 import 'home_screen.dart';
 
@@ -215,7 +217,10 @@ class _Contenido extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: Tokens.espL),
-                _TarjetaProfe(nombre: datos.profeNombreCompleto),
+                _TarjetaProfe(
+                  nombre: datos.profeNombreCompleto,
+                  correo: datos.teacherEmail,
+                ),
                 seccion('Actividades de este salón'),
                 if (datos.assignments.isEmpty)
                   const _VacioSeccion(
@@ -274,7 +279,8 @@ class _Contenido extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: Tokens.espL),
                 sliver: SliverList.builder(
                   itemCount: companeros.length,
-                  itemBuilder: (context, i) => _FilaCompanero(c: companeros[i]),
+                  itemBuilder: (context, i) =>
+                      _FilaCompanero(salonId: datos.id, c: companeros[i]),
                 ),
               ),
           ],
@@ -311,48 +317,80 @@ class _Contenido extends StatelessWidget {
 }
 
 class _TarjetaProfe extends StatelessWidget {
-  const _TarjetaProfe({required this.nombre});
+  const _TarjetaProfe({required this.nombre, this.correo});
   final String nombre;
+
+  /// Correo del profe; solo se muestra si llega (el profe lo activó).
+  final String? correo;
+
+  Future<void> _copiar(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: correo!));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Correo copiado')),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final p = AppTheme.paleta(context);
-    return Semantics(
-      container: true,
-      label: 'Tu profe: $nombre',
-      child: ExcludeSemantics(
-        child: Card(
-          child: Padding(
-            padding: const EdgeInsets.all(Tokens.espL),
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: p.primarioSuave,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(Icons.school, color: p.primario, size: 28),
-                ),
-                const SizedBox(width: Tokens.espL),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(Tokens.espL),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                container: true,
+                label: correo == null
+                    ? 'Tu profe: $nombre'
+                    : 'Tu profe: $nombre, correo $correo',
+                child: ExcludeSemantics(
+                  child: Row(
                     children: [
-                      Text('Tu profe', style: t.textTheme.bodySmall),
-                      Text(
-                        nombre.isEmpty ? 'Sin nombre' : nombre,
-                        key: const ValueKey('nombre_profe'),
-                        style: t.textTheme.titleMedium,
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: p.primarioSuave,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(Icons.school, color: p.primario, size: 28),
+                      ),
+                      const SizedBox(width: Tokens.espL),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Tu profe', style: t.textTheme.bodySmall),
+                            Text(
+                              nombre.isEmpty ? 'Sin nombre' : nombre,
+                              key: const ValueKey('nombre_profe'),
+                              style: t.textTheme.titleMedium,
+                            ),
+                            if (correo != null)
+                              Text(
+                                correo!,
+                                key: const ValueKey('correo_profe'),
+                                style: t.textTheme.bodyMedium,
+                              ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+            if (correo != null)
+              IconButton(
+                key: const ValueKey('copiar_correo_profe'),
+                tooltip: 'Copiar correo del profe',
+                onPressed: () => _copiar(context),
+                icon: const Icon(Icons.copy),
+              ),
+          ],
         ),
       ),
     );
@@ -387,7 +425,8 @@ class _VacioSeccion extends StatelessWidget {
 /// Compañero: foto, nombre con inicial del apellido y medallitas de su vitrina.
 /// Sin notas ni posiciones.
 class _FilaCompanero extends StatelessWidget {
-  const _FilaCompanero({required this.c});
+  const _FilaCompanero({required this.salonId, required this.c});
+  final String salonId;
   final CompaneroSalon c;
 
   @override
@@ -398,46 +437,63 @@ class _FilaCompanero extends StatelessWidget {
     final insignias = c.showcase.map((b) => b.name).join(', ');
     return Semantics(
       container: true,
+      button: true,
+      onTapHint: 'Ver perfil',
+      onTap: () =>
+          mostrarHojaCompanero(context, salonId: salonId, companero: c),
       label: insignias.isEmpty ? nombre : '$nombre. Insignias: $insignias',
       child: ExcludeSemantics(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: Tokens.espS),
-          child: Row(
-            children: [
-              AvatarPerfil(avatarId: c.avatarId, nombre: c.name, tamano: 44),
-              const SizedBox(width: Tokens.espM),
-              Expanded(
-                child: Text(
-                  nombre,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.textTheme.titleMedium?.copyWith(
-                    fontWeight: c.isMe ? FontWeight.w800 : null,
+        child: InkWell(
+          key: ValueKey('companero_${c.studentId}'),
+          borderRadius: BorderRadius.circular(Tokens.radioMd),
+          onTap: () =>
+              mostrarHojaCompanero(context, salonId: salonId, companero: c),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Tokens.objetivoTactil),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: Tokens.espS),
+              child: Row(
+                children: [
+                  AvatarPerfil(
+                    avatarId: c.avatarId,
+                    nombre: c.name,
+                    tamano: 44,
                   ),
-                ),
-              ),
-              for (final b in c.showcase)
-                Padding(
-                  padding: const EdgeInsets.only(left: Tokens.espXs),
-                  child: Tooltip(
-                    message: b.name,
-                    child: Container(
-                      key: ValueKey('medalla_${c.studentId}_${b.code}'),
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        color: p.avisoSuave,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.workspace_premium,
-                        size: 20,
-                        color: p.aviso,
+                  const SizedBox(width: Tokens.espM),
+                  Expanded(
+                    child: Text(
+                      nombre,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.textTheme.titleMedium?.copyWith(
+                        fontWeight: c.isMe ? FontWeight.w800 : null,
                       ),
                     ),
                   ),
-                ),
-            ],
+                  for (final b in c.showcase)
+                    Padding(
+                      padding: const EdgeInsets.only(left: Tokens.espXs),
+                      child: Tooltip(
+                        message: b.name,
+                        child: Container(
+                          key: ValueKey('medalla_${c.studentId}_${b.code}'),
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: p.avisoSuave,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.workspace_premium,
+                            size: 20,
+                            color: p.aviso,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

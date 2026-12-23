@@ -1,9 +1,11 @@
 import { Body, Controller, Get, Header, HttpCode, Param, Put, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { Response } from 'express';
 import { UserDto } from '../auth/dto/auth.dto';
 import { badRequest, notFound } from '../common/app-exception';
 import { AuthUser, CurrentUser, Public, Roles } from '../common/decorators';
+import { BADGES_EVALUATE } from '../badges/events';
 import { BadgesService } from '../badges/badges.service';
 import { UsersService } from '../users/users.service';
 import { CatalogDto, UpdateProfileDto } from './dto/profile.dto';
@@ -16,6 +18,7 @@ export class ProfileController {
     private readonly catalog: ProfileCatalogService,
     private readonly users: UsersService,
     private readonly badges: BadgesService,
+    private readonly events: EventEmitter2,
   ) {}
 
   @ApiBearerAuth()
@@ -64,7 +67,9 @@ export class ProfileController {
       }
       data.showcase = dto.showcase;
     }
-    return this.users.toPublic(await this.users.updateProfile(u.id, data));
+    const user = await this.users.updateProfile(u.id, data);
+    this.events.emit(BADGES_EVALUATE, { studentId: u.id });
+    return this.users.toPublic(user);
   }
 
   /**

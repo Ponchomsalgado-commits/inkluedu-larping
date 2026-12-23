@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkluedu_mobile/models/asignacion.dart';
 import 'package:inkluedu_mobile/models/usuario.dart';
@@ -36,6 +37,25 @@ Future<void> _abrir(WidgetTester t) async {
 }
 
 void main() {
+  testWidgets('correo del profe: aparece solo si llega y se copia con confirmación', (t) async {
+    String? copiado;
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copiado = (call.arguments as Map)['text'] as String?;
+      return null;
+    });
+    addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    montarServicios(AdaptadorFalso((o) async => json(200, overviewSalonJson(correoProfe: 'marta@escuela.mx'))), usuario: _ana);
+    await t.pumpWidget(_app(alCerrar: (_) {}));
+    await _abrir(t);
+
+    expect(find.byKey(const ValueKey('correo_profe')), findsOneWidget);
+    expect(find.text('marta@escuela.mx'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('copiar_correo_profe')));
+    await t.pump();
+    expect(copiado, 'marta@escuela.mx');
+    expect(find.text('Correo copiado'), findsOneWidget);
+  });
+
   testWidgets('muestra profe (nombre completo, sin correo), actividades y compañeros', (t) async {
     montarServicios(AdaptadorFalso((o) async => json(200, overviewSalonJson())), usuario: _ana);
     await t.pumpWidget(_app(alCerrar: (_) {}));

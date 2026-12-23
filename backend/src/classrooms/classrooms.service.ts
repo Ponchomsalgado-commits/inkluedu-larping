@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Prisma } from '@prisma/client';
 import { conflict, notFound } from '../common/app-exception';
+import { BADGES_EVALUATE } from '../badges/events';
 import { crearCodigo, insertarConCodigoUnico, largoCodigo } from '../common/codes';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateClassroomDto, UpdateMemberDto } from './dto/classroom.dto';
+import { CreateClassroomDto, UpdateClassroomDto, UpdateMemberDto } from './dto/classroom.dto';
 
 const collator = new Intl.Collator('es');
 
@@ -29,7 +31,10 @@ function lastInitialOf(lastName: string | null): string | null {
 
 @Injectable()
 export class ClassroomsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: EventEmitter2,
+  ) {}
 
   async create(teacherId: string, dto: CreateClassroomDto) {
     const c = await insertarConCodigoUnico(dto.type, (joinCode) =>
@@ -46,7 +51,7 @@ export class ClassroomsService {
         orderBy: { createdAt: 'desc' },
       });
       return rows.map((c) => ({
-        id: c.id, name: c.name, type: c.type, joinCode: c.joinCode, memberCount: c._count.members, createdAt: c.createdAt.toISOString(),
+        id: c.id, name: c.name, type: c.type, joinCode: c.joinCode, showTeacherEmail: c.showTeacherEmail, memberCount: c._count.members, createdAt: c.createdAt.toISOString(),
       }));
     }
     const rows = await this.prisma.classroom.findMany({
@@ -64,13 +69,24 @@ export class ClassroomsService {
     return c;
   }
 
+  /** Ajustes del salón (solo el dueño; 404 si no lo es). Devuelve el salón con la forma de `mine`. */
+  async update(teacherId: string, id: string, dto: UpdateClassroomDto) {
+    await this.findOwned(teacherId, id);
+    const data: { showTeacherEmail?: boolean } = {};
+    if (dto.showTeacherEmail !== undefined) data.showTeacherEmail = dto.showTeacherEmail;
+    const c = await this.prisma.classroom.update({ where: { id }, data, include: { _count: { select: { members: true } } } });
+    return {
+      id: c.id, name: c.name, type: c.type, joinCode: c.joinCode, showTeacherEmail: c.showTeacherEmail, memberCount: c._count.members, createdAt: c.createdAt.toISOString(),
+    };
+  }
+
   async members(teacherId: string, id: string) {
     await this.findOwned(teacherId, id);
     const rows = await this.prisma.classroomMember.findMany({
       where: { classroomId: id },
-      select: { studentId: true, joinedAt: true, nameOverride: true, lastNameOverride: true, student: { select: { name: true, lastName: true, avatarId: true } } },
+      select: { studentId: true, joinedAt: true, nameOverride: true, lastNameOverride: true, student: { select: { name: true, lastName: true, email: true, avatarId: true } } },
     });
-    // Minimización de datos: sin correo.
+    // Excepción deliberada a la minimización de datos: el profesor ve el correo de acceso de sus alumnos.
     return rows.map((m) => this.toMember(m)).sort(byLastThenName);
   }
 
@@ -79,12 +95,13 @@ export class ClassroomsService {
     joinedAt: Date;
     nameOverride: string | null;
     lastNameOverride: string | null;
-    student: { name: string; lastName: string | null; avatarId: string | null };
+    student: { name: string; lastName: string | null; email: string; avatarId: string | null };
   }) {
     return {
       studentId: m.studentId,
       name: m.nameOverride ?? m.student.name,
       lastName: m.lastNameOverride ?? m.student.lastName,
+      email: m.student.email,
       avatarId: m.student.avatarId,
       joinedAt: m.joinedAt.toISOString(),
     };
@@ -112,20 +129,20 @@ export class ClassroomsService {
           joinedAt: true,
           nameOverride: true,
           lastNameOverride: true,
-          student: { select: { name: true, lastName: true, avatarId: true } },
+          student: { select: { name: true, lastName: true, email: true, avatarId: true } },
         },
       }),
     );
   }
 
   /**
-   * Vista del alumno: tareas del salón y compañeros. Nunca correos ni calificaciones;
-   * de los compañeros solo nombre, inicial del apellido, foto e insignias elegidas.
+   * Vista del alumno: tareas del salón y compañeros. Nunca calificaciones; el correo del profesor
+   * solo si él lo activó en el salón. De los compañeros nunca correos, solo nombre, inicial del apellido, foto e insignias elegidas.
    */
   async overview(studentId: string, id: string) {
     const c = await this.prisma.classroom.findFirst({
       where: { id, members: { some: { studentId } } },
-      select: { id: true, name: true, type: true, teacher: { select: { name: true, lastName: true } } },
+      select: { id: true, name: true, type: true, showTeacherEmail: true, teacher: { select: { name: true, lastName: true, email: true } } },
     });
     if (!c) throw notFound('El salón no existe');
     const [assignments, members] = await Promise.all([
@@ -141,17 +158,13 @@ export class ClassroomsService {
             select: { studentId: true, student: { select: { name: true, lastName: true, avatarId: true, showcase: true } } },
           }),
     ]);
-    const codes = [...new Set(members.flatMap((m) => m.student.showcase))];
-    const badges = codes.length
-      ? await this.prisma.badge.findMany({ where: { code: { in: codes } }, select: { code: true, name: true } })
-      : [];
-    const badgeName = new Map(badges.map((b) => [b.code, b.name]));
+    const vitrinas = await this.vitrinas(members.map((m) => ({ studentId: m.studentId, showcase: m.student.showcase })));
     const now = new Date();
     return {
       id: c.id,
       name: c.name,
       type: c.type,
-      teacher: { name: c.teacher.name, lastName: c.teacher.lastName },
+      teacher: { name: c.teacher.name, lastName: c.teacher.lastName, ...(c.showTeacherEmail ? { email: c.teacher.email } : {}) },
       assignments: assignments.map((a) => ({
         id: a.id,
         title: a.title,
@@ -168,10 +181,48 @@ export class ClassroomsService {
           lastInitial: lastInitialOf(m.student.lastName),
           avatarId: m.student.avatarId,
           isMe: m.studentId === studentId,
-          showcase: m.student.showcase.filter((code) => badgeName.has(code)).map((code) => ({ code, name: badgeName.get(code)! })),
+          showcase: vitrinas.get(m.studentId) ?? [],
         }))
         .sort(byLastThenName)
         .map(({ lastName: _omit, ...rest }) => rest),
+    };
+  }
+
+  /**
+   * Perfil de un compañero (hoja del móvil). Solo para quien es miembro del salón y solo de otro
+   * miembro del mismo salón; en cualquier otro caso 404 (no revela quién existe). Nunca correo,
+   * apellido completo ni calificaciones: nombre, inicial del apellido, foto, banner, vitrina y
+   * en cuántos salones activos coinciden.
+   */
+  async classmateProfile(studentId: string, id: string, targetId: string) {
+    const c = await this.prisma.classroom.findFirst({
+      where: { id, members: { some: { studentId } } },
+      select: { type: true },
+    });
+    if (!c || c.type === 'INDIVIDUAL') throw notFound('El compañero no existe');
+    const m = await this.prisma.classroomMember.findUnique({
+      where: { classroomId_studentId: { classroomId: id, studentId: targetId } },
+      select: { student: { select: { name: true, lastName: true, avatarId: true, bannerId: true, showcase: true } } },
+    });
+    if (!m) throw notFound('El compañero no existe');
+    const [vitrinas, sharedClassrooms] = await Promise.all([
+      this.vitrinas([{ studentId: targetId, showcase: m.student.showcase }]),
+      this.prisma.classroom.count({
+        where: {
+          // El salón actual siempre cuenta (aunque esté inactivo, `overview` lo sigue mostrando).
+          OR: [{ active: true }, { id }],
+          AND: [{ members: { some: { studentId } } }, { members: { some: { studentId: targetId } } }],
+        },
+      }),
+    ]);
+    return {
+      studentId: targetId,
+      name: m.student.name,
+      lastInitial: lastInitialOf(m.student.lastName),
+      avatarId: m.student.avatarId,
+      bannerId: m.student.bannerId,
+      showcase: vitrinas.get(targetId) ?? [],
+      sharedClassrooms,
     };
   }
 
@@ -187,7 +238,7 @@ export class ClassroomsService {
    */
   async join(studentId: string, rawCode: string) {
     const joinCode = rawCode.trim().toUpperCase();
-    return this.prisma.$transaction(async (tx) => {
+    const unido = await this.prisma.$transaction(async (tx) => {
       const found = await tx.$queryRaw<{ id: string; name: string; type: string }[]>(
         Prisma.sql`SELECT id, name, type FROM classrooms WHERE join_code = ${joinCode} AND active = true FOR UPDATE`,
       );
@@ -205,6 +256,8 @@ export class ClassroomsService {
       }
       return { id: c.id, name: c.name, type: c.type };
     });
+    this.events.emit(BADGES_EVALUATE, { studentId });
+    return unido;
   }
 
   async regenerateCode(teacherId: string, id: string) {
@@ -261,5 +314,37 @@ export class ClassroomsService {
       students,
       cells,
     };
+  }
+
+  /**
+   * Vitrina de cada alumno con el nivel de cada insignia. Se descartan los códigos que ya no existen en el
+   * catálogo y los que el alumno no ha ganado (no se puede presumir lo que no se tiene).
+   */
+  private async vitrinas(items: { studentId: string; showcase: string[] }[]) {
+    const codes = [...new Set(items.flatMap((i) => i.showcase))];
+    const out = new Map<string, { code: string; name: string; level: number; maxLevel: number }[]>();
+    if (!codes.length) return out;
+    const [badges, earned] = await Promise.all([
+      this.prisma.badge.findMany({ where: { code: { in: codes } }, select: { code: true, name: true, thresholds: true } }),
+      this.prisma.studentBadge.findMany({
+        where: { studentId: { in: items.map((i) => i.studentId) }, badge: { code: { in: codes } } },
+        select: { studentId: true, level: true, badge: { select: { code: true } } },
+      }),
+    ]);
+    const info = new Map(badges.map((b) => [b.code, b]));
+    const nivel = new Map(earned.map((e) => [`${e.studentId}|${e.badge.code}`, e.level]));
+    for (const it of items) {
+      out.set(
+        it.studentId,
+        it.showcase.flatMap((code) => {
+          const b = info.get(code);
+          const level = nivel.get(`${it.studentId}|${code}`);
+          if (!b || level === undefined) return [];
+          const maxLevel = Math.max(1, b.thresholds.length);
+          return [{ code, name: b.name, level: Math.min(Math.max(level, 1), maxLevel), maxLevel }];
+        }),
+      );
+    }
+    return out;
   }
 }

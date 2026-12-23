@@ -111,6 +111,7 @@ class MaterialItem {
   bool get esVideo => contentType.startsWith('video/');
   bool get esAudio => contentType.startsWith('audio/');
   bool get esImagen => contentType.startsWith('image/');
+
   /// Texto plano por tipo declarado (con o sin `; charset=...`) o, si el
   /// servidor manda un tipo genérico, por extensión `.txt`.
   bool get esTexto {
@@ -334,14 +335,28 @@ class ActividadSalon {
 }
 
 class InsigniaVitrina {
-  const InsigniaVitrina({required this.code, required this.name});
+  const InsigniaVitrina({
+    required this.code,
+    required this.name,
+    this.level = 1,
+    this.maxLevel = 1,
+  });
   final String code;
   final String name;
 
-  factory InsigniaVitrina.fromJson(Map<String, dynamic> j) => InsigniaVitrina(
-    code: (j['code'] ?? '').toString(),
-    name: (j['name'] ?? '').toString(),
-  );
+  /// Nivel del compañero (1 con un backend viejo que no lo manda) y niveles totales de la insignia.
+  final int level;
+  final int maxLevel;
+
+  factory InsigniaVitrina.fromJson(Map<String, dynamic> j) {
+    final max = ((j['maxLevel'] as num?)?.toInt() ?? 1).clamp(1, 99);
+    return InsigniaVitrina(
+      code: (j['code'] ?? '').toString(),
+      name: (j['name'] ?? '').toString(),
+      level: ((j['level'] as num?)?.toInt() ?? 1).clamp(1, max),
+      maxLevel: max,
+    );
+  }
 }
 
 class CompaneroSalon {
@@ -380,6 +395,51 @@ class CompaneroSalon {
   );
 }
 
+/// Perfil de un compañero del mismo salón (`GET /classrooms/:id/classmates/:studentId`).
+/// Solo lo que el servidor permite ver: nunca correo ni apellido completo.
+class PerfilCompanero {
+  const PerfilCompanero({
+    required this.studentId,
+    required this.name,
+    this.lastInitial,
+    this.avatarId,
+    this.bannerId,
+    this.showcase = const [],
+    this.sharedClassrooms = 1,
+  });
+  final String studentId;
+  final String name;
+  final String? lastInitial;
+  final String? avatarId;
+  final String? bannerId;
+  final List<InsigniaVitrina> showcase;
+
+  /// Salones en los que coinciden (incluye el actual).
+  final int sharedClassrooms;
+
+  String get nombreCorto {
+    final i = (lastInitial ?? '').trim();
+    return i.isEmpty ? name : '$name $i';
+  }
+
+  factory PerfilCompanero.fromJson(Map<String, dynamic> j) => PerfilCompanero(
+    studentId: j['studentId'].toString(),
+    name: (j['name'] ?? '').toString(),
+    lastInitial: j['lastInitial'] as String?,
+    avatarId: j['avatarId'] as String?,
+    bannerId: j['bannerId'] as String?,
+    showcase: ((j['showcase'] as List?) ?? const [])
+        .map(
+          (e) => InsigniaVitrina.fromJson(Map<String, dynamic>.from(e as Map)),
+        )
+        .toList(),
+    sharedClassrooms: ((j['sharedClassrooms'] as num?)?.toInt() ?? 1).clamp(
+      1,
+      9999,
+    ),
+  );
+}
+
 class SalonOverview {
   const SalonOverview({
     required this.id,
@@ -387,6 +447,7 @@ class SalonOverview {
     required this.type,
     required this.teacherName,
     this.teacherLastName,
+    this.teacherEmail,
     this.assignments = const [],
     this.classmates = const [],
   });
@@ -395,6 +456,9 @@ class SalonOverview {
   final String type;
   final String teacherName;
   final String? teacherLastName;
+
+  /// Solo llega si el profe activó mostrar su correo en este salón.
+  final String? teacherEmail;
   final List<ActividadSalon> assignments;
   final List<CompaneroSalon> classmates;
 
@@ -416,6 +480,9 @@ class SalonOverview {
       type: (j['type'] ?? '').toString(),
       teacherName: (t['name'] ?? '').toString(),
       teacherLastName: t['lastName'] as String?,
+      teacherEmail: (t['email'] is String && (t['email'] as String).trim().isNotEmpty)
+          ? (t['email'] as String).trim()
+          : null,
       assignments: ((j['assignments'] as List?) ?? const [])
           .map(
             (e) => ActividadSalon.fromJson(Map<String, dynamic>.from(e as Map)),
