@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { vi } from 'vitest';
 
+const actualizarSalon = vi.fn();
+
 vi.mock('../components/EditarAsignacion', () => ({
   default: ({ id, onGuardado }) => <button type="button" onClick={() => onGuardado({ id })}>Formulario de {id}</button>,
 }));
@@ -13,6 +15,7 @@ vi.mock('../services/classroomService', () => ({
   obtenerMiembros: async () => [],
   obtenerResumenBadges: async () => [],
   regenerarCodigo: vi.fn(),
+  actualizarSalon: (...a) => actualizarSalon(...a),
   actualizarMiembro: vi.fn(),
   quitarMiembro: vi.fn(),
   obtenerProgreso: async () => ({
@@ -95,5 +98,37 @@ describe('Tablero de avance', () => {
 
     await user.click(screen.getByRole('button', { name: 'Mostrar todas' }));
     expect(within(await screen.findByRole('table')).getAllByRole('columnheader')).toHaveLength(3);
+  });
+});
+
+describe('Ajustes del salón', () => {
+  const montar = () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/grupos/c1?tab=ajustes']}>
+          <Routes><Route path="/grupos/:id" element={<Clase />} /></Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  };
+  beforeEach(() => actualizarSalon.mockReset());
+
+  it('el switch del correo del profesor guarda al instante con PATCH', async () => {
+    actualizarSalon.mockResolvedValue({});
+    montar();
+    const sw = await screen.findByRole('switch', { name: /Mostrar mi correo a los alumnos/ });
+    expect(sw).not.toBeChecked();
+    await userEvent.setup().click(sw);
+    expect(actualizarSalon).toHaveBeenCalledWith('c1', { showTeacherEmail: true });
+  });
+
+  it('si falla el guardado, el switch se revierte y se avisa', async () => {
+    actualizarSalon.mockRejectedValueOnce({ response: { status: 500, data: {} } });
+    montar();
+    const sw = await screen.findByRole('switch', { name: /Mostrar mi correo a los alumnos/ });
+    await userEvent.setup().click(sw);
+    expect(await screen.findByText(/No se pudo guardar el cambio/)).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: /Mostrar mi correo/ })).not.toBeChecked();
   });
 });

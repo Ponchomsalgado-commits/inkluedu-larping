@@ -19,8 +19,8 @@ const templates = [
 const users = [{ id: 'u1', email: 'profe@demo.test', password: 'Demo12345', name: 'Profe', lastName: 'Demo', role: 'PROFESOR', avatarId: null, bannerId: null, showcase: [] },
   { id: 'u2', email: 'alumno1@demo.test', password: 'Demo12345', name: 'Alumno', lastName: 'Uno', role: 'ESTUDIANTE', avatarId: 'avatar-01', bannerId: null, showcase: [] }];
 const refreshes = new Map();
-let classrooms = [{ id: 'c1', name: 'Grupo 3A', type: 'GRUPO', joinCode: 'ABC234', memberCount: 1, createdAt: new Date().toISOString() }];
-let members = { c1: [{ studentId: 'u2', name: 'Alumno', lastName: 'Uno', avatarId: 'avatar-01', joinedAt: new Date().toISOString() }] };
+let classrooms = [{ id: 'c1', name: 'Grupo 3A', type: 'GRUPO', joinCode: 'ABC234', showTeacherEmail: false, memberCount: 1, createdAt: new Date().toISOString() }];
+let members = { c1: [{ studentId: 'u2', name: 'Alumno', lastName: 'Uno', email: 'alumno1@demo.test', avatarId: 'avatar-01', joinedAt: new Date().toISOString() }] };
 const pregunta = (n) => ({ id: `q${n}`, pregunta: `Pregunta ${n}`, opciones: [{ id: 0, texto: 'Sí', correcta: true }, { id: 1, texto: 'No', correcta: false }] });
 const hace = (dias) => new Date(Date.now() - dias * 864e5).toISOString();
 // Datos de ejemplo para ver la biblioteca sin crear nada.
@@ -92,11 +92,17 @@ const server = http.createServer(async (req, res) => {
   let r;
   if (m === 'GET' && path === '/templates') return send(res, 200, templates);
   if (m === 'POST' && path === '/classrooms') {
-    const c = { id: randomUUID(), name: body.name, type: body.type, joinCode: code(), active: true, createdAt: new Date().toISOString() };
+    const c = { id: randomUUID(), name: body.name, type: body.type, joinCode: code(), active: true, showTeacherEmail: false, createdAt: new Date().toISOString() };
     classrooms.push({ ...c, memberCount: 0 }); members[c.id] = [];
     return send(res, 201, c);
   }
   if (m === 'GET' && path === '/classrooms/mine') return send(res, 200, classrooms.map((c) => ({ ...c, memberCount: members[c.id].length })));
+  if ((r = path.match(/^\/classrooms\/([^/]+)$/)) && m === 'PATCH') {
+    const c = classrooms.find((x) => x.id === r[1]);
+    if (!c) return problem(res, 404, 'No encontrado');
+    if (typeof body.showTeacherEmail === 'boolean') c.showTeacherEmail = body.showTeacherEmail;
+    return send(res, 200, { ...c, memberCount: (members[c.id] || []).length });
+  }
   if ((r = path.match(/^\/classrooms\/([^/]+)\/members$/)) && m === 'GET') return send(res, 200, members[r[1]] || []);
   if ((r = path.match(/^\/classrooms\/([^/]+)\/regenerate-code$/)) && m === 'POST') {
     const c = classrooms.find((x) => x.id === r[1]); c.joinCode = code(); return send(res, 200, { joinCode: c.joinCode });

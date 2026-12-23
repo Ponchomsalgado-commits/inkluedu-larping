@@ -13,5 +13,9 @@ export const obtenerResumenBadges = (id) => api.obtenerBadgesSalon(id);
 export const actualizarMiembro = (id, studentId, { name, lastName }) =>
   apiRequest({ url: `/classrooms/${id}/members/${studentId}`, method: 'PATCH', data: { name, lastName } });
 
+// Ronda 4: ajustes del salón (por ahora, mostrar el correo del profesor a los alumnos).
+export const actualizarSalon = (id, { showTeacherEmail }) =>
+  apiRequest({ url: `/classrooms/${id}`, method: 'PATCH', data: { showTeacherEmail } });
+
 // Ronda 3: asignaciones del profesor (más recientes primero) con submittedCount/memberCount.
 export const obtenerAsignacionesProfesor = () => apiRequest({ url: '/assignments', method: 'GET' });

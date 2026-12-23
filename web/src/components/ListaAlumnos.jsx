@@ -54,6 +54,26 @@ export function EditarNombreAlumno({ salonId, alumno, onCerrar, onGuardado }) {
   );
 }
 
+/** Correo de acceso del alumno (solo lo recibe el profesor del salón): enlace mailto y botón para copiarlo. */
+function CorreoAlumno({ email, nombre }) {
+  const [copiado, setCopiado] = useState(false);
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(email);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    } catch {
+      setCopiado(false);
+    }
+  };
+  return (
+    <span className="correo-alumno">
+      <a href={`mailto:${email}`}>{email}</a>
+      <button type="button" className="btn btn-sec btn-chico" onClick={copiar} aria-label={`Copiar correo de ${nombre}`}>{copiado ? 'Copiado' : 'Copiar'}</button>
+    </span>
+  );
+}
+
 /**
  * Alumnos de un salón como «Apellidos, Nombre» (orden por apellido), con foto y corrección de nombre.
  * Alumnos antiguos sin apellido: solo el nombre, con la pista «Falta apellido» y la acción de completarlo.
@@ -89,6 +109,7 @@ export default function ListaAlumnos({ salonId, individual = false, puedeQuitar 
                 {faltaApellido(m) && <small className="pista-falta"> Falta apellido</small>}
               </span>
             </span>
+            {m.email && <CorreoAlumno email={m.email} nombre={nombreNatural(m)} />}
             {m.joinedAt && <span className="ayuda">Desde {new Date(m.joinedAt).toLocaleDateString('es-MX')}</span>}
             <span className="miembro-acciones">
               <button type="button" className="btn btn-sec btn-chico" onClick={() => setEditando(m)} aria-label={`${faltaApellido(m) ? 'Completar nombre de' : 'Corregir nombre de'} ${nombreNatural(m)}`}>

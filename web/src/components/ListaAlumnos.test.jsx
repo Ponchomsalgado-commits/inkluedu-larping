@@ -4,7 +4,7 @@ import { vi } from 'vitest';
 
 const miembros = [
   { studentId: 's2', name: 'Luis', lastName: 'Pérez', avatarId: null, joinedAt: '2030-01-01T00:00:00Z' },
-  { studentId: 's1', name: 'Ana', lastName: 'Ávila', avatarId: null, joinedAt: '2030-01-01T00:00:00Z' },
+  { studentId: 's1', name: 'Ana', lastName: 'Ávila', email: 'ana@correo.mx', avatarId: null, joinedAt: '2030-01-01T00:00:00Z' },
   { studentId: 's3', name: 'Zoe', lastName: null, avatarId: null, joinedAt: '2030-01-01T00:00:00Z' },
 ];
 const actualizarMiembro = vi.fn();
@@ -26,6 +26,14 @@ describe('ListaAlumnos', () => {
     expect(items[2]).toHaveTextContent('Zoe');
     expect(within(items[2]).getByText(/Falta apellido/)).toBeInTheDocument();
     expect(within(items[2]).getByRole('button', { name: /Completar nombre de Zoe/ })).toBeInTheDocument();
+  });
+
+  it('muestra el correo del alumno con mailto y botón de copiar', async () => {
+    render(<ListaAlumnos salonId="c1" />);
+    const link = await screen.findByRole('link', { name: 'ana@correo.mx' });
+    expect(link).toHaveAttribute('href', 'mailto:ana@correo.mx');
+    expect(screen.getByRole('button', { name: /Copiar correo de Ana/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 
   it('corrige nombre y apellidos con PATCH y recarga', async () => {

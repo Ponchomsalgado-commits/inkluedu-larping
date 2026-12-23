@@ -7,12 +7,13 @@ import CodigoSalon from '../components/CodigoSalon';
 import Avatar from '../components/Avatar';
 import ListaAlumnos from '../components/ListaAlumnos';
 import PublicarEnSalon from '../components/PublicarEnSalon';
+import AjustesSalon from '../components/AjustesSalon';
 import Dialogo from '../components/Dialogo';
 import EditarAsignacion from '../components/EditarAsignacion';
 import { faltaApellido, nombreLista, ordenarAlumnos } from '../components/shared/nombreAlumno';
 
 export const REFRESCO_TABLERO_MS = 20_000;
-const PESTANAS = [['alumnos', 'Alumnos'], ['calificacion', 'Calificación'], ['crear', 'Publicar']];
+const PESTANAS = [['alumnos', 'Alumnos'], ['calificacion', 'Calificación'], ['crear', 'Publicar'], ['ajustes', 'Ajustes']];
 
 const ETIQUETA = { completado: ['✔', 'Completado', 'chip-ok'], atrasado: ['!', 'Atrasado', 'chip-aviso'], pendiente: ['…', 'Pendiente', 'chip-neutro'] };
 
@@ -192,6 +193,7 @@ export default function Clase() {
             {tab === 'alumnos' && <ListaAlumnos salonId={id} individual={salon.type === 'INDIVIDUAL'} />}
             {tab === 'calificacion' && <Tablero id={id} />}
             {tab === 'crear' && <PublicarEnSalon id={id} />}
+            {tab === 'ajustes' && <AjustesSalon salon={salon} />}
           </div>
         </>
       )}
