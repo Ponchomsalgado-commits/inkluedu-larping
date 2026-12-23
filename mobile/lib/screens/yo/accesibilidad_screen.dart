@@ -81,7 +81,7 @@ class AccesibilidadScreen extends StatelessWidget {
           FilaMenu(
             key: const ValueKey('menu_sonidos'),
             icono: Icons.volume_up_outlined,
-            etiqueta: 'Sonidos',
+            etiqueta: 'Timbre',
             valor: _si(a.sonidos),
             alTocar: () => irA(context, const SonidosScreen()),
           ),
@@ -277,7 +277,7 @@ class MovimientoScreen extends StatelessWidget {
   }
 }
 
-/// Menú «Sonidos».
+/// Menú «Timbre»: el clic suave al tocar botones (activar o desactivar).
 class SonidosScreen extends StatelessWidget {
   const SonidosScreen({super.key});
 
@@ -285,9 +285,9 @@ class SonidosScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = Servicios.I.ajustes;
     return PantallaInterruptor(
-      titulo: 'Sonidos',
-      intro: 'Sonidos muy cortos y suaves al tocar botones. Apágalos si te distraen.',
-      etiqueta: 'Sonidos',
+      titulo: 'Timbre',
+      intro: 'Un timbre muy corto y suave al tocar botones. Apágalo si te distrae.',
+      etiqueta: 'Timbre',
       detalle: 'Un clic suave al tocar.',
       valor: () => a.sonidos,
       alCambiar: a.ponerSonidos,
