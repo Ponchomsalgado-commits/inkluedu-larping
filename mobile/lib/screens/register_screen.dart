@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/api_error.dart';
+import '../core/nombres.dart';
 import '../services/auth_service.dart';
 import '../services/servicios.dart';
 import '../theme/app_theme.dart';
@@ -85,20 +86,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       controller: _nombre,
                       textInputAction: TextInputAction.next,
                       textCapitalization: TextCapitalization.words,
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
                       decoration: const InputDecoration(labelText: 'Nombre'),
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Escribe tu nombre'
-                          : null,
+                      validator: (v) => validarNombrePropio(
+                        v,
+                        vacio: 'Escribe tu nombre',
+                        campo: 'nombre',
+                      ),
                     ),
                     const SizedBox(height: Tokens.espL),
                     TextFormField(
                       controller: _apellidos,
                       textInputAction: TextInputAction.next,
                       textCapitalization: TextCapitalization.words,
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
                       decoration: const InputDecoration(labelText: 'Apellidos'),
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Escribe tus apellidos'
-                          : null,
+                      validator: (v) => validarNombrePropio(
+                        v,
+                        vacio: 'Escribe tus apellidos',
+                        campo: 'apellido',
+                      ),
                     ),
                     const SizedBox(height: Tokens.espL),
                     TextFormField(
