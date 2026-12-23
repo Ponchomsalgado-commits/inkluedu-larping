@@ -8,6 +8,7 @@ import '../../services/servicios.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/estados.dart';
 import '../ajustes_screen.dart';
+import 'correo_recuperacion_screen.dart';
 import 'yo_widgets.dart';
 
 /// Apartado «Cuenta»: datos, contraseña, envíos pendientes y cerrar sesión.
@@ -42,6 +43,18 @@ class CuentaScreen extends StatelessWidget {
                   icono: Icons.lock_outline,
                   etiqueta: 'Cambiar contraseña',
                   alTocar: () => irA(context, const PasswordScreen()),
+                ),
+                FilaMenu(
+                  key: const ValueKey('menu_recuperacion'),
+                  icono: Icons.mark_email_read_outlined,
+                  etiqueta: 'Correo de recuperación',
+                  valor: u.recoveryEmail == null
+                      ? 'Sin enlazar'
+                      : (u.recoveryEmailVerified
+                            ? u.recoveryEmail
+                            : '${u.recoveryEmail} · falta confirmar'),
+                  alTocar: () =>
+                      irA(context, CorreoRecuperacionScreen(usuario: u)),
                 ),
                 FilaMenu(
                   key: const ValueKey('menu_envios'),

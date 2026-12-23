@@ -14,6 +14,7 @@ import { APP_CONFIG, AppConfig } from './config';
 import { AppConfigModule } from './config.module';
 import { ClassroomsModule } from './classrooms/classrooms.module';
 import { HealthModule } from './health/health.module';
+import { MailModule } from './mail/mail.module';
 import { MediaModule } from './media/media.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProfileModule } from './profile/profile.module';
@@ -24,6 +25,7 @@ import { UsersModule } from './users/users.module';
   imports: [
     AppConfigModule,
     PrismaModule,
+    MailModule,
     EventEmitterModule.forRoot(),
     // El ThrottlerGuard se aplica solo en login, registro y unión por código (@UseGuards).
     ThrottlerModule.forRootAsync({

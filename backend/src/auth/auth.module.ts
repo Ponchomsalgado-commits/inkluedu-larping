@@ -4,6 +4,7 @@ import { APP_CONFIG, AppConfig } from '../config';
 import { UsersModule } from '../users/users.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { EMAIL_CODES_STORE, EmailCodesService, PrismaEmailCodesStore } from './email-codes.service';
 
 @Global()
 @Module({
@@ -15,7 +16,7 @@ import { AuthService } from './auth.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService],
+  providers: [AuthService, EmailCodesService, { provide: EMAIL_CODES_STORE, useClass: PrismaEmailCodesStore }],
   exports: [JwtModule, UsersModule],
 })
 export class AuthModule {}

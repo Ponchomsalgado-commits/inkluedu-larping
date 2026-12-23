@@ -5,6 +5,7 @@ import '../services/auth_service.dart';
 import '../services/servicios.dart';
 import '../theme/app_theme.dart';
 import '../widgets/estados.dart';
+import 'olvido_password_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -127,6 +128,20 @@ class _LoginScreenState extends State<LoginScreen> {
                             : const Text('Entrar'),
                       ),
                       const SizedBox(height: 8),
+                      TextButton(
+                        key: const ValueKey('olvide_password'),
+                        onPressed: _cargando
+                            ? null
+                            : () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => OlvidoPasswordScreen(
+                                    correoInicial: _email.text.trim(),
+                                  ),
+                                ),
+                              ),
+                        child: const Text('¿Olvidaste tu contraseña?'),
+                      ),
                       TextButton(
                         onPressed: _cargando
                             ? null

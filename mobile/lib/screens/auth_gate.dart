@@ -37,7 +37,11 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   void _sincronizar({bool forzar = false}) {
     final u = Servicios.I.auth.usuario.value;
     if (u == null) return;
-    Servicios.I.cola.sincronizarPendientes(u.id, forzar: forzar);
+    Servicios.I.cola.sincronizarPendientes(u.id, forzar: forzar).then((n) {
+      // Las insignias las otorga el servidor de forma asíncrona: si se envió algo,
+      // se mira de nuevo a los ~3 s.
+      Servicios.I.insignias.revisar(u.id, reintentar: n > 0);
+    });
   }
 
   @override

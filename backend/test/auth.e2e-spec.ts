@@ -15,7 +15,7 @@ describe('Auth (e2e)', () => {
     const res = await reg(base);
     expect(res.status).toBe(201);
     expect(Object.keys(res.body).sort()).toEqual(['accessToken', 'refreshToken', 'user']);
-    expect(res.body.user).toEqual({ id: expect.any(String), email: 'a@test.local', name: 'Ana', lastName: 'García López', role: 'PROFESOR', avatarId: null, bannerId: null, showcase: [] });
+    expect(res.body.user).toEqual({ id: expect.any(String), email: 'a@test.local', name: 'Ana', lastName: 'García López', role: 'PROFESOR', avatarId: null, bannerId: null, showcase: [], recoveryEmail: null, recoveryEmailVerified: false });
   });
 
   it('[7.1] contraseña incorrecta -> 401 (nunca 500), formato RFC 9457', async () => {

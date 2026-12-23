@@ -10,6 +10,8 @@ class Usuario {
     this.bannerId,
     this.lastName,
     this.showcase = const [],
+    this.recoveryEmail,
+    this.recoveryEmailVerified = false,
   });
 
   final String id;
@@ -26,6 +28,13 @@ class Usuario {
 
   /// Códigos de las (máx. 3) insignias que el alumno presume en su vitrina.
   final List<String> showcase;
+
+  /// Correo de recuperación ENMASCARADO por el servidor (`ma***@dominio.com`), o null si no hay.
+  /// Es privado: solo lo ve su dueño.
+  final String? recoveryEmail;
+
+  /// true si ya confirmó el correo de recuperación con el código.
+  final bool recoveryEmailVerified;
 
   /// Nombre(s) y apellidos; solo el nombre si no hay apellidos.
   String get nombreCompleto {
@@ -44,6 +53,8 @@ class Usuario {
     showcase: [
       for (final c in (j['showcase'] as List? ?? const [])) c.toString(),
     ],
+    recoveryEmail: j['recoveryEmail'] as String?,
+    recoveryEmailVerified: j['recoveryEmailVerified'] == true,
   );
 
   Map<String, dynamic> toJson() => {
@@ -55,6 +66,8 @@ class Usuario {
     'bannerId': bannerId,
     'lastName': lastName,
     'showcase': showcase,
+    'recoveryEmail': recoveryEmail,
+    'recoveryEmailVerified': recoveryEmailVerified,
   };
 
   /// Para quitar una elección pasa `null` de forma explícita.
@@ -63,6 +76,8 @@ class Usuario {
     Object? avatarId = _sinCambio,
     Object? bannerId = _sinCambio,
     List<String>? showcase,
+    Object? recoveryEmail = _sinCambio,
+    bool? recoveryEmailVerified,
   }) => Usuario(
     id: id,
     email: email,
@@ -76,5 +91,9 @@ class Usuario {
         : bannerId as String?,
     lastName: lastName,
     showcase: showcase ?? this.showcase,
+    recoveryEmail: identical(recoveryEmail, _sinCambio)
+        ? this.recoveryEmail
+        : recoveryEmail as String?,
+    recoveryEmailVerified: recoveryEmailVerified ?? this.recoveryEmailVerified,
   );
 }
