@@ -185,6 +185,11 @@ void main() {
   });
 
   group('logros', () {
+    Future<void> expandir(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('desplegable_insignias')));
+      await tester.pumpAndSettle();
+    }
+
     AdaptadorFalso apiLogros(List<String> puts, {bool falla = false}) => AdaptadorFalso((o) async {
           if (o.method == 'PUT') {
             if (falla) return json(500, '{"detail":"x"}');
@@ -203,10 +208,19 @@ void main() {
       await tester.pumpWidget(MaterialApp(theme: AppTheme.claro(), home: const MisBadgesScreen()));
       await tester.pumpAndSettle();
       expect(find.text('Llevas 4 de 5 insignias'), findsOneWidget);
+      // El desplegable nace colapsado y solo trae las ganadas.
+      expect(find.text('Mis insignias (4)'), findsOneWidget);
+      expect(find.byKey(const ValueKey('logro_PRIMER_PASO')), findsNothing);
+      // Las que faltan están en el menú ⋮ → «Por conseguir».
+      await tester.tap(find.byKey(const ValueKey('menu_logros')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Por conseguir'));
+      await tester.pumpAndSettle();
       expect(find.text('Así se gana: Completa diez actividades'), findsOneWidget);
       expect(find.byIcon(Icons.lock_outline), findsWidgets);
-      expect(find.textContaining('Elige hasta 3 para que tu profe y tus compañeros las vean'),
-          findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Toca «+» para elegir hasta 3 insignias'), findsOneWidget);
       expect(find.text('Tu vitrina: 0 de 3'), findsOneWidget);
     });
 
@@ -217,6 +231,7 @@ void main() {
       await tester.pumpWidget(MaterialApp(theme: AppTheme.claro(), home: const MisBadgesScreen()));
       await tester.pumpAndSettle();
 
+      await expandir(tester);
       Future<void> presumir(String code) async {
         await tester.ensureVisible(find.byKey(ValueKey('logro_$code')));
         await tester.tap(find.byKey(ValueKey('logro_$code')));
@@ -240,8 +255,11 @@ void main() {
       await cerrarHoja();
       expect(s.auth.usuario.value!.showcase.length, 3);
 
+      // Con 3 llenas pregunta cuál reemplazar; cancelar no cambia nada.
       await presumir('EXPLORADOR');
       expect(find.textContaining('Tu vitrina está llena'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('reemplazar_cancelar')));
+      await tester.pumpAndSettle();
       expect(puts.length, 3); // no hubo un cuarto PUT
       await cerrarHoja();
 
@@ -255,6 +273,7 @@ void main() {
       final s = montarServicios(apiLogros([], falla: true), usuario: _ana);
       await tester.pumpWidget(MaterialApp(theme: AppTheme.claro(), home: const MisBadgesScreen()));
       await tester.pumpAndSettle();
+      await expandir(tester);
       await tester.tap(find.byKey(const ValueKey('logro_PRIMER_PASO')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('btn_presumir')));
@@ -276,6 +295,7 @@ void main() {
             texto = t;
           })));
       await tester.pumpAndSettle();
+      await expandir(tester);
       await tester.tap(find.byKey(const ValueKey('logro_PRIMER_PASO')));
       await tester.pumpAndSettle();
       await tester.runAsync(() async {
